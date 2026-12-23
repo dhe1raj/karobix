@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "KAROBIX — Every Business. One Platform.",
+  "short_name": "KAROBIX",
+  "description": "KAROBIX is a modern Indian business operating system for billing, payments, inventory, employees, customers, operations and analytics. KAROBIX Go is the offline-ready waiter app inside KAROBIX.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF8F1",
+  "theme_color": "#E99652",
+  "categories": ["business", "productivity", "food"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/logo-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "KAROBIX Go — Tables", "short_name": "Go", "url": "/go/tables", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "KAROBIX Control — Overview", "short_name": "Control", "url": "/dashboard", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "KAROBIX Kitchen", "short_name": "Kitchen", "url": "/kitchen/board", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

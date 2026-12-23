@@ -1,0 +1,35 @@
+{
+  "name": "onepos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KAROBIX - Every Business. One Platform. Business operating system with billing, kitchen, inventory and analytics.",
+  "type": "module",
+  "scripts": {
+    "dev:api": "bun run --hot server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "bun run server/index.ts",
+    "seed": "bun run server/seed.ts",
+    "reset": "bun run server/seed.ts --reset",
+    "test": "bun test server/tests",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.6.14",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "recharts": "^2.15.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/bun": "^1.1.14",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  }
+}

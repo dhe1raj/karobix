@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#E99652" />
+    <meta name="description" content="KAROBIX — Every Business. One Platform. A modern Indian business operating system for billing, payments, inventory, employees, customers, operations and analytics." />
+    <meta name="application-name" content="KAROBIX" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="KAROBIX" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>KAROBIX — Every Business. One Platform.</title>
+    <style>
+      /* First paint splash — shows until React mounts. */
+      #kb-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #fff8f1;
+        font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      #kb-splash img { width: 64px; height: 64px; border-radius: 16px; }
+      #kb-splash .kb-name { font-size: 22px; font-weight: 800; letter-spacing: 0.14em; color: #292521; }
+      #kb-splash .kb-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #79716b; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="kb-splash" role="status" aria-label="KAROBIX is loading">
+        <img src="/logo.svg" alt="" />
+        <div class="kb-name">KAROBIX</div>
+        <div class="kb-tag">Every Business. One Platform.</div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

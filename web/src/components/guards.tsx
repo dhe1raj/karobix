@@ -1,0 +1,74 @@
+import type { ReactNode } from "react";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import { ShieldAlert } from "lucide-react";
+import { useAuth } from "../lib/auth";
+import { Brand } from "./Brand";
+import { Button, Card } from "./ui";
+
+export function FullScreenLoader({ label = "Loading workspace…" }: { label?: string }) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas">
+      <Brand />
+      <div className="h-1 w-40 overflow-hidden rounded-full bg-slate-200">
+        <div className="h-full w-1/2 animate-pulse rounded-full bg-brand-500" />
+      </div>
+      <p className="text-xs text-slate-500">{label}</p>
+    </div>
+  );
+}
+
+export function AccessDenied({ hint }: { hint?: string }) {
+  const { me } = useAuth();
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center p-4">
+      <Card className="w-full max-w-md p-6 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+          <ShieldAlert className="h-6 w-6" />
+        </div>
+        <h2 className="text-base font-semibold text-slate-900">You do not have access to this page</h2>
+        <p className="mt-1.5 text-sm text-slate-500">
+          Your role{me?.role ? ` (${me.role.name})` : ""} does not include this permission. Ask your owner or manager if you need access.
+          {hint ? ` ${hint}` : ""}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link to="/dashboard"><Button variant="primary">Go to dashboard</Button></Link>
+          {me?.permissions.includes("go.access") && (
+            <Link to="/go/tables"><Button variant="secondary">Open {`waiter app`}</Button></Link>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/** Gate for signed-in users with a tenant (or platform-only users). */
+export function RequireAuth() {
+  const { me, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <FullScreenLoader />;
+  if (!me) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (me.isPlatformAdmin && !me.tenant) return <Navigate to="/platform" replace />;
+  if (!me.tenant) return <Navigate to="/onboarding" replace />;
+  return <Outlet />;
+}
+
+export function RequirePerm({ perm, children }: { perm: string | string[]; children: ReactNode }) {
+  const { can } = useAuth();
+  if (!can(perm)) return <AccessDenied />;
+  return <>{children}</>;
+}
+
+export function RequirePlatform({ children }: { children: ReactNode }) {
+  const { me, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!me) return <Navigate to="/login" replace />;
+  if (!me.isPlatformAdmin) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+export function HomeRedirect() {
+  const { me, loading, landingPath } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!me) return <Navigate to="/login" replace />;
+  return <Navigate to={landingPath()} replace />;
+}

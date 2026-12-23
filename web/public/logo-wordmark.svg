@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 80" role="img" aria-label="KAROBIX — Every Business. One Platform.">
+  <rect x="4" y="8" width="64" height="64" rx="15" fill="#292521"/>
+  <path d="M24.5 24.5v31" stroke="#E99652" stroke-width="6.6" stroke-linecap="round"/>
+  <path d="M24.5 40.2 41.5 25" stroke="#FCE8D5" stroke-width="6.2" stroke-linecap="round"/>
+  <path d="M24.5 40.2 45.5 55.5" stroke="#E99652" stroke-width="6.2" stroke-linecap="round"/>
+  <circle cx="44" cy="23.6" r="4.6" fill="#FCE8D5"/>
+  <circle cx="48" cy="57" r="4.6" fill="#E99652"/>
+  <text x="82" y="44" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="2.4" fill="#292521">KAROBIX</text>
+  <text x="83" y="63" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="8.6" font-weight="600" letter-spacing="1.9" fill="#79716B">EVERY BUSINESS. ONE PLATFORM.</text>
+</svg>

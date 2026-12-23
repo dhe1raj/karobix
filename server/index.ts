@@ -1,0 +1,120 @@
+import { Hono } from "hono";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
+import { attachAuth, type AppEnv } from "./lib/auth";
+import { HttpError } from "./lib/util";
+import { ensureSeeded } from "./seed";
+import authRoutes from "./routes/auth";
+import orgRoutes from "./routes/org";
+import menuRoutes from "./routes/menu";
+import tableRoutes from "./routes/tables";
+import orderRoutes from "./routes/orders";
+import kitchenRoutes from "./routes/kitchen";
+import billingRoutes from "./routes/billing";
+import paymentRoutes from "./routes/payments";
+import inventoryRoutes from "./routes/inventory";
+import customerRoutes from "./routes/customers";
+import employeeRoutes from "./routes/employees";
+import expenseRoutes from "./routes/expenses";
+import dashboardRoutes from "./routes/dashboard";
+import reportRoutes from "./routes/reports";
+import auditRoutes from "./routes/audit";
+
+ensureSeeded();
+
+const app = new Hono<AppEnv>();
+
+// Correlation id + basic security headers.
+app.use("*", async (c, next) => {
+  const cid = c.req.header("x-correlation-id") || crypto.randomUUID();
+  c.set("correlationId", cid);
+  await next();
+  c.header("x-correlation-id", cid);
+  c.header("x-content-type-options", "nosniff");
+  c.header("x-frame-options", "SAMEORIGIN");
+  c.header("referrer-policy", "same-origin");
+});
+
+// Same-origin check for mutating API requests (defence in depth on top of SameSite=Lax cookies).
+app.use("/api/*", async (c, next) => {
+  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
+    const origin = c.req.header("origin");
+    if (origin) {
+      try {
+        const o = new URL(origin);
+        const host = c.req.header("host") ?? "";
+        const forwardedHost = (c.req.header("x-forwarded-host") ?? "").split(",")[0].trim();
+        const devLocal = process.env.NODE_ENV !== "production" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(o.host);
+        if (o.host !== host && (!forwardedHost || o.host !== forwardedHost) && !devLocal) {
+          return c.json({ ok: false, error: "Cross-origin request blocked", code: "CSRF" }, 403);
+        }
+      } catch {
+        return c.json({ ok: false, error: "Invalid origin", code: "CSRF" }, 403);
+      }
+    }
+  }
+  await next();
+});
+
+app.use("/api/*", attachAuth);
+
+app.get("/api/health", (c) => c.json({ ok: true, service: "onepos", time: new Date().toISOString(), demoMode: process.env.DEMO_MODE !== "false" }));
+
+app.route("/", authRoutes);
+app.route("/", orgRoutes);
+app.route("/", menuRoutes);
+app.route("/", tableRoutes);
+app.route("/", orderRoutes);
+app.route("/", kitchenRoutes);
+app.route("/", billingRoutes);
+app.route("/", paymentRoutes);
+app.route("/", inventoryRoutes);
+app.route("/", customerRoutes);
+app.route("/", employeeRoutes);
+app.route("/", expenseRoutes);
+app.route("/", dashboardRoutes);
+app.route("/", reportRoutes);
+app.route("/", auditRoutes);
+
+app.onError((err, c) => {
+  if (err instanceof HttpError) {
+    return c.json({ ok: false, error: err.message, code: err.code ?? "ERROR", details: err.details ?? null }, err.status as any);
+  }
+  console.error(`[karobix] Unhandled error on ${c.req.method} ${c.req.path}:`, err);
+  return c.json({ ok: false, error: "Something went wrong on our side. Please try again.", code: "INTERNAL" }, 500);
+});
+
+// ---- Static frontend (web/dist) with SPA fallback ----
+const distDir = resolve(process.cwd(), "dist");
+app.get("*", async (c) => {
+  const path = decodeURIComponent(c.req.path);
+  if (path.startsWith("/api/")) return c.json({ ok: false, error: "API route not found", code: "NOT_FOUND" }, 404);
+  const candidate = resolve(join(distDir, path === "/" ? "index.html" : path));
+  if (candidate.startsWith(distDir + sep) && existsSync(candidate) && statSync(candidate).isFile()) {
+    const res = new Response(Bun.file(candidate));
+    if (path.startsWith("/assets/")) res.headers.set("cache-control", "public, max-age=31536000, immutable");
+    return res;
+  }
+  const index = join(distDir, "index.html");
+  if (existsSync(index)) {
+    return new Response(readFileSync(index, "utf8"), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+  }
+  return c.text("KAROBIX API is running. Build the frontend with `bun run build` and restart, or run the Vite dev server with `bun run dev:web`.", 200);
+});
+
+const port = Number(process.env.PORT || 3000);
+// In production the app must accept traffic from the platform proxy, not only loopback.
+const hostname = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+
+if (import.meta.main) {
+  console.log(`KAROBIX server listening on http://${hostname}:${port}`);
+}
+
+export default {
+  port,
+  hostname,
+  idleTimeout: 60,
+  fetch: app.fetch,
+};
+
+export { app };

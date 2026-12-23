@@ -1,0 +1,23 @@
+# Render Blueprint for KAROBIX (Docker runtime).
+# Dashboard: https://dashboard.render.com/blueprints -> New Blueprint Instance -> pick this repo.
+#
+# IMPORTANT: Render Free web services have an ephemeral filesystem and cannot attach a
+# persistent disk. On the Free plan the SQLite database in /data is recreated (and the demo data
+# is seeded again) after every restart, deploy or spin-down. To keep data on Render, upgrade the
+# service to a paid instance and add a disk mounted at /data (see README "Deploy" section).
+services:
+  - type: web
+    name: karobix
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: ONEPOS_DB
+        value: /data/onepos.db
