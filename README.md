@@ -76,6 +76,10 @@ Demo credentials are only shown while demo mode is on. They are never embedded i
 
 ## 2. Deploy online (GitHub + free hosting)
 
+**Live now:** <https://karobix.prod.page> — GitHub repository: <https://github.com/dhe1raj/karobix> (branch `main`).
+
+The live app runs on **blitz.cloud** (free plan, EU, HTTPS) from the public GitHub link and the root `Dockerfile`. The Dockerfile defaults already set `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000` and `ONEPOS_DB=/data/onepos.db`, so no dashboard environment variables are needed. `/data` is a kept folder: a customer created online was still there after **Restart**. This app was added by public git link, so a push does not redeploy by itself — open the app in `dashboard.blitz.cloud` and rebuild/update it, or connect GitHub for auto-deploy.
+
 The repository is ready for GitHub and container hosting:
 
 - `Dockerfile` builds the frontend and runs the Bun server on `PORT` (default 3000), bound to `0.0.0.0`, with SQLite at `/data/onepos.db` and `/data` declared as a volume (kept folder).
@@ -97,10 +101,11 @@ First boot creates the schema. With `DEMO_MODE=true`, it also seeds the demo res
 
 ### blitz.cloud (free, keeps `/data`)
 
-1. Create an account at `dashboard.blitz.cloud` (email, GitHub or Google), claim a name, then **Host something new → My own code → GitHub repository** (`karobix`, branch `main`).
-2. Let it detect the root `Dockerfile`. Set environment variables: `NODE_ENV=production`, `DEMO_MODE=true` (or `false`), `ONEPOS_DB=/data/onepos.db`.
-3. Confirm the kept folder `/data` in the app's Files/Advanced settings (from `VOLUME /data`).
-4. Build and put it online. Every push to `main` rebuilds and deploys.
+1. Create an account at `dashboard.blitz.cloud` (email, GitHub or Google) and claim a free `.prod.page` address (for example `karobix` → `karobix.prod.page`).
+2. Go to **Put an app online → Git** and paste the public repo link `https://github.com/dhe1raj/karobix` into *Search GitHub or paste a git link*, then press Enter (**Connect GitHub** is only needed for private repos and auto-deploy).
+3. Pick the app name and address. The root `Dockerfile` is detected automatically and the app shows **Ready to go**. Optionally add environment variables `NODE_ENV=production`, `DEMO_MODE=true` (or `false`), `ONEPOS_DB=/data/onepos.db` — the Dockerfile already sets these defaults.
+4. Press **Put it online** and wait for the build. `/data` is kept automatically from `VOLUME /data` (check the app's **Files** tab).
+5. For a new version: push to GitHub, then use the app's **Restart / update** in blitz.cloud (or connect GitHub for auto-deploy on each push).
 
 ### Render (Blueprint)
 
