@@ -3,6 +3,32 @@
  * Change the brand name or legal entity at build time with VITE_BRAND_NAME and VITE_LEGAL_NAME.
  * Internal identifiers (database file, cookie, env names) stay unchanged for compatibility.
  */
+export type SiteMode = "app" | "marketing";
+const rawSiteMode = (import.meta.env.VITE_SITE_MODE as string | undefined)?.trim().toLowerCase();
+export const SITE_MODE: SiteMode = rawSiteMode === "marketing" ? "marketing" : "app";
+export const IS_MARKETING_SITE = SITE_MODE === "marketing";
+
+function cleanOrigin(value: unknown, fallback: string): string {
+  const raw = typeof value === "string" ? value.trim().replace(/\/+$/, "") : "";
+  if (!raw) return fallback;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return fallback;
+    if (url.pathname !== "/" && url.pathname !== "") return fallback;
+    return url.origin;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Static marketing builds call the production application API; app/demo builds must stay same-origin. */
+export const API_BASE_URL = IS_MARKETING_SITE
+  ? cleanOrigin(import.meta.env.VITE_API_BASE_URL, "https://app.karobix.in")
+  : "";
+export const APP_LOGIN_URL = IS_MARKETING_SITE ? `${API_BASE_URL}/login` : "/login";
+/** Canonical origin for the static marketing site's SEO metadata. */
+export const MARKETING_SITE_ORIGIN = cleanOrigin(import.meta.env.VITE_SITE_URL, "https://karobix.in");
+
 const brandName = (import.meta.env.VITE_BRAND_NAME as string | undefined)?.trim() || "KAROBIX";
 const legalName = (import.meta.env.VITE_LEGAL_NAME as string | undefined)?.trim() || "";
 

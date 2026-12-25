@@ -5,8 +5,9 @@ import {
   SESSION_COOKIE, actorFrom, attachAuth, authed, clearSessionCookie, createSession, hashToken, listBranchesFor, setSessionCookie,
   type AppEnv, type Auth,
 } from "../lib/auth";
+import { demoEnabled, publicDemoInstance } from "../lib/instance";
 import { fail, isEmail, now, optStr, reqStr, uid } from "../lib/util";
-import { DEMO_ACCOUNTS, demoEnabled, resetDatabase, seedBase, seedDemo } from "../seed";
+import { DEMO_ACCOUNTS, resetDatabase, seedBase, seedDemo } from "../seed";
 import { getCookie } from "hono/cookie";
 
 const authRoutes = new Hono<AppEnv>();
@@ -69,6 +70,7 @@ async function loginResponse(c: any, userId: string, ip: string, ua: string, ten
 }
 
 authRoutes.post("/api/auth/register", async (c) => {
+  if (publicDemoInstance()) fail(403, "Registration is disabled on the public demo instance", "DEMO_INSTANCE");
   const body = await c.req.json().catch(() => ({}));
   const name = reqStr(body, "name", { min: 2, max: 80 });
   const email = reqStr(body, "email", { max: 120 }).toLowerCase();
@@ -99,6 +101,10 @@ authRoutes.post("/api/auth/login", async (c) => {
     await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user?.id ?? null, email, ip, 0, "Invalid credentials", ts);
     await logAudit({ tenantId: null, userId: user?.id ?? null, userName: email, eventType: "LOGIN_FAILED", entityType: "user", entityId: user?.id ?? null, metadata: { email }, ip, correlationId: c.get("correlationId") });
     fail(401, "Invalid email or password", "INVALID_CREDENTIALS");
+  }
+  if (publicDemoInstance() && user.is_platform_admin) {
+    await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user.id, email, ip, 0, "Platform administrator disabled on public demo", ts);
+    fail(403, "Platform administrator sign-in is disabled on the public demo instance", "DEMO_INSTANCE");
   }
   loginAttempts.delete(`${ip}|${email}`);
   // Pick the primary membership: tenant-wide roles first, then earliest assignment.
@@ -166,6 +172,7 @@ authRoutes.post("/api/auth/switch", authed, async (c) => {
 
 authRoutes.post("/api/auth/change-password", authed, async (c) => {
   const auth = c.get("auth")!;
+  if (publicDemoInstance()) fail(403, "Password changes are disabled on the public demo instance", "DEMO_INSTANCE");
   const body = await c.req.json().catch(() => ({}));
   const current = String(body.currentPassword ?? "");
   const next = String(body.newPassword ?? "");
@@ -181,17 +188,19 @@ authRoutes.post("/api/auth/change-password", authed, async (c) => {
 });
 
 export function demoResetAllowed(): boolean {
+  if (publicDemoInstance()) return false;
   return demoEnabled() && process.env.NODE_ENV !== "production" && process.env.ALLOW_DEMO_RESET === "true";
 }
 
 // Demo helper endpoints. Accounts are returned only when DEMO_MODE is enabled and the demo tenant exists.
 authRoutes.get("/api/demo/accounts", async (c) => {
-  if (!demoEnabled()) return c.json({ ok: true, enabled: false, resetEnabled: false, accounts: [] });
+  if (!demoEnabled()) return c.json({ ok: true, enabled: false, resetEnabled: false, accounts: [], publicDemo: false });
   const demo = await get<any>(`SELECT id FROM tenants WHERE slug = 'demo-restaurant'`);
-  return c.json({ ok: true, enabled: !!demo, resetEnabled: demoResetAllowed(), accounts: demo ? DEMO_ACCOUNTS : [], tenantId: demo?.id ?? null });
+  return c.json({ ok: true, enabled: !!demo, resetEnabled: demoResetAllowed(), accounts: demo ? DEMO_ACCOUNTS : [], tenantId: demo?.id ?? null, publicDemo: publicDemoInstance() });
 });
 
 authRoutes.post("/api/demo/reset", authed, async (c) => {
+  if (publicDemoInstance()) fail(403, "Database reset is disabled on the public demo instance", "DEMO_INSTANCE");
   const auth = c.get("auth")!;
   if (!auth.isPlatformAdmin) {
     fail(403, "Platform administrator privileges are required to reset demo data", "FORBIDDEN");

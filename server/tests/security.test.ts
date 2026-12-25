@@ -441,7 +441,7 @@ describe("KAROBIX API security and financial regression", () => {
     expect(renderYaml).toMatch(/key:\s*ALLOW_DEMO_RESET\s*\n\s*value:\s*"false"/);
   });
 
-  test("demo reset is disabled in a public production deployment even if demo flags are on", async () => {
+  test("public production demo blocks platform admin and database reset even if reset flags are on", async () => {
     const PORT2 = 3196;
     const BASE2 = `http://127.0.0.1:${PORT2}`;
     const db2 = "data/test-security-prod.db";
@@ -453,12 +453,19 @@ describe("KAROBIX API security and financial regression", () => {
     });
     try {
       await waitForServer(BASE2);
-      const res = await fetch(`${BASE2}/api/auth/login`, {
+      // The public demo never seeds platform administrator credentials.
+      const platformLogin = await fetch(`${BASE2}/api/auth/login`, {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: "platform@demo.onepos.app", password: "Demo@1234" }),
       });
-      expect(res.status).toBe(200);
-      const cookie = (res.headers.getSetCookie?.() ?? []).map((s) => s.split(";")[0]).filter((s) => s.startsWith("onepos_session=")).join("; ");
+      expect(platformLogin.status).toBe(401);
+      // Demo owner can sign in, but database reset is blocked even with ALLOW_DEMO_RESET=true.
+      const ownerLogin = await fetch(`${BASE2}/api/auth/login`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: "owner@demo.onepos.app", password: "Demo@1234" }),
+      });
+      expect(ownerLogin.status).toBe(200);
+      const cookie = (ownerLogin.headers.getSetCookie?.() ?? []).map((s) => s.split(";")[0]).filter((s) => s.startsWith("onepos_session=")).join("; ");
       expect(cookie).toContain("onepos_session=");
       const reset = await fetch(`${BASE2}/api/demo/reset`, {
         method: "POST", headers: { "content-type": "application/json", cookie },
@@ -466,7 +473,7 @@ describe("KAROBIX API security and financial regression", () => {
       });
       expect(reset.status).toBe(403);
       const body: any = await reset.json();
-      expect(body.code).toBe("DEMO_RESET_DISABLED");
+      expect(body.code).toBe("DEMO_INSTANCE");
     } finally {
       p2.kill();
       await Bun.sleep(150);

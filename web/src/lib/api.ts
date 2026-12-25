@@ -1,3 +1,10 @@
+import { API_BASE_URL } from "../config";
+
+export function apiUrl(path: string): string {
+  if (!API_BASE_URL || /^https?:\/\//i.test(path) || !path.startsWith("/")) return path;
+  return `${API_BASE_URL}${path}`;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -17,7 +24,7 @@ export interface ApiOptions {
 }
 
 export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise<T> {
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     method: opts.method ?? "GET",
     credentials: "same-origin",
     headers: opts.body !== undefined ? { "Content-Type": "application/json" } : undefined,
@@ -34,7 +41,7 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
 }
 
 export async function upload<T = any>(path: string, form: FormData): Promise<T> {
-  const res = await fetch(path, { method: "POST", credentials: "same-origin", body: form });
+  const res = await fetch(apiUrl(path), { method: "POST", credentials: "same-origin", body: form });
   const ct = res.headers.get("content-type") ?? "";
   const data: any = ct.includes("json") ? await res.json().catch(() => null) : await res.text().catch(() => "");
   if (!res.ok) {

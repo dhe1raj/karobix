@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import seoFile from "../../seo.json";
+import { IS_MARKETING_SITE, MARKETING_SITE_ORIGIN } from "../config";
 
 export interface SeoPage {
   title: string;
@@ -43,7 +44,7 @@ export function usePageMeta(path: string, extraJsonLd: Record<string, unknown>[]
   const ldKey = JSON.stringify(extraJsonLd);
   useEffect(() => {
     const page = PAGES[path] ?? PAGES["/"];
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin = IS_MARKETING_SITE ? MARKETING_SITE_ORIGIN : typeof window !== "undefined" ? window.location.origin : "";
     const canonicalPath = path === "/" ? "/" : path;
     const canonical = `${origin}${canonicalPath}`;
     const image = `${origin}${page.image || DEFAULT_IMAGE}`;

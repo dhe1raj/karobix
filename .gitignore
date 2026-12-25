@@ -1,6 +1,7 @@
 # Dependencies, builds and local runtime data
 node_modules/
 dist/
+dist-marketing/
 data/
 tmp/
 backup/

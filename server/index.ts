@@ -3,6 +3,8 @@ import { serve } from "@hono/node-server";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { attachAuth, type AppEnv } from "./lib/auth";
+import { isApprovedMarketingOrigin, normalizeHttpOrigin } from "./lib/cors";
+import { demoEnabled, publicDemoInstance } from "./lib/instance";
 import { HttpError } from "./lib/util";
 import { ensureSeeded } from "./seed";
 import authRoutes from "./routes/auth";
@@ -44,6 +46,24 @@ app.use("*", async (c, next) => {
   c.header("referrer-policy", "same-origin");
 });
 
+// Exact-origin CORS for the static marketing website. Only /api/public/* is cross-origin accessible, without cookies.
+app.use("/api/public/*", async (c, next) => {
+  const origin = normalizeHttpOrigin(c.req.header("origin"));
+  const allowed = !!origin && isApprovedMarketingOrigin(origin);
+  c.header("Vary", "Origin");
+  if (allowed && origin) {
+    c.header("Access-Control-Allow-Origin", origin);
+    c.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    c.header("Access-Control-Allow-Headers", "Content-Type");
+    c.header("Access-Control-Max-Age", "86400");
+  }
+  if (c.req.method === "OPTIONS") {
+    if (!allowed) return c.json({ ok: false, error: "Origin not allowed", code: "CORS_FORBIDDEN" }, 403);
+    return c.body(null, 204);
+  }
+  await next();
+});
+
 // Same-origin check for mutating API requests (defence in depth on top of SameSite=Lax cookies).
 app.use("/api/*", async (c, next) => {
   if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
@@ -54,7 +74,9 @@ app.use("/api/*", async (c, next) => {
         const host = c.req.header("host") ?? "";
         const forwardedHost = (c.req.header("x-forwarded-host") ?? "").split(",")[0].trim();
         const devLocal = process.env.NODE_ENV !== "production" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(o.host);
-        if (o.host !== host && (!forwardedHost || o.host !== forwardedHost) && !devLocal) {
+        // Only public website endpoints accept state-changing calls from approved marketing origins.
+        const approvedMarketingCall = c.req.path.startsWith("/api/public/") && isApprovedMarketingOrigin(origin);
+        if (o.host !== host && (!forwardedHost || o.host !== forwardedHost) && !devLocal && !approvedMarketingCall) {
           return c.json({ ok: false, error: "Cross-origin request blocked", code: "CSRF" }, 403);
         }
       } catch {
@@ -67,7 +89,21 @@ app.use("/api/*", async (c, next) => {
 
 app.use("/api/*", attachAuth);
 
-app.get("/api/health", (c) => c.json({ ok: true, service: "onepos", time: new Date().toISOString(), demoMode: process.env.DEMO_MODE !== "false" }));
+// Public demo hardening: platform administration and implementation-specialist APIs never run on the public demo.
+app.use("/api/platform/*", async (c, next) => {
+  if (publicDemoInstance()) {
+    return c.json({ ok: false, error: "Platform administration is not available on the public demo instance", code: "DEMO_INSTANCE" }, 403);
+  }
+  await next();
+});
+app.use("/api/impl/*", async (c, next) => {
+  if (publicDemoInstance()) {
+    return c.json({ ok: false, error: "Implementation access is not available on the public demo instance", code: "DEMO_INSTANCE" }, 403);
+  }
+  await next();
+});
+
+app.get("/api/health", (c) => c.json({ ok: true, service: "onepos", time: new Date().toISOString(), demoMode: demoEnabled(), publicDemo: publicDemoInstance() }));
 
 app.route("/", authRoutes);
 app.route("/", orgRoutes);

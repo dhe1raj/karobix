@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { IS_MARKETING_SITE, MARKETING_SITE_ORIGIN } from "../config";
 import { get } from "../lib/api";
 
 export interface SiteConfig {
@@ -29,7 +30,7 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
       .then((res: any) => {
         if (!active || !res?.ok) return;
         setConfig({
-          siteUrl: res.siteUrl || FALLBACK.siteUrl,
+          siteUrl: IS_MARKETING_SITE ? MARKETING_SITE_ORIGIN : res.siteUrl || FALLBACK.siteUrl,
           legalName: res.legalName ?? null,
           contact: {
             email: res.contact?.email ?? null,

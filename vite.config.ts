@@ -1,33 +1,67 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { buildRobotsTxt, buildSitemapXml, renderHtmlWithMeta, seoPages } from "./server/lib/website-meta";
 
-/** Copy the shared SEO route manifest into dist so the Bun server can inject unique route metadata. */
-function seoManifest(): Plugin {
+/**
+ * App/demo builds copy the shared SEO route manifest into dist so the Bun server can inject route metadata.
+ * The marketing build statically renders one HTML file per route plus sitemap.xml and robots.txt.
+ */
+function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: string): Plugin {
   return {
-    name: "karobix-seo-manifest",
+    name: "karobix-build-outputs",
     closeBundle() {
-      const src = resolve(__dirname, "web/seo.json");
-      const dest = resolve(__dirname, "dist/seo.json");
-      if (existsSync(src)) copyFileSync(src, dest);
+      if (!isMarketing) {
+        const src = resolve(__dirname, "web/seo.json");
+        const dest = resolve(outDir, "seo.json");
+        if (existsSync(src)) copyFileSync(src, dest);
+        return;
+      }
+
+      const template = readFileSync(resolve(outDir, "index.html"), "utf8");
+      for (const { path } of seoPages()) {
+        const html = renderHtmlWithMeta(template, path, marketingOrigin);
+        if (path === "/") {
+          writeFileSync(resolve(outDir, "index.html"), html);
+          continue;
+        }
+        const dir = resolve(outDir, path.replace(/^\/+/, ""));
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(resolve(dir, "index.html"), html);
+      }
+      writeFileSync(resolve(outDir, "sitemap.xml"), buildSitemapXml(marketingOrigin));
+      writeFileSync(resolve(outDir, "robots.txt"), buildRobotsTxt(marketingOrigin));
     },
   };
 }
 
-export default defineConfig({
-  root: resolve(__dirname, "web"),
-  plugins: [react(), tailwindcss(), seoManifest()],
-  build: {
-    outDir: resolve(__dirname, "dist"),
-    emptyOutDir: true,
-  },
-  server: {
-    host: "127.0.0.1",
-    port: 5173,
-    proxy: {
-      "/api": "http://127.0.0.1:3000",
+export default defineConfig(({ mode }) => {
+  const isMarketing = mode === "marketing";
+  const rawOrigin = (process.env.VITE_SITE_URL || "https://karobix.in").trim().replace(/\/+$/, "");
+  const marketingOrigin = /^https?:\/\/[^\s/]+$/i.test(rawOrigin) ? rawOrigin : "https://karobix.in";
+  const outDir = resolve(__dirname, isMarketing ? "dist-marketing" : "dist");
+
+  return {
+    root: resolve(__dirname, "web"),
+    plugins: [react(), tailwindcss(), buildOutputs(isMarketing, outDir, marketingOrigin)],
+    define: {
+      // Build-time site mode: `vite build --mode marketing` produces the static company site;
+      // the default build produces the full app (used by app.karobix.in and demo.karobix.in).
+      "import.meta.env.VITE_SITE_MODE": JSON.stringify(isMarketing ? "marketing" : "app"),
+      "import.meta.env.VITE_SITE_URL": JSON.stringify(isMarketing ? marketingOrigin : ""),
     },
-  },
+    build: {
+      outDir,
+      emptyOutDir: true,
+    },
+    server: {
+      host: "127.0.0.1",
+      port: 5173,
+      proxy: {
+        "/api": "http://127.0.0.1:3000",
+      },
+    },
+  };
 });

@@ -3,7 +3,10 @@ import { logAudit, logBusinessEvent } from "./lib/audit";
 import { addDays, bpsOf, istDate, istDayStart, now, roundToRupee, toPaise, uid } from "./lib/util";
 import { createOrder, requestBill, type OrderItemInput } from "./services/orders";
 import { HELP_ARTICLES } from "./lib/help-articles";
+import { demoEnabled, publicDemoInstance } from "./lib/instance";
 import { updateTicketStatus } from "./services/kitchen";
+
+export { demoEnabled };
 
 export const DEMO_PASSWORD = "Demo@1234";
 
@@ -169,7 +172,7 @@ export async function seedBase(): Promise<void> {
 
 /** Demo-only KAROBIX Implementation Specialist account on a dedicated platform tenant. */
 export async function seedPlatformSpecialist(): Promise<void> {
-  if (!demoEnabled()) return;
+  if (!demoEnabled() || publicDemoInstance()) return;
   const ts = now();
   const platformTenantId = "tenant_karobix_platform";
   await tx(async () => {
@@ -187,6 +190,9 @@ export async function seedPlatformSpecialist(): Promise<void> {
 }
 
 export async function resetDatabase(): Promise<void> {
+  if (publicDemoInstance()) {
+    throw new Error("Demo reset is disabled on the public demo instance");
+  }
   // Demo reset is local SQLite only. Never wipe a shared PostgreSQL database.
   if (dbDriver() !== "sqlite") {
     throw new Error("Demo reset is disabled for PostgreSQL databases");
@@ -303,10 +309,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { name: "Ramesh Iyer", email: "inventory@demo.onepos.app", password: DEMO_PASSWORD, role: "inventory_manager", roleLabel: "Inventory Manager", branch: "Hyderabad Main Branch" },
 ];
 
-export function demoEnabled(): boolean {
-  return process.env.DEMO_MODE !== "false";
-}
-
 /** Seed the complete demo restaurant. Returns null when the demo tenant already exists. */
 export async function seedDemo(): Promise<string | null> {
   await seedBase();
@@ -359,9 +361,11 @@ export async function seedDemo(): Promise<string | null> {
       await run(`INSERT INTO tenant_users (id, tenant_id, user_id, status, created_at) VALUES (?,?,?,?,?)`, uid(), tenantId, userId, "active", ts);
       users[acc.email] = { userId, roleId: `role_${acc.role}` };
     }
-    // Platform administrator (demo only, separate from the restaurant accounts).
-    const platformUserId = uid();
-    await run(`INSERT INTO users (id, email, name, password_hash, is_platform_admin, created_at) VALUES (?,?,?,?,?,?)`, platformUserId, "platform@demo.onepos.app", "Platform Admin", demoHash, 1, ts);
+    // Platform administrator: local development/demo only. The public demo instance never gets platform admin credentials.
+    if (!publicDemoInstance()) {
+      const platformUserId = uid();
+      await run(`INSERT INTO users (id, email, name, password_hash, is_platform_admin, created_at) VALUES (?,?,?,?,?,?)`, platformUserId, "platform@demo.onepos.app", "Platform Admin", demoHash, 1, ts);
+    }
 
     // ---- Kitchen stations & floor ----
     const stationIds: Record<string, string> = {};

@@ -5,6 +5,7 @@ import { Spinner } from "./components/ui";
 import AdminLayout from "./layouts/AdminLayout";
 import GoLayout from "./layouts/GoLayout";
 import { SiteConfigProvider } from "./marketing/site-config";
+import { APP_LOGIN_URL, IS_MARKETING_SITE } from "./config";
 
 // Route-level code splitting keeps the initial bundle small, especially for KAROBIX Go on phones.
 const MarketingLayout = lazy(() => import("./marketing/MarketingLayout"));
@@ -67,6 +68,8 @@ function PageFallback() {
 }
 
 function NotFound() {
+  const signInClass =
+    "inline-flex min-h-[48px] items-center justify-center rounded-[7px] border border-[#8f8276] bg-white px-5 text-[14px] font-bold text-ink-900 transition-colors hover:border-ink-900 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
   return (
     <section className="bg-canvas">
       <div className="mk-wrap py-20 sm:py-28">
@@ -82,45 +85,61 @@ function NotFound() {
           >
             Back to the website
           </Link>
-          <Link
-            to="/login"
-            className="inline-flex min-h-[48px] items-center justify-center rounded-[7px] border border-[#8f8276] bg-white px-5 text-[14px] font-bold text-ink-900 transition-colors hover:border-ink-900 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-          >
-            Sign in to your workspace
-          </Link>
+          {IS_MARKETING_SITE ? (
+            <a href={APP_LOGIN_URL} className={signInClass}>
+              Sign in to your workspace
+            </a>
+          ) : (
+            <Link to="/login" className={signInClass}>
+              Sign in to your workspace
+            </Link>
+          )}
         </div>
       </div>
     </section>
   );
 }
 
+const marketingRoute = (
+  <Route
+    element={
+      <SiteConfigProvider>
+        <MarketingLayout />
+      </SiteConfigProvider>
+    }
+  >
+    <Route path="/" element={<HomePage />} />
+    <Route path="/product" element={<ProductPage />} />
+    <Route path="/features" element={<FeaturesPage />} />
+    <Route path="/solutions" element={<SolutionsPage />} />
+    <Route path="/about" element={<AboutPage />} />
+    <Route path="/how-it-works" element={<HowItWorksPage />} />
+    <Route path="/resources" element={<ResourcesPage />} />
+    <Route path="/faq" element={<FaqPage />} />
+    <Route path="/contact" element={<ContactPage />} />
+    <Route path="/book-demo" element={<BookDemoPage />} />
+    <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+    <Route path="/terms" element={<LegalPage kind="terms" />} />
+    <Route path="/cookies" element={<LegalPage kind="cookies" />} />
+    <Route path="*" element={<NotFound />} />
+  </Route>
+);
+
 export default function App() {
+  // The static marketing build ships only public company pages; the app/demo deployment keeps the full router.
+  if (IS_MARKETING_SITE) {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <Routes>{marketingRoute}</Routes>
+      </Suspense>
+    );
+  }
+
   return (
     <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* Public KAROBIX company website and product landing pages */}
-        <Route
-          element={
-            <SiteConfigProvider>
-              <MarketingLayout />
-            </SiteConfigProvider>
-          }
-        >
-          <Route path="/" element={<HomePage />} />
-          <Route path="/product" element={<ProductPage />} />
-          <Route path="/features" element={<FeaturesPage />} />
-          <Route path="/solutions" element={<SolutionsPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/how-it-works" element={<HowItWorksPage />} />
-          <Route path="/resources" element={<ResourcesPage />} />
-          <Route path="/faq" element={<FaqPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/book-demo" element={<BookDemoPage />} />
-          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-          <Route path="/terms" element={<LegalPage kind="terms" />} />
-          <Route path="/cookies" element={<LegalPage kind="cookies" />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
+        {marketingRoute}
 
         {/* Application entry and authentication */}
         <Route path="/app" element={<HomeRedirect />} />

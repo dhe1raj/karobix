@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, Mail, MapPin, Menu, Phone, X } from "lucide-react";
-import { BRAND } from "../config";
+import { APP_LOGIN_URL, BRAND, IS_MARKETING_SITE } from "../config";
 import { useSiteConfig } from "./site-config";
 import { btnPrimary, btnSecondary, Container } from "./components";
 
@@ -102,9 +102,15 @@ function Footer() {
                 <ul className="mt-4 space-y-2.5">
                   {column.links.map(([label, to]) => (
                     <li key={to}>
-                      <Link to={to} className="text-[13.5px] text-[#e0d8d0] transition-colors hover:text-white hover:underline hover:underline-offset-4">
-                        {label}
-                      </Link>
+                      {to === "/login" && IS_MARKETING_SITE ? (
+                        <a href={APP_LOGIN_URL} className="text-[13.5px] text-[#e0d8d0] transition-colors hover:text-white hover:underline hover:underline-offset-4">
+                          {label}
+                        </a>
+                      ) : (
+                        <Link to={to} className="text-[13.5px] text-[#e0d8d0] transition-colors hover:text-white hover:underline hover:underline-offset-4">
+                          {label}
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -218,7 +224,11 @@ export default function MarketingLayout() {
               <div className="mt-5 grid gap-2.5">
                 <Link to="/book-demo" className={btnPrimary}>Book a demo <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
                 <Link to="/product" className={btnSecondary}>Explore KAROBIX</Link>
-                <Link to="/login" className="flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-ink-700 underline underline-offset-4">Sign in to your workspace</Link>
+                {IS_MARKETING_SITE ? (
+                  <a href={APP_LOGIN_URL} className="flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-ink-700 underline underline-offset-4">Sign in to your workspace</a>
+                ) : (
+                  <Link to="/login" className="flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-ink-700 underline underline-offset-4">Sign in to your workspace</Link>
+                )}
               </div>
             </Container>
           </div>

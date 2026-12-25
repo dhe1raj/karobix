@@ -8,6 +8,8 @@
     "dev:api": "bun run --hot server/index.ts",
     "dev:web": "vite",
     "build": "vite build",
+    "build:app": "vite build",
+    "build:marketing": "vite build --mode marketing",
     "start": "bun run server/index.ts",
     "seed": "bun run server/seed.ts",
     "reset": "bun run server/seed.ts --reset",

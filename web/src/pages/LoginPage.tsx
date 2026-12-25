@@ -31,14 +31,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [demo, setDemo] = useState<{ enabled: boolean; accounts: DemoAccount[] }>({ enabled: false, accounts: [] });
+  const [demo, setDemo] = useState<{ enabled: boolean; accounts: DemoAccount[]; publicDemo: boolean }>({ enabled: false, accounts: [], publicDemo: false });
 
   useEffect(() => {
     if (!loading && me) navigate("/app", { replace: true });
   }, [loading, me, navigate]);
 
   useEffect(() => {
-    get("/api/demo/accounts").then((res) => setDemo({ enabled: !!res.enabled, accounts: res.accounts ?? [] })).catch(() => {});
+    get("/api/demo/accounts").then((res) => setDemo({ enabled: !!res.enabled, accounts: res.accounts ?? [], publicDemo: !!res.publicDemo })).catch(() => {});
   }, []);
 
   const doLogin = async (loginEmail: string, loginPassword: string, key: string) => {
@@ -137,7 +137,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            <span>New to {BRAND.name}? <Link to="/register" className="font-bold text-brand-700 hover:underline">Create a business account</Link></span>
+            {!demo.publicDemo && <span>New to {BRAND.name}? <Link to="/register" className="font-bold text-brand-700 hover:underline">Create a business account</Link></span>}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             <Link to="/go/login" className="inline-flex items-center gap-1.5 hover:text-ink-800"><UtensilsCrossed className="h-3.5 w-3.5" /> {BRAND.goName} login</Link>
@@ -184,7 +184,7 @@ export default function LoginPage() {
                 })}
               </div>
               <p className="mt-3 text-[10px] leading-relaxed text-muted/80">
-                Demo credentials are shown only when demo mode is on. Set <code className="font-mono">DEMO_MODE=false</code> on the server to hide them.
+                {demo.publicDemo ? <>Public product demo with synthetic sample data only. Choose any demo role to explore KAROBIX.</> : <>Demo credentials are shown only when demo mode is on. Set <code className="font-mono">DEMO_MODE=false</code> on the server to hide them.</>}
               </p>
             </div>
           )}

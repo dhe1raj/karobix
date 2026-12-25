@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { get, run, tx } from "../db";
 import { logAudit } from "../lib/audit";
 import { createSession, loadAuthFromToken, setSessionCookie, type AppEnv } from "../lib/auth";
+import { publicDemoInstance } from "../lib/instance";
 import { fail, now, optStr, uid } from "../lib/util";
 import { assertPasswordPolicy, mePayload } from "./auth";
 
@@ -29,6 +30,7 @@ async function findInvitation(token: string) {
 }
 
 invitationRoutes.get("/api/invitations/:token", async (c) => {
+  if (publicDemoInstance()) fail(403, "Employee invitations are disabled on the public demo instance", "DEMO_INSTANCE");
   const inv = await findInvitation(c.req.param("token"));
   return c.json({
     ok: true,
@@ -37,6 +39,7 @@ invitationRoutes.get("/api/invitations/:token", async (c) => {
 });
 
 invitationRoutes.post("/api/invitations/:token/accept", async (c) => {
+  if (publicDemoInstance()) fail(403, "Employee invitations are disabled on the public demo instance", "DEMO_INSTANCE");
   const inv = await findInvitation(c.req.param("token"));
   const body = await c.req.json().catch(() => ({}));
   const password = String(body.password ?? "");

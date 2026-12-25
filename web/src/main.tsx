@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App";
+import { IS_MARKETING_SITE } from "./config";
 import { AuthProvider } from "./lib/auth";
 import { ToastProvider } from "./lib/toast";
 
@@ -10,16 +11,21 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <ToastProvider>
-        <AuthProvider>
+        {IS_MARKETING_SITE ? (
           <App />
-        </AuthProvider>
+        ) : (
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        )}
       </ToastProvider>
     </BrowserRouter>
   </StrictMode>,
 );
 
 // The service worker caches the app shell so KAROBIX Go opens without a network connection.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+// It is intentionally disabled on the static marketing website.
+if (import.meta.env.PROD && !IS_MARKETING_SITE && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   });

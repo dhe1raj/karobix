@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { all, get, run, tx } from "../db";
 import { audit, logAudit, notify } from "../lib/audit";
 import { actorFrom, authed, perm, requireBranch, resolveBranchFilter, type AppEnv } from "../lib/auth";
+import { demoEnabled, publicDemoInstance } from "../lib/instance";
 import { fail, isEmail, isValidGstin, now, optStr, reqBool, reqInt, reqStr, uid } from "../lib/util";
 import { mePayload, demoResetAllowed } from "./auth";
 import { createOrganisationForUser } from "../services/organisation";
@@ -18,6 +19,7 @@ function validGstinOrNull(v: string | null): string | null {
 // ---------- Onboarding: create the first organisation for a signed-in user ----------
 orgRoutes.post("/api/onboarding", authed, async (c) => {
   const auth = c.get("auth")!;
+  if (publicDemoInstance()) fail(403, "Creating new organisations is disabled on the public demo instance", "DEMO_INSTANCE");
   if (auth.tenantId) fail(409, "Your account already belongs to an organisation", "TENANT_EXISTS");
   const body = await c.req.json().catch(() => ({}));
   const result = await createOrganisationForUser({ id: auth.user.id, name: auth.user.name, email: auth.user.email }, body, { userId: auth.user.id, userName: auth.user.name, correlationId: c.get("correlationId") });
@@ -54,7 +56,7 @@ orgRoutes.get("/api/organisation", perm("settings.view"), async (c) => {
        FROM branches b WHERE b.tenant_id = ? ORDER BY b.created_at`,
     auth.tenantId,
   );
-  return c.json({ ok: true, tenant, profile, subscription, taxComponents, plans, branches, demoMode: process.env.DEMO_MODE !== "false", demoResetEnabled: demoResetAllowed() });
+  return c.json({ ok: true, tenant, profile, subscription, taxComponents, plans, branches, demoMode: demoEnabled(), demoResetEnabled: demoResetAllowed() });
 });
 
 orgRoutes.put("/api/organisation", perm("settings.manage"), async (c) => {

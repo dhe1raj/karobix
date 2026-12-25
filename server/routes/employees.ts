@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { all, get, run, tx } from "../db";
 import { audit } from "../lib/audit";
 import { perm, requireBranch, resolveBranchFilter, type AppEnv, type Auth } from "../lib/auth";
+import { publicDemoInstance } from "../lib/instance";
 import { fail, isEmail, istDate, now, optStr, reqBool, reqInt, reqStr, safeJson, uid } from "../lib/util";
 import { assertPasswordPolicy } from "./auth";
 import { createInvitation } from "../lib/import-types";
@@ -81,6 +82,7 @@ employeeRoutes.post("/api/employees", perm("employees.manage"), async (c) => {
   const role = await assignableRole(roleCode, auth);
   const branchId = await requireBranch(auth, body.branchId);
   const email = optStr(body, "email", { max: 120 })?.toLowerCase() ?? null;
+  if (publicDemoInstance() && email) fail(403, "Adding employee login accounts is disabled on the public demo instance", "DEMO_INSTANCE");
   const password = typeof body.password === "string" ? body.password : "";
   if (email) {
     if (!isEmail(email)) fail(400, "Enter a valid email address", "VALIDATION");
@@ -133,6 +135,7 @@ employeeRoutes.post("/api/employees", perm("employees.manage"), async (c) => {
 // ---------- Secure invitations (no passwords are ever shared or imported) ----------
 employeeRoutes.post("/api/employees/:id/invite", perm("employees.manage"), async (c) => {
   const auth = c.get("auth")!;
+  if (publicDemoInstance()) fail(403, "Employee invitations are disabled on the public demo instance", "DEMO_INSTANCE");
   const emp = await get<any>(`SELECT * FROM employees WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!emp) fail(404, "Employee not found", "NOT_FOUND");
   assertBranchEmployee(auth, emp);
@@ -210,6 +213,10 @@ employeeRoutes.put("/api/employees/:id", perm("employees.manage"), async (c) => 
   const branchId = body.branchId ? await requireBranch(auth, String(body.branchId)) : emp.branch_id;
   const isActive = body.isActive !== undefined ? reqBool(body.isActive) : !!emp.is_active;
   const roleCode = optStr(body, "roleCode", { max: 40 });
+  const nextEmail = body.email !== undefined ? optStr(body, "email", { max: 120 }) : emp.email;
+  if (publicDemoInstance() && (roleCode || String(nextEmail ?? "").toLowerCase() !== String(emp.email ?? "").toLowerCase())) {
+    fail(403, "Changing staff logins or roles is disabled on the public demo instance", "DEMO_INSTANCE");
+  }
   let role: { id: string; code: string; scope: string } | null = null;
   if (roleCode) {
     role = await assignableRole(roleCode, auth);
@@ -245,6 +252,7 @@ employeeRoutes.put("/api/employees/:id", perm("employees.manage"), async (c) => 
 
 employeeRoutes.post("/api/employees/:id/reset-password", perm("employees.manage"), async (c) => {
   const auth = c.get("auth")!;
+  if (publicDemoInstance()) fail(403, "Password resets are disabled on the public demo instance", "DEMO_INSTANCE");
   const emp = await get<any>(`SELECT * FROM employees WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!emp) fail(404, "Employee not found", "NOT_FOUND");
   assertBranchEmployee(auth, emp);
