@@ -6,6 +6,7 @@ import { attachAuth, type AppEnv } from "./lib/auth";
 import { isApprovedMarketingOrigin, normalizeHttpOrigin } from "./lib/cors";
 import { demoEnabled, publicDemoInstance } from "./lib/instance";
 import { assertRuntimeIdentity } from "./lib/environment";
+import { staticContentType } from "./lib/static-content-type";
 import { HttpError } from "./lib/util";
 import { ensureSeeded } from "./seed";
 import authRoutes from "./routes/auth";
@@ -185,8 +186,11 @@ app.get("*", async (c) => {
   // `/` and `/index.html` must go through renderHtmlWithMeta below so the home page
   // gets server-injected canonical, Open Graph and JSON-LD tags on the first response.
   if (path !== "/" && path !== "/index.html" && candidate.startsWith(distDir + sep) && existsSync(candidate) && statSync(candidate).isFile()) {
-    const res = new Response(Bun.file(candidate));
+    const res = new Response(Bun.file(candidate), {
+      headers: { "content-type": staticContentType(candidate) },
+    });
     if (path.startsWith("/assets/")) res.headers.set("cache-control", "public, max-age=31536000, immutable");
+    if (path === "/sw.js") res.headers.set("cache-control", "no-cache");
     return res;
   }
   const index = join(distDir, "index.html");
