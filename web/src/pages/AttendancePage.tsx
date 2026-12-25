@@ -96,14 +96,14 @@ export default function AttendancePage() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-2 pt-1 sm:px-3">
+      <div className="kb-panel px-2 pt-1 sm:px-3">
         <Tabs tabs={[{ id: "attendance", label: "Attendance" }, { id: "shifts", label: "Shifts" }, { id: "logins", label: "Login history" }]} active={tab} onChange={setTab} />
         <div className="flex flex-wrap items-center gap-2 px-2 py-3 sm:px-1">
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-600"><CalendarCheck className="h-3.5 w-3.5" /> Work date
-            <input type="date" value={date} max={todayIST()} onChange={(e) => setDate(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-slate-700" />
+          <label className="flex items-center gap-2 text-xs font-medium text-ink-600"><CalendarCheck className="h-3.5 w-3.5" /> Work date
+            <input type="date" value={date} max={todayIST()} onChange={(e) => setDate(e.target.value)} className="rounded-lg border border-line px-2 py-1.5 text-xs text-ink-700" />
           </label>
           {date !== todayIST() && <Button size="sm" variant="ghost" onClick={() => setDate(todayIST())}>Back to today</Button>}
-          <span className="ml-auto text-[11px] text-slate-400">Showing {fmtDate(date)}</span>
+          <span className="ml-auto text-[11px] text-muted">Showing {fmtDate(date)}</span>
         </div>
       </div>
 
@@ -113,15 +113,15 @@ export default function AttendancePage() {
             <SectionCard bodyClassName="p-0 sm:p-0">
               {items.length === 0 ? <EmptyState icon={<CalendarCheck className="h-5 w-5" />} title="No active employees in this view" description="Add employees to start marking attendance." /> : (
                 <TableWrap>
-                  <thead className="bg-slate-50/70"><tr><Th>Employee</Th><Th>Role</Th><Th>Branch</Th><Th>Status</Th><Th>Check in / out</Th>{canManage && <Th className="text-right">Mark for {fmtDate(date).slice(0, 6)}</Th>}</tr></thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <thead className="bg-canvas"><tr><Th>Employee</Th><Th>Role</Th><Th>Branch</Th><Th>Status</Th><Th>Check in / out</Th>{canManage && <Th className="text-right">Mark for {fmtDate(date).slice(0, 6)}</Th>}</tr></thead>
+                  <tbody className="divide-y divide-line">
                     {items.map((r: any) => (
-                      <tr key={r.employee_id} className="hover:bg-slate-50/60">
-                        <Td><div className="font-medium text-slate-900">{r.name}</div><div className="text-[10px] text-slate-400">{r.code}</div></Td>
-                        <Td className="text-xs text-slate-600">{r.role_title ?? "—"}</Td>
-                        <Td className="text-xs text-slate-500">{r.branch_name ?? "—"}</Td>
+                      <tr key={r.employee_id} className="hover:bg-canvas">
+                        <Td><div className="font-medium text-ink-900">{r.name}</div><div className="text-[10px] text-muted">{r.code}</div></Td>
+                        <Td className="text-xs text-ink-600">{r.role_title ?? "-"}</Td>
+                        <Td className="text-xs text-muted">{r.branch_name ?? "-"}</Td>
                         <Td>{r.status ? <Badge tone={toneForStatus(r.status)} dot>{humanize(r.status)}</Badge> : <Badge tone="slate">Not marked</Badge>}</Td>
-                        <Td className="text-xs text-slate-500">{r.check_in || r.check_out ? `${r.check_in ?? "—"} – ${r.check_out ?? "—"}` : "—"}</Td>
+                        <Td className="text-xs text-muted">{r.check_in || r.check_out ? `${r.check_in ?? "-"} – ${r.check_out ?? "-"}` : "-"}</Td>
                         {canManage && (
                           <Td>
                             <div className="flex flex-wrap items-center justify-end gap-1">
@@ -137,14 +137,14 @@ export default function AttendancePage() {
                   </tbody>
                 </TableWrap>
               )}
-              {!canManage && <p className="border-t border-slate-100 px-4 py-2.5 text-[11px] text-slate-400">Only managers and owners can mark attendance (P = present, A = absent, ½ = half day, L = leave).</p>}
+              {!canManage && <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted">Only managers and owners can mark attendance (P = present, A = absent, ½ = half day, L = leave).</p>}
             </SectionCard>
           )}
 
           {tab === "shifts" && (
             <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
               <SectionCard title="Assign a shift" subtitle="Basic shift planning for the selected date" bodyClassName="p-4 space-y-3">
-                {!canManage && <p className="text-xs text-slate-500">Your role can view shifts but cannot assign them.</p>}
+                {!canManage && <p className="text-xs text-muted">Your role can view shifts but cannot assign them.</p>}
                 <Field label="Employee">
                   <Select value={shiftForm.employeeId} disabled={!canManage} onChange={(e) => setShiftForm((f) => ({ ...f, employeeId: e.target.value }))}>
                     <option value="">Select employee…</option>
@@ -162,15 +162,15 @@ export default function AttendancePage() {
               <SectionCard title="Shifts on this date" bodyClassName="p-0 sm:p-0">
                 {shifts.length === 0 ? <EmptyState icon={<Clock3 className="h-5 w-5" />} title="No shifts planned" description="Assign shifts to plan who works when." /> : (
                   <TableWrap>
-                    <thead className="bg-slate-50/70"><tr><Th>Employee</Th><Th>Time</Th><Th>Branch</Th><Th>Notes</Th>{canManage && <Th />}</tr></thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <thead className="bg-canvas"><tr><Th>Employee</Th><Th>Time</Th><Th>Branch</Th><Th>Notes</Th>{canManage && <Th />}</tr></thead>
+                    <tbody className="divide-y divide-line">
                       {shifts.map((s: any) => (
                         <tr key={s.id}>
-                          <Td><div className="font-medium text-slate-800">{s.employee_name}</div><div className="text-[10px] text-slate-400">{s.role_title ?? ""}</div></Td>
-                          <Td className="font-mono text-xs text-slate-700">{s.start_time} – {s.end_time}</Td>
-                          <Td className="text-xs text-slate-500">{s.branch_name}</Td>
-                          <Td className="text-xs text-slate-500">{s.notes ?? "—"}</Td>
-                          {canManage && <Td className="text-right"><button onClick={() => removeShift(s.id)} disabled={busy === "shift-" + s.id} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove shift"><Trash2 className="h-3.5 w-3.5" /></button></Td>}
+                          <Td><div className="font-medium text-ink-800">{s.employee_name}</div><div className="text-[10px] text-muted">{s.role_title ?? ""}</div></Td>
+                          <Td className="font-mono text-xs text-ink-700">{s.start_time} – {s.end_time}</Td>
+                          <Td className="text-xs text-muted">{s.branch_name}</Td>
+                          <Td className="text-xs text-muted">{s.notes ?? "-"}</Td>
+                          {canManage && <Td className="text-right"><button onClick={() => removeShift(s.id)} disabled={busy === "shift-" + s.id} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove shift"><Trash2 className="h-3.5 w-3.5" /></button></Td>}
                         </tr>
                       ))}
                     </tbody>
@@ -184,14 +184,14 @@ export default function AttendancePage() {
             <SectionCard title="Login history" subtitle="Successful and failed sign-ins for your organisation" bodyClassName="p-0 sm:p-0">
               {loginHistory.length === 0 ? <EmptyState title="No login history yet" /> : (
                 <TableWrap>
-                  <thead className="bg-slate-50/70"><tr><Th>Time</Th><Th>User</Th><Th>Email</Th><Th>IP</Th><Th>Result</Th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <thead className="bg-canvas"><tr><Th>Time</Th><Th>User</Th><Th>Email</Th><Th>IP</Th><Th>Result</Th></tr></thead>
+                  <tbody className="divide-y divide-line">
                     {loginHistory.map((l: any) => (
                       <tr key={l.id}>
-                        <Td className="text-xs text-slate-500">{fmtDateTime(l.created_at)}</Td>
-                        <Td className="font-medium text-slate-800">{l.user_name ?? "—"}</Td>
-                        <Td className="text-xs text-slate-600">{l.email}</Td>
-                        <Td className="font-mono text-xs text-slate-500">{l.ip ?? "—"}</Td>
+                        <Td className="text-xs text-muted">{fmtDateTime(l.created_at)}</Td>
+                        <Td className="font-medium text-ink-800">{l.user_name ?? "-"}</Td>
+                        <Td className="text-xs text-ink-600">{l.email}</Td>
+                        <Td className="font-mono text-xs text-muted">{l.ip ?? "-"}</Td>
                         <Td>{l.success ? <Badge tone="green">Success</Badge> : <Badge tone="red">Failed{l.reason ? ` · ${l.reason}` : ""}</Badge>}</Td>
                       </tr>
                     ))}

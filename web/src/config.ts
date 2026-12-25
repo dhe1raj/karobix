@@ -9,7 +9,7 @@ const legalName = (import.meta.env.VITE_LEGAL_NAME as string | undefined)?.trim(
 export const BRAND = {
   name: brandName,
   tagline: "Every Business. One Platform.",
-  shortTagline: "A modern Indian business operating system for billing, payments, inventory, employees, customers, operations and analytics.",
+  shortTagline: "Billing, payments, stock and staff for Indian restaurants and small businesses.",
   /** Legal entity and trademark details are configurable. No registration is claimed. */
   legalName,
   /** Product ecosystem names. */

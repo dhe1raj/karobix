@@ -110,7 +110,7 @@ export default function SettingsPage() {
   const resetDemo = async () => {
     setBusy("reset");
     try {
-      await post("/api/demo/reset");
+      await post("/api/demo/reset", { confirm: "RESET_DEMO_DATABASE" });
       toast.success("Demo data reset. Please sign in again.");
       try { await logout(); } catch {}
       navigate("/login", { replace: true });
@@ -123,7 +123,7 @@ export default function SettingsPage() {
     { id: "loyalty", label: "Loyalty" },
     { id: "plan", label: "Plan" },
     { id: "account", label: "Account" },
-    ...(org?.demoMode ? [{ id: "demo", label: "Demo data" }] : []),
+    ...(org?.demoResetEnabled && me?.isPlatformAdmin ? [{ id: "demo", label: "Demo data" }] : []),
   ];
 
   const subscription = org?.subscription;
@@ -139,7 +139,7 @@ export default function SettingsPage() {
       {error && <ErrorBanner message={error} onRetry={() => load()} />}
       {loading && !org ? <LoadingBlock /> : org && (
         <>
-          <div className="rounded-2xl border border-slate-200/80 bg-white px-2 pt-1 sm:px-3">
+          <div className="kb-panel px-2 pt-1 sm:px-3">
             <Tabs tabs={tabs} active={tab} onChange={setTab} />
           </div>
           {!canManage && tab !== "plan" && tab !== "account" && <InfoNote>You can view these settings, but only owners and company administrators can change them.</InfoNote>}
@@ -175,23 +175,23 @@ export default function SettingsPage() {
               <SectionCard title="Billing preferences" subtitle="Invoice numbering, service charge, tax display and accepted payment methods" bodyClassName="p-4 sm:p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Invoice number prefix" hint="Prefix joins the branch code, e.g. INV → INV-HYD-00150."><Input value={p.invoice_prefix ?? "INV"} disabled={!canManage} onChange={(e) => upd("invoice_prefix", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} /></Field>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                  <div className="rounded-[10px] border border-line bg-canvas p-3.5">
                     <Toggle checked={!!p.service_charge_enabled} disabled={!canManage} onChange={(v) => upd("service_charge_enabled", v)} label="Apply service charge" hint="Added to dine-in bills as a separate, taxable-base line." />
                     {p.service_charge_enabled && (
                       <div className="mt-3 flex items-center gap-2">
                         <Input type="number" min={0} max={20} step={0.5} value={scPct} disabled={!canManage} onChange={(e) => setScPct(e.target.value)} className="h-9 w-24" />
-                        <span className="text-xs text-slate-500">% of taxable value</span>
+                        <span className="text-xs text-muted">% of taxable value</span>
                       </div>
                     )}
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                  <div className="rounded-[10px] border border-line bg-canvas p-3.5">
                     <Toggle checked={!!p.tax_inclusive} disabled={!canManage} onChange={(v) => upd("tax_inclusive", v)} label="Menu prices include tax" hint="Off (default): GST is added on top of the listed price." />
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-                    <p className="mb-2 text-sm text-slate-700">Accepted payment methods</p>
+                  <div className="rounded-[10px] border border-line bg-canvas p-3.5">
+                    <p className="mb-2 text-sm text-ink-700">Accepted payment methods</p>
                     <div className="grid grid-cols-2 gap-2">
                       {METHODS.map(([code, label]) => (
-                        <label key={code} className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" disabled={!canManage} checked={(p.payment_methods ?? []).includes(code)} onChange={() => toggleMethod(code)} className="h-3.5 w-3.5" /> {label}</label>
+                        <label key={code} className="flex items-center gap-2 text-xs text-ink-600"><input type="checkbox" disabled={!canManage} checked={(p.payment_methods ?? []).includes(code)} onChange={() => toggleMethod(code)} className="h-3.5 w-3.5" /> {label}</label>
                       ))}
                     </div>
                   </div>
@@ -206,18 +206,18 @@ export default function SettingsPage() {
                 bodyClassName="p-0 sm:p-0"
               >
                 {(org.taxComponents ?? []).length === 0 ? <EmptyState title="No tax components" /> : (
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-line">
                     {org.taxComponents.map((t: any) => (
                       <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
                         <div>
-                          <p className="text-sm font-medium text-slate-800">{t.name} <span className="ml-1 text-xs font-normal text-slate-500">{bpsLabel(t.rate_bps)}</span> {t.is_default ? <Badge tone="teal">Default</Badge> : null} {!t.is_active ? <Badge tone="slate">Inactive</Badge> : null}</p>
+                          <p className="text-sm font-medium text-ink-800">{t.name} <span className="ml-1 text-xs font-normal text-muted">{bpsLabel(t.rate_bps)}</span> {t.is_default ? <Badge tone="teal">Default</Badge> : null} {!t.is_active ? <Badge tone="slate">Inactive</Badge> : null}</p>
                         </div>
                         {canManage && <Button size="sm" variant="secondary" onClick={() => openEditTax(t)}>Edit</Button>}
                       </li>
                     ))}
                   </ul>
                 )}
-                <p className="border-t border-slate-100 px-4 py-2.5 text-[11px] text-slate-400 sm:px-5">Do not hardcode tax rates in operations — confirm applicable GST rates and HSN codes with your accountant. Invoices show a rate-wise tax summary.</p>
+                <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted sm:px-5">Do not hardcode tax rates in operations - confirm applicable GST rates and HSN codes with your accountant. Invoices show a rate-wise tax summary.</p>
               </SectionCard>
             </div>
           )}
@@ -225,7 +225,7 @@ export default function SettingsPage() {
           {tab === "loyalty" && (
             <SectionCard title="Loyalty programme" subtitle="Points are credited automatically when an invoice is paid in full and a customer is attached" bodyClassName="p-4 sm:p-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 sm:col-span-2">
+                <div className="rounded-[10px] border border-line bg-canvas p-3.5 sm:col-span-2">
                   <Toggle checked={!!p.loyalty_enabled} disabled={!canManage} onChange={(v) => upd("loyalty_enabled", v)} label="Enable loyalty points" hint="Customers attached to a fully paid invoice earn points." />
                 </div>
                 <Field label="Points earned per ₹100 spent" hint="e.g. 5 means a ₹1,000 bill earns 50 points."><Input type="number" min={0} step={1} value={loyaltyRate} disabled={!canManage || !p.loyalty_enabled} onChange={(e) => setLoyaltyRate(e.target.value)} /></Field>
@@ -245,16 +245,16 @@ export default function SettingsPage() {
                       { l: "Plan", v: subscription.plan_name, icon: Crown },
                       { l: "Status", v: humanize(subscription.status), icon: ShieldAlert },
                       { l: "Price", v: subscription.price_paise ? `${inr(subscription.price_paise)} / month` : "Free", icon: CreditCard },
-                      { l: "Renews", v: subscription.renews_at ? fmtDate(subscription.renews_at) : "—", icon: Building2 },
+                      { l: "Renews", v: subscription.renews_at ? fmtDate(subscription.renews_at) : "-", icon: Building2 },
                     ].map((x) => (
-                      <div key={x.l} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400"><x.icon className="h-3.5 w-3.5" /> {x.l}</p>
-                        <p className="mt-1 text-base font-semibold text-slate-900">{x.v}</p>
+                      <div key={x.l} className="rounded-[10px] border border-line bg-canvas p-3.5">
+                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted"><x.icon className="h-3.5 w-3.5" /> {x.l}</p>
+                        <p className="mt-1 text-base font-semibold text-ink-900">{x.v}</p>
                       </div>
                     ))}
                   </div>
-                ) : <p className="text-sm text-slate-500">No subscription record found for this organisation.</p>}
-                <div className="mt-3"><InfoNote>Plan limits shown are informational. Upgrades, downgrades and payments are not processed in this build — there is no billing provider connected.</InfoNote></div>
+                ) : <p className="text-sm text-muted">No subscription record found for this organisation.</p>}
+                <div className="mt-3"><InfoNote>Plan limits shown are informational. Upgrades, downgrades and payments are not processed in this build - there is no billing provider connected.</InfoNote></div>
               </SectionCard>
               <div className="grid gap-4 lg:grid-cols-3">
                 {plans.map((pl) => {
@@ -262,11 +262,11 @@ export default function SettingsPage() {
                   return (
                     <Card key={pl.id} className={cx("flex flex-col p-5", current && "ring-2 ring-brand-500/40")}>
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-base font-semibold text-slate-900">{pl.name}</h3>
+                        <h3 className="text-base font-semibold text-ink-900">{pl.name}</h3>
                         {current && <Badge tone="teal">Current plan</Badge>}
                       </div>
-                      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{pl.price_paise ? `${inr(pl.price_paise)}` : "Free"} <span className="text-xs font-normal text-slate-400">{pl.price_paise ? "/ month" : ""}</span></p>
-                      <ul className="mt-3 flex-1 space-y-1.5 text-xs text-slate-600">
+                      <p className="mt-1 text-2xl font-bold tracking-tight text-ink-900">{pl.price_paise ? `${inr(pl.price_paise)}` : "Free"} <span className="text-xs font-normal text-muted">{pl.price_paise ? "/ month" : ""}</span></p>
+                      <ul className="mt-3 flex-1 space-y-1.5 text-xs text-ink-600">
                         <li>Up to {pl.max_branches} branch{pl.max_branches === 1 ? "" : "es"}</li>
                         <li>Up to {pl.max_employees} employee logins</li>
                         {Object.entries(pl.features ?? {}).filter(([, v]) => v).map(([k, v]) => (
@@ -283,14 +283,14 @@ export default function SettingsPage() {
           {tab === "account" && (
             <div className="grid gap-4 lg:grid-cols-2">
               <SectionCard title="Your account" subtitle="Signed-in user" bodyClassName="p-4 sm:p-5 space-y-2.5">
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Name</span><span className="font-medium text-slate-900">{me?.user.name}</span></div>
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Email</span><span className="font-medium text-slate-900">{me?.user.email}</span></div>
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Role</span><span className="font-medium text-slate-900">{me?.role?.name ?? "—"} {me?.role?.scope === "tenant" ? "(company-wide)" : "(branch)"}</span></div>
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Organisation</span><span className="font-medium text-slate-900">{me?.tenant?.trade_name ?? me?.tenant?.name ?? "—"}</span></div>
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Brand</span><span className="text-right font-medium text-slate-900">{BRAND.name} · {BRAND.tagline}</span></div>
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Legal entity</span><span className="text-right font-medium text-slate-900">{BRAND.legalName || "Not configured (set VITE_LEGAL_NAME)"}</span></div>
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Trademark</span><span className="text-right font-medium text-slate-900">No registration claimed</span></div>
-                <div className="flex justify-between gap-4 text-sm"><span className="text-slate-500">Session</span><span className="font-medium text-slate-900">HttpOnly cookie · Argon2id passwords</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Name</span><span className="font-medium text-ink-900">{me?.user.name}</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Email</span><span className="font-medium text-ink-900">{me?.user.email}</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Role</span><span className="font-medium text-ink-900">{me?.role?.name ?? "-"} {me?.role?.scope === "tenant" ? "(company-wide)" : "(branch)"}</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Organisation</span><span className="font-medium text-ink-900">{me?.tenant?.trade_name ?? me?.tenant?.name ?? "-"}</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Brand</span><span className="text-right font-medium text-ink-900">{BRAND.name} · {BRAND.tagline}</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Legal entity</span><span className="text-right font-medium text-ink-900">{BRAND.legalName || "Not configured (set VITE_LEGAL_NAME)"}</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Trademark</span><span className="text-right font-medium text-ink-900">No registration claimed</span></div>
+                <div className="flex justify-between gap-4 text-sm"><span className="text-muted">Session</span><span className="font-medium text-ink-900">HttpOnly cookie · Argon2id passwords</span></div>
               </SectionCard>
               <SectionCard title="Change password" subtitle="Other sessions for your account are signed out after a change" bodyClassName="p-4 sm:p-5 space-y-3">
                 <Field label="Current password"><Input type="password" autoComplete="current-password" value={pwForm.current} onChange={(e) => setPwForm((f) => ({ ...f, current: e.target.value }))} /></Field>
@@ -303,9 +303,9 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {tab === "demo" && org.demoMode && (
+          {tab === "demo" && org.demoResetEnabled && me?.isPlatformAdmin && (
             <SectionCard title="Demo data" subtitle={`Signed in on the sample organisation “${me?.tenant?.name ?? "Demo Restaurant"}”`} bodyClassName="p-4 sm:p-5 space-y-4">
-              <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+              <div className="flex items-start gap-3 rounded-[10px] border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <p className="font-semibold">All records in this organisation are sample data.</p>
@@ -315,7 +315,7 @@ export default function SettingsPage() {
               {canManage ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <Button variant="danger" onClick={() => setResetOpen(true)} icon={<RotateCcw className="h-4 w-4" />}>Reset demo data</Button>
-                  <span className="text-[11px] text-slate-500">Deletes every organisation and re-creates the sample restaurant, staff, menu and 14 days of history. You will be signed out.</span>
+                  <span className="text-[11px] text-muted">Deletes every organisation and re-creates the sample restaurant, staff, menu and 14 days of history. You will be signed out.</span>
                 </div>
               ) : <InfoNote>Only owners and company administrators can reset demo data.</InfoNote>}
             </SectionCard>

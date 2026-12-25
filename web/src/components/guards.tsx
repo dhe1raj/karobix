@@ -9,10 +9,10 @@ export function FullScreenLoader({ label = "Loading workspace…" }: { label?: s
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas">
       <Brand />
-      <div className="h-1 w-40 overflow-hidden rounded-full bg-slate-200">
+      <div className="h-1 w-40 overflow-hidden rounded-full bg-canvas">
         <div className="h-full w-1/2 animate-pulse rounded-full bg-brand-500" />
       </div>
-      <p className="text-xs text-slate-500">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
     </div>
   );
 }
@@ -22,11 +22,11 @@ export function AccessDenied({ hint }: { hint?: string }) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-4">
       <Card className="w-full max-w-md p-6 text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[10px] bg-red-50 text-red-600">
           <ShieldAlert className="h-6 w-6" />
         </div>
-        <h2 className="text-base font-semibold text-slate-900">You do not have access to this page</h2>
-        <p className="mt-1.5 text-sm text-slate-500">
+        <h2 className="text-base font-semibold text-ink-900">You do not have access to this page</h2>
+        <p className="mt-1.5 text-sm text-muted">
           Your role{me?.role ? ` (${me.role.name})` : ""} does not include this permission. Ask your owner or manager if you need access.
           {hint ? ` ${hint}` : ""}
         </p>
@@ -49,6 +49,15 @@ export function RequireAuth() {
   if (!me) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (me.isPlatformAdmin && !me.tenant) return <Navigate to="/platform" replace />;
   if (!me.tenant) return <Navigate to="/onboarding" replace />;
+  return <Outlet />;
+}
+
+/** Gate for signed-in users without requiring a tenant (e.g. onboarding tracker before the workspace exists). */
+export function RequireSignedIn() {
+  const { me, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <FullScreenLoader />;
+  if (!me) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return <Outlet />;
 }
 

@@ -5,7 +5,21 @@
    Every screen uses these central tokens.
    ============================================================ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+
+  /* Radius scale: controls 8px, panels 10px, dialogs 14px. Pills are limited to status counts. */
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
+
+  /* Elevation: only floating layers (menus, dialogs, sheets) carry real shadows. */
+  --shadow-sm: 0 1px 2px rgba(41, 37, 33, 0.06);
+  --shadow-md: 0 2px 6px rgba(41, 37, 33, 0.08);
+  --shadow-lg: 0 6px 16px rgba(41, 37, 33, 0.1);
+  --shadow-xl: 0 10px 24px rgba(41, 37, 33, 0.14);
+  --shadow-2xl: 0 14px 32px rgba(41, 37, 33, 0.18);
 
   /* Core brand */
   --color-primary: #e99652;
@@ -15,6 +29,7 @@
   --color-ink: #292521;
   --color-muted: #79716b;
   --color-line: #f0e2d5;
+  --color-line-strong: #8f8276;
   --color-success: #25845b;
   --color-warning: #d99536;
   --color-error: #d34f4f;
@@ -103,6 +118,43 @@ body,
   height: 100%;
 }
 
+@layer base {
+  /* Tailwind preflight resets buttons to the default arrow cursor. */
+  button:not(:disabled),
+a,
+select,
+summary,
+label[for],
+[role="button"],
+[role="tab"] {
+    cursor: pointer;
+  }
+  button:disabled,
+[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Visible keyboard focus on every control. Colour and offset checked against adjacent surfaces. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-700);
+    outline-offset: 2px;
+  }
+  .k-dark :focus-visible {
+    outline-color: var(--color-brand-300);
+  }
+
+  h1 {
+    font-size: clamp(20px, 18px + 0.5vw, 26px);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  /* Grid and flex children must be allowed to shrink so wide tables scroll inside their panel, not the page. */
+  main .grid > * {
+    min-width: 0;
+  }
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
@@ -133,6 +185,43 @@ textarea {
 }
 .safe-top {
   padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Money, counts, dates and table figures line up column to column. */
+.kb-num,
+table td,
+table th,
+.kb-table td {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Orange fill always carries dark ink (6.48:1). White on #E99652 is 2.35:1 and fails AA. */
+.bg-brand-500.text-white,
+.bg-warning.text-white {
+  color: #211e1b;
+}
+/* White on #D34F4F is 4.2:1. Red fills carry red-600 (#B33E3E, 5.71:1). */
+.bg-red-500.text-white {
+  background-color: var(--color-red-600);
+}
+
+/* Primary actions keep a minimum 44px touch height on phones, compact on pointer screens. */
+@media (min-width: 640px) {
+  .kb-touch {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Subtle, restrained animation for bottom sheets */
@@ -184,4 +273,319 @@ textarea {
   @page {
     margin: 12mm;
   }
+}
+
+/* ============================================================
+   Layout tokens, density and editorial primitives (redesign)
+   ============================================================ */
+:root {
+  --kb-sidebar-w: 236px;
+  --kb-sidebar-collapsed: 68px;
+  --kb-header-h: 56px;
+  --kb-content-max: 1480px;
+  --kb-page-x: clamp(12px, 0.9vw + 9px, 32px);
+  --kb-page-y: clamp(14px, 0.8vw + 8px, 24px);
+  --kb-nav-h: 64px;
+  --kb-touch: 44px;
+  --kb-row-pad-y: 11px;
+  --kb-cell-pad-x: 16px;
+  --kb-panel-r: 10px;
+}
+html[data-density="compact"] {
+  --kb-row-pad-y: 7px;
+  --kb-cell-pad-x: 12px;
+  --kb-page-y: 12px;
+  --kb-header-h: 50px;
+  --kb-content-max: 1720px;
+  --kb-sidebar-w: 224px;
+}
+html[data-sidebar="collapsed"] {
+  --kb-sidebar-w: var(--kb-sidebar-collapsed);
+}
+html[data-sidebar="collapsed"] .kb-side-label,
+html[data-sidebar="collapsed"] .kb-side-group {
+  display: none;
+}
+html[data-sidebar="collapsed"] .kb-side-link {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+html[data-sidebar="collapsed"] .kb-side-brand-text {
+  display: none;
+}
+
+.kb-sidebar {
+  width: var(--kb-sidebar-w);
+  transition: width 160ms ease;
+}
+.kb-header {
+  min-height: var(--kb-header-h);
+}
+@media (min-width: 1024px) {
+  .kb-workspace {
+    padding-left: var(--kb-sidebar-w);
+    transition: padding-left 160ms ease;
+  }
+}
+.kb-main {
+  max-width: var(--kb-content-max);
+  padding: var(--kb-page-y) var(--kb-page-x) calc(var(--kb-nav-h) + 18px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .kb-main {
+    padding-bottom: 36px;
+  }
+}
+html[data-density="compact"] .kb-compact-tight {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+html[data-density="compact"] .kb-hide-compact {
+  display: none;
+}
+
+/* Panels: one border, one radius. Use these instead of ad-hoc rounded cards. */
+.kb-panel {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--kb-panel-r);
+}
+.kb-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+@media (min-width: 640px) {
+  .kb-panel-head {
+    padding: 16px 20px 12px;
+  }
+}
+/* A 2px ink rule marks a primary working section. */
+.kb-panel-primary {
+  border-top: 2px solid var(--color-ink-900);
+}
+.kb-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+  letter-spacing: 0;
+}
+.kb-display {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-size: clamp(28px, 24px + 1.1vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--color-ink-900);
+}
+.kb-ledger-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: var(--kb-row-pad-y) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.kb-ledger-row:last-child {
+  border-bottom: 0;
+}
+.kb-rule-strong {
+  border-top: 2px solid var(--color-ink-900);
+}
+.kb-rule-soft {
+  border-top: 1px solid var(--color-line);
+}
+.kb-shell-canvas {
+  background: var(--color-canvas);
+}
+
+/* ============================================================
+   Public marketing website primitives (separate from the app shell)
+   ============================================================ */
+.mk-serif {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+}
+.mk-display {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(2.35rem, 1.45rem + 3.9vw, 4.9rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--color-ink-900);
+  text-wrap: balance;
+}
+.mk-display-sm {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(2rem, 1.4rem + 2.3vw, 3.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.028em;
+  color: var(--color-ink-900);
+  text-wrap: balance;
+}
+.mk-h3 {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  font-size: clamp(1.35rem, 1.2rem + 0.7vw, 1.85rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-900);
+}
+.mk-lead {
+  font-size: clamp(1.02rem, 0.96rem + 0.3vw, 1.2rem);
+  line-height: 1.65;
+  color: var(--color-ink-600);
+}
+.mk-wrap {
+  width: 100%;
+  max-width: 1220px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 3.6vw, 2.75rem);
+}
+.mk-section {
+  padding-block: clamp(3.75rem, 7vw, 7rem);
+}
+.mk-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-brand-800);
+}
+.mk-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--color-brand-600);
+}
+.mk-link {
+  color: var(--color-brand-800);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand-300);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 150ms ease, color 150ms ease;
+}
+.mk-link:hover {
+  color: var(--color-brand-900);
+  text-decoration-color: var(--color-brand-700);
+}
+.mk-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 7px;
+  background: #ffffff;
+  padding: 0.7rem 0.85rem;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-ink-900);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.mk-input::placeholder {
+  color: #9c8f84;
+}
+.mk-input:focus {
+  border-color: var(--color-brand-700);
+  box-shadow: 0 0 0 3px rgba(233, 150, 82, 0.2);
+  outline: 2px solid transparent;
+}
+.mk-input[aria-invalid="true"] {
+  border-color: #b33e3e;
+}
+textarea.mk-input {
+  min-height: 128px;
+  resize: vertical;
+}
+.mk-skip {
+  position: fixed;
+  left: 0.75rem;
+  top: -60px;
+  z-index: 100;
+  border-radius: 7px;
+  background: var(--color-ink-900);
+  color: #ffffff;
+  padding: 0.75rem 1rem;
+  font-size: 14px;
+  font-weight: 600;
+  transition: top 120ms ease;
+}
+.mk-skip:focus {
+  top: 0.75rem;
+}
+.mk-prose {
+  max-width: 68ch;
+  color: var(--color-ink-700);
+  font-size: 15.5px;
+  line-height: 1.72;
+}
+.mk-prose h2 {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+  margin-top: 2.4rem;
+  margin-bottom: 0.65rem;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-900);
+}
+.mk-prose h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-ink-900);
+}
+.mk-prose p,
+.mk-prose ul,
+.mk-prose ol {
+  margin-bottom: 1rem;
+}
+.mk-prose ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.mk-prose li {
+  margin-bottom: 0.35rem;
+}
+.mk-prose a {
+  color: var(--color-brand-800);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mk-prose strong {
+  color: var(--color-ink-900);
+  font-weight: 650;
+}
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-ink-900);
+}
+
+/* Waiter app in phone landscape: use the full width instead of a tall phone frame. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .kb-go-outer { display: block !important; padding: 0 !important; }
+  .kb-go-shell { max-width: none !important; height: 100dvh !important; border-radius: 0 !important; }
+}
+
+/* Compact waiter table header in phone landscape so the floor plan starts on the first screen. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .kb-go-tables-top { position: static !important; }
+  .kb-go-userbar { padding-top: 2px !important; padding-bottom: 2px !important; }
+  .kb-go-tables-top .kb-go-tables-head { padding-top: 6px !important; padding-bottom: 4px !important; }
+  .kb-go-ledger > div { padding-top: 4px !important; padding-bottom: 4px !important; }
+  .kb-go-ledger dd { font-size: 16px !important; }
+  .kb-go-takeaway { padding-top: 6px !important; padding-bottom: 6px !important; }
+  .kb-go-takeaway button { min-height: 40px !important; }
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Activity, KeyRound, Plus, Search, ShieldCheck, UserPlus } from "lucide-react";
-import { errorMessage, get, post, put } from "../lib/api";
+import { errorMessage, get, patch, post, put } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { fmtDate, fmtDateTime, humanize, inr, paiseToRupeeString, rupeesToPaise } from "../lib/format";
@@ -23,6 +23,10 @@ export default function EmployeesPage() {
   const [roleFilter, setRoleFilter] = useState("");
   const [showInactive, setShowInactive] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [bulkAction, setBulkAction] = useState("deactivate");
+  const [bulkBranch, setBulkBranch] = useState("");
+  const [bulkRoleTitle, setBulkRoleTitle] = useState("");
 
   const [modal, setModal] = useState<{ open: boolean; editing: any | null }>({ open: false, editing: null });
   const [form, setForm] = useState({ ...EMPTY });
@@ -35,6 +39,31 @@ export default function EmployeesPage() {
 
   const canManage = can("employees.manage");
   const activeBranchId = branchId ?? me?.branches[0]?.id ?? "";
+  const selectedCount = Object.values(selectedIds).filter(Boolean).length;
+
+  const applyBulk = async () => {
+    const ids = Object.keys(selectedIds).filter((id) => selectedIds[id]);
+    if (!ids.length) return toast.warning("Select at least one employee.");
+    if (bulkAction === "change_branch" && !bulkBranch) return toast.warning("Choose the new branch.");
+    if (bulkAction === "change_role_title" && bulkRoleTitle.trim().length < 2) return toast.warning("Enter the new job title.");
+    if (bulkAction === "deactivate" && !window.confirm(`Deactivate ${ids.length} employee(s)? They are signed out at once and cannot log in until you activate them again.`)) return;
+    setBusy("bulk");
+    try {
+      const res = await patch("/api/employees/bulk", {
+        ids, action: bulkAction,
+        branchId: bulkAction === "change_branch" ? bulkBranch : undefined,
+        roleTitle: bulkAction === "change_role_title" ? bulkRoleTitle.trim() : undefined,
+        confirm: bulkAction === "deactivate" ? true : undefined,
+      });
+      toast.success(`${res.changed} employee(s) updated.`);
+      setSelectedIds({});
+      await load(true);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -152,41 +181,66 @@ export default function EmployeesPage() {
       />
       {error && <ErrorBanner message={error} onRetry={() => load()} />}
 
-      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 sm:px-4">
+      <div className="flex flex-wrap items-center gap-2.5 kb-panel px-3 py-3 sm:px-4">
         <SearchInput value={q} onChange={setQ} placeholder="Search name, code, email…" className="w-full sm:w-64" />
         <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="w-48">
           <option value="">All roles</option>
           {roles.filter((r) => r.code !== "platform_admin").map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
         </Select>
-        <label className="ml-auto flex items-center gap-2 text-xs text-slate-600">
+        <label className="ml-auto flex items-center gap-2 text-xs text-ink-600">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} className="h-3.5 w-3.5" /> Show inactive
         </label>
       </div>
+
+      {canManage && selectedCount > 0 && (
+        <div className="flex flex-wrap items-end gap-2.5 rounded-[10px] border border-brand-200 bg-brand-50/60 px-3 py-3 sm:px-4">
+          <span className="self-center text-xs font-semibold text-brand-900">{selectedCount} selected</span>
+          <Select value={bulkAction} onChange={(e) => setBulkAction(e.target.value)} className="h-9 w-44 text-xs">
+            <option value="deactivate">Deactivate</option>
+            <option value="activate">Activate</option>
+            <option value="change_branch">Change branch</option>
+            <option value="change_role_title">Change job title</option>
+          </Select>
+          {bulkAction === "change_branch" && (
+            <Select value={bulkBranch} onChange={(e) => setBulkBranch(e.target.value)} className="h-9 w-44 text-xs">
+              <option value="">Choose branch…</option>
+              {(me?.branches ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </Select>
+          )}
+          {bulkAction === "change_role_title" && (
+            <Input value={bulkRoleTitle} onChange={(e) => setBulkRoleTitle(e.target.value)} placeholder="New job title" className="h-9 w-44 text-xs" />
+          )}
+          <Button size="sm" loading={busy === "bulk"} onClick={applyBulk}>Apply to selected</Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelectedIds({})}>Clear</Button>
+          {bulkAction === "deactivate" && <span className="self-center text-[11px] text-brand-800">You will be asked to confirm.</span>}
+        </div>
+      )}
 
       <SectionCard bodyClassName="p-0 sm:p-0">
         {loading && !employees.length ? <LoadingBlock /> : filtered.length === 0 ? (
           <EmptyState icon={<Search className="h-5 w-5" />} title="No employees found" description={canManage ? "Add your first team member and choose what they can access." : "Ask your owner or manager to add staff."} action={canManage ? <Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={openAdd}>Add employee</Button> : undefined} />
         ) : (
           <TableWrap>
-            <thead className="bg-slate-50/70"><tr><Th>Employee</Th><Th>Role</Th><Th>Branch</Th><Th>Login</Th><Th>Today</Th><Th className="text-right">Sales</Th><Th>Status</Th><Th /></tr></thead>
-            <tbody className="divide-y divide-slate-100">
+            <thead className="bg-canvas"><tr>{canManage && <Th className="w-8">✓</Th>}<Th>Employee</Th><Th>Role</Th><Th>Branch</Th><Th>Login</Th><Th>Today</Th><Th className="text-right">Sales</Th><Th>Status</Th><Th /></tr></thead>
+            <tbody className="divide-y divide-line">
               {filtered.map((e) => (
-                <tr key={e.id} className="hover:bg-slate-50/60">
+                <tr key={e.id} className="hover:bg-canvas">
+                  {canManage && <Td>{e.role_code !== "owner" && <input type="checkbox" checked={!!selectedIds[e.id]} onChange={(ev) => setSelectedIds((s) => ({ ...s, [e.id]: ev.target.checked }))} aria-label={`Select ${e.name}`} />}</Td>}
                   <Td>
-                    <div className="font-medium text-slate-900">{e.name}</div>
-                    <div className="text-[10px] text-slate-400">{e.code}{e.phone ? ` · ${e.phone}` : ""}</div>
+                    <div className="font-medium text-ink-900">{e.name}</div>
+                    <div className="text-[10px] text-muted">{e.code}{e.phone ? ` · ${e.phone}` : ""}</div>
                   </Td>
-                  <Td><div className="text-sm text-slate-800">{e.role_name ?? "—"}</div><div className="text-[10px] text-slate-400">{e.role_title ?? ""}{e.role_scope === "tenant" ? " · company-wide" : ""}</div></Td>
-                  <Td className="text-xs text-slate-500">{e.branch_name ?? "All branches"}</Td>
-                  <Td className="text-xs text-slate-500">{e.login_email ?? <span className="text-slate-400">No login</span>}</Td>
-                  <Td>{e.today_status ? <Badge tone={toneForStatus(e.today_status)}>{humanize(e.today_status)}</Badge> : <span className="text-xs text-slate-400">—</span>}</Td>
-                  <Td className="text-right"><div className="font-medium text-slate-800">{inr(e.sales_paise)}</div><div className="text-[10px] text-slate-400">{e.orders_count} billed orders</div></Td>
+                  <Td><div className="text-sm text-ink-800">{e.role_name ?? "-"}</div><div className="text-[10px] text-muted">{e.role_title ?? ""}{e.role_scope === "tenant" ? " · company-wide" : ""}</div></Td>
+                  <Td className="text-xs text-muted">{e.branch_name ?? "All branches"}</Td>
+                  <Td className="text-xs text-muted">{e.login_email ?? <span className="text-muted">No login</span>}</Td>
+                  <Td>{e.today_status ? <Badge tone={toneForStatus(e.today_status)}>{humanize(e.today_status)}</Badge> : <span className="text-xs text-muted">-</span>}</Td>
+                  <Td className="text-right"><div className="font-medium text-ink-800">{inr(e.sales_paise)}</div><div className="text-[10px] text-muted">{e.orders_count} billed orders</div></Td>
                   <Td><Badge tone={e.is_active ? "green" : "slate"}>{e.is_active ? "Active" : "Inactive"}</Badge></Td>
                   <Td>
                     <div className="flex items-center justify-end gap-1">
                       <Button size="sm" variant="ghost" icon={<Activity className="h-3.5 w-3.5" />} onClick={() => openActivity(e)}>Activity</Button>
                       {canManage && e.role_code !== "owner" && <Button size="sm" variant="secondary" onClick={() => openEdit(e)}>Edit</Button>}
-                      {canManage && e.has_login && <button onClick={() => { setPwModal(e); setPw({ password: "", confirm: "" }); }} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Reset password" aria-label="Reset password"><KeyRound className="h-3.5 w-3.5" /></button>}
+                      {canManage && e.has_login && <button onClick={() => { setPwModal(e); setPw({ password: "", confirm: "" }); }} className="rounded-lg p-2 text-muted hover:bg-canvas hover:text-ink-700" title="Reset password" aria-label="Reset password"><KeyRound className="h-3.5 w-3.5" /></button>}
                     </div>
                   </Td>
                 </tr>
@@ -224,11 +278,11 @@ export default function EmployeesPage() {
           <Field label="Monthly salary (₹)"><Input type="number" min={0} step="1" value={form.salary} onChange={(e) => setForm((f) => ({ ...f, salary: e.target.value }))} placeholder="0" /></Field>
           <Field label="Joined on"><Input type="date" value={form.joinedAt} onChange={(e) => setForm((f) => ({ ...f, joinedAt: e.target.value }))} /></Field>
           {modal.editing ? (
-            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3">
+            <div className="flex items-center rounded-[10px] border border-line bg-canvas px-3.5 py-3">
               <Toggle checked={form.isActive} onChange={(v) => setForm((f) => ({ ...f, isActive: v }))} label="Active employee" hint="Inactive staff cannot sign in and are removed from active lists." />
             </div>
           ) : (
-            <div className="col-span-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+            <div className="col-span-2 rounded-[10px] border border-line bg-canvas p-3.5">
               <Toggle checked={form.loginEnabled} onChange={(v) => setForm((f) => ({ ...f, loginEnabled: v }))} label="Create a login for this employee" hint="Needed for waiters, kitchen, cashiers and managers to sign in. Staff without a login are only tracked in attendance and records." />
               {form.loginEnabled && (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -239,7 +293,7 @@ export default function EmployeesPage() {
             </div>
           )}
         </div>
-        {modal.editing && !modal.editing.has_login && <div className="mt-3"><InfoNote>This employee has no login, so their role cannot be changed. Adding a login is not supported from this screen — create a new employee with a login instead.</InfoNote></div>}
+        {modal.editing && !modal.editing.has_login && <div className="mt-3"><InfoNote>This employee has no login, so their role cannot be changed. Adding a login is not supported from this screen - create a new employee with a login instead.</InfoNote></div>}
       </Modal>
 
       {/* Reset password */}
@@ -258,7 +312,7 @@ export default function EmployeesPage() {
       </Modal>
 
       {/* Activity modal */}
-      <Modal open={!!activityId} onClose={() => { setActivityId(null); setActivity(null); }} title={activity ? `Activity · ${activity.employee.name}` : "Employee activity"} subtitle={activity ? `${activity.employee.role_name ?? "—"} · ${activity.employee.branch_name ?? "All branches"} · ${activity.employee.login_email ?? "No login"}` : undefined} size="xl">
+      <Modal open={!!activityId} onClose={() => { setActivityId(null); setActivity(null); }} title={activity ? `Activity · ${activity.employee.name}` : "Employee activity"} subtitle={activity ? `${activity.employee.role_name ?? "-"} · ${activity.employee.branch_name ?? "All branches"} · ${activity.employee.login_email ?? "No login"}` : undefined} size="xl">
         {activityLoading && <LoadingBlock />}
         {activity && (
           <div className="space-y-4">
@@ -266,37 +320,37 @@ export default function EmployeesPage() {
               {[
                 { l: "Billed orders", v: activity.summary.ordersCount }, { l: "Sales", v: inr(activity.summary.salesPaise) }, { l: "Avg order", v: inr(activity.summary.avgOrderPaise) }, { l: "Discount requests", v: activity.summary.discountsCount },
               ].map((x) => (
-                <div key={x.l} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{x.l}</p><p className="mt-1 text-base font-semibold text-slate-900">{x.v}</p></div>
+                <div key={x.l} className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{x.l}</p><p className="mt-1 text-base font-semibold text-ink-900">{x.v}</p></div>
               ))}
             </div>
             <div>
-              <h4 className="mb-1.5 text-sm font-semibold text-slate-900">Recent attendance</h4>
-              {activity.attendance.length === 0 ? <p className="text-xs text-slate-500">No attendance marked yet.</p> : (
+              <h4 className="mb-1.5 text-sm font-semibold text-ink-900">Recent attendance</h4>
+              {activity.attendance.length === 0 ? <p className="text-xs text-muted">No attendance marked yet.</p> : (
                 <div className="flex flex-wrap gap-1.5">
                   {activity.attendance.map((a: any) => (
-                    <span key={a.id} className="inline-flex flex-col rounded-lg border border-slate-200 px-2 py-1 text-[10px] text-slate-500"><span className="font-mono">{fmtDate(a.work_date).slice(0, 6)}</span><Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge></span>
+                    <span key={a.id} className="inline-flex flex-col rounded-[8px] border border-line px-2 py-1 text-[10px] text-muted"><span className="font-mono">{fmtDate(a.work_date).slice(0, 6)}</span><Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge></span>
                   ))}
                 </div>
               )}
             </div>
             {activity.discounts.length > 0 && (
               <div>
-                <h4 className="mb-1.5 text-sm font-semibold text-slate-900">Discount activity</h4>
-                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-xs">
+                <h4 className="mb-1.5 text-sm font-semibold text-ink-900">Discount activity</h4>
+                <ul className="divide-y divide-line rounded-[10px] border border-line text-xs">
                   {activity.discounts.map((d: any) => (
-                    <li key={d.id} className="flex items-center justify-between gap-2 px-3 py-2"><span>{d.invoice_number} · {d.type === "PERCENT" ? `${d.value / 100}%` : inr(d.value)} · {d.reason ?? "—"}</span><Badge tone={toneForStatus(d.status)}>{humanize(d.status)}</Badge></li>
+                    <li key={d.id} className="flex items-center justify-between gap-2 px-3 py-2"><span>{d.invoice_number} · {d.type === "PERCENT" ? `${d.value / 100}%` : inr(d.value)} · {d.reason ?? "-"}</span><Badge tone={toneForStatus(d.status)}>{humanize(d.status)}</Badge></li>
                   ))}
                 </ul>
               </div>
             )}
             <div>
-              <h4 className="mb-1.5 text-sm font-semibold text-slate-900">Audit trail ({activity.summary.auditEvents} events)</h4>
-              {activity.logs.length === 0 ? <p className="text-xs text-slate-500">No activity recorded for this employee's login yet.</p> : (
-                <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 text-xs">
+              <h4 className="mb-1.5 text-sm font-semibold text-ink-900">Audit trail ({activity.summary.auditEvents} events)</h4>
+              {activity.logs.length === 0 ? <p className="text-xs text-muted">No activity recorded for this employee's login yet.</p> : (
+                <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-[10px] border border-line text-xs">
                   {activity.logs.map((l: any) => (
                     <li key={l.id} className="px-3 py-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-slate-800">{humanize(l.event_type)}</span><span className="text-slate-400">{fmtDateTime(l.created_at)}</span></div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">{l.entity_type}{l.entity_id ? ` · ${String(l.entity_id).slice(0, 8)}` : ""}{l.metadata && Object.keys(l.metadata).length ? ` · ${JSON.stringify(l.metadata).slice(0, 140)}` : ""}</div>
+                      <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-ink-800">{humanize(l.event_type)}</span><span className="text-muted">{fmtDateTime(l.created_at)}</span></div>
+                      <div className="mt-0.5 text-[11px] text-muted">{l.entity_type}{l.entity_id ? ` · ${String(l.entity_id).slice(0, 8)}` : ""}{l.metadata && Object.keys(l.metadata).length ? ` · ${JSON.stringify(l.metadata).slice(0, 140)}` : ""}</div>
                     </li>
                   ))}
                 </ul>
@@ -307,18 +361,18 @@ export default function EmployeesPage() {
       </Modal>
 
       {/* Roles & permissions reference */}
-      <Modal open={rolesModal} onClose={() => setRolesModal(false)} title="Roles & permissions" subtitle="Permissions are enforced on the server for every request — hiding buttons is not the only protection." size="xl">
+      <Modal open={rolesModal} onClose={() => setRolesModal(false)} title="Roles & permissions" subtitle="Permissions are enforced on the server for every request - hiding buttons is not the only protection." size="xl">
         <div className="grid gap-3 md:grid-cols-2">
           {roles.filter((r) => r.code !== "platform_admin").map((r) => (
-            <div key={r.id} className="rounded-xl border border-slate-200 p-3.5">
+            <div key={r.id} className="rounded-[10px] border border-line p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-semibold text-slate-900">{r.name}</h4>
+                <h4 className="text-sm font-semibold text-ink-900">{r.name}</h4>
                 <Badge tone={r.scope === "tenant" ? "teal" : "slate"}>{r.scope === "tenant" ? "Company-wide" : "Branch"}</Badge>
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-500">{r.description}</p>
+              <p className="mt-0.5 text-[11px] text-muted">{r.description}</p>
               <div className="mt-2 flex flex-wrap gap-1">
                 {(r.permissions ?? []).map((p: any) => (
-                  <span key={p.code} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600" title={p.description}>{p.code}</span>
+                  <span key={p.code} className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-ink-600" title={p.description}>{p.code}</span>
                 ))}
               </div>
             </div>

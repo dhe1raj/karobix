@@ -56,7 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="no-print pointer-events-none fixed inset-x-0 top-3 z-[120] flex flex-col items-center gap-2 px-3 sm:inset-x-auto sm:right-4 sm:top-4 sm:items-end">
         {toasts.map((t) => (
-          <div key={t.id} className={`pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm shadow-lg shadow-slate-900/5 ${STYLES[t.type].box}`} role="status">
+          <div key={t.id} className={`pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-[10px] border px-3.5 py-2.5 text-sm shadow-lg shadow-slate-900/5 ${STYLES[t.type].box}`} role="status">
             {STYLES[t.type].icon}
             <span className="flex-1 leading-snug">{t.message}</span>
             <button onClick={() => remove(t.id)} className="rounded p-0.5 opacity-60 hover:opacity-100" aria-label="Dismiss">

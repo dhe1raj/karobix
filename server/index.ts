@@ -19,8 +19,16 @@ import expenseRoutes from "./routes/expenses";
 import dashboardRoutes from "./routes/dashboard";
 import reportRoutes from "./routes/reports";
 import auditRoutes from "./routes/audit";
+import documentRoutes from "./routes/documents";
+import importRoutes from "./routes/imports";
+import onboardingRoutes from "./routes/onboarding";
+import implRoutes from "./routes/impl";
+import invitationRoutes from "./routes/invitations";
+import helpRoutes from "./routes/help";
+import leadRoutes from "./routes/leads";
+import { buildRobotsTxt, buildSitemapXml, publicOrigin, renderHtmlWithMeta } from "./lib/website-meta";
 
-ensureSeeded();
+await ensureSeeded();
 
 const app = new Hono<AppEnv>();
 
@@ -75,6 +83,13 @@ app.route("/", expenseRoutes);
 app.route("/", dashboardRoutes);
 app.route("/", reportRoutes);
 app.route("/", auditRoutes);
+app.route("/", documentRoutes);
+app.route("/", importRoutes);
+app.route("/", onboardingRoutes);
+app.route("/", implRoutes);
+app.route("/", invitationRoutes);
+app.route("/", helpRoutes);
+app.route("/", leadRoutes);
 
 app.onError((err, c) => {
   if (err instanceof HttpError) {
@@ -84,20 +99,31 @@ app.onError((err, c) => {
   return c.json({ ok: false, error: "Something went wrong on our side. Please try again.", code: "INTERNAL" }, 500);
 });
 
+// ---- SEO files for the public website ----
+app.get("/robots.txt", (c) => {
+  return c.text(buildRobotsTxt(publicOrigin(c)), 200, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" });
+});
+app.get("/sitemap.xml", (c) => {
+  return c.body(buildSitemapXml(publicOrigin(c)), 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" });
+});
+
 // ---- Static frontend (web/dist) with SPA fallback ----
 const distDir = resolve(process.cwd(), "dist");
 app.get("*", async (c) => {
   const path = decodeURIComponent(c.req.path);
   if (path.startsWith("/api/")) return c.json({ ok: false, error: "API route not found", code: "NOT_FOUND" }, 404);
   const candidate = resolve(join(distDir, path === "/" ? "index.html" : path));
-  if (candidate.startsWith(distDir + sep) && existsSync(candidate) && statSync(candidate).isFile()) {
+  // `/` and `/index.html` must go through renderHtmlWithMeta below so the home page
+  // gets server-injected canonical, Open Graph and JSON-LD tags on the first response.
+  if (path !== "/" && path !== "/index.html" && candidate.startsWith(distDir + sep) && existsSync(candidate) && statSync(candidate).isFile()) {
     const res = new Response(Bun.file(candidate));
     if (path.startsWith("/assets/")) res.headers.set("cache-control", "public, max-age=31536000, immutable");
     return res;
   }
   const index = join(distDir, "index.html");
   if (existsSync(index)) {
-    return new Response(readFileSync(index, "utf8"), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+    const html = renderHtmlWithMeta(readFileSync(index, "utf8"), path, publicOrigin(c));
+    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
   }
   return c.text("KAROBIX API is running. Build the frontend with `bun run build` and restart, or run the Vite dev server with `bun run dev:web`.", 200);
 });

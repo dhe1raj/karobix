@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   useEffect(() => {
-    if (!loading && me) navigate(me.tenant || me.isPlatformAdmin ? "/" : "/onboarding", { replace: true });
+    if (!loading && me) navigate(me.tenant || me.isPlatformAdmin ? "/app" : "/onboarding", { replace: true });
   }, [loading, me, navigate]);
 
   const submit = async (e: FormEvent) => {
@@ -40,14 +40,15 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md">
+        <Link to="/" className="mb-3 inline-flex items-center text-xs font-semibold text-muted hover:text-ink-900">← Back to KAROBIX website</Link>
         <div className="mb-5 flex justify-center"><Brand subtitle={BRAND.tagline} /></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+        <div className="rounded-[10px] border border-line bg-white p-6 shadow-sm sm:p-7">
           <h1 className="text-xl font-bold tracking-tight text-ink-900">Create your {BRAND.name} account</h1>
-          <p className="mt-1 text-sm text-slate-500">Start with your business details and first branch. You can add more branches and staff later.</p>
+          <p className="mt-1 text-sm text-muted">Start with your business details and first branch. You can add more branches and staff later.</p>
           <form onSubmit={submit} className="mt-5 space-y-4">
             <Field label="Your full name" required><Input value={form.name} onChange={set("name")} placeholder="e.g. Ananya Rao" autoComplete="name" /></Field>
             <Field label="Work email" required><Input type="email" value={form.email} onChange={set("email")} placeholder="owner@restaurant.in" autoComplete="email" /></Field>
-            <Field label="Phone" hint="Optional — used on invoices and for account recovery."><Input value={form.phone} onChange={set("phone")} placeholder="+91 98xxx xxxxx" autoComplete="tel" /></Field>
+            <Field label="Phone" hint="Optional - used on invoices and for account recovery."><Input value={form.phone} onChange={set("phone")} placeholder="+91 98xxx xxxxx" autoComplete="tel" /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Password" required hint="8+ characters with a letter and a number."><Input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" /></Field>
               <Field label="Confirm password" required><Input type="password" value={form.confirm} onChange={set("confirm")} autoComplete="new-password" /></Field>
@@ -55,7 +56,7 @@ export default function RegisterPage() {
             {error && <InfoNote tone="warning">{error}</InfoNote>}
             <Button type="submit" block size="lg" loading={busy}>Create account</Button>
           </form>
-          <p className="mt-5 text-center text-xs text-slate-500">
+          <p className="mt-5 text-center text-xs text-muted">
             Already have an account? <Link to="/login" className="font-semibold text-brand-700 hover:underline">Sign in</Link>
           </p>
         </div>

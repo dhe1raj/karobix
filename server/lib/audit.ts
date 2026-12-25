@@ -17,8 +17,8 @@ export interface AuditEntry {
 /**
  * Append an entry to the audit log. Audit rows are never updated or deleted by any API.
  */
-export function logAudit(entry: AuditEntry): void {
-  run(
+export async function logAudit(entry: AuditEntry): Promise<void> {
+  await run(
     `INSERT INTO audit_logs (id, tenant_id, branch_id, user_id, user_name, event_type, entity_type, entity_id, metadata_json, correlation_id, ip, created_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     uid(),
@@ -37,16 +37,16 @@ export function logAudit(entry: AuditEntry): void {
 }
 
 /** Audit helper bound to a Hono context (reads the authenticated user and correlation id). */
-export function audit(
+export async function audit(
   c: any,
   eventType: string,
   entityType: string,
   entityId: string | null,
   metadata: Record<string, unknown> = {},
   branchId?: string | null,
-): void {
+): Promise<void> {
   const auth = c.get("auth");
-  logAudit({
+  await logAudit({
     tenantId: auth?.tenantId ?? null,
     branchId: branchId ?? auth?.branchId ?? null,
     userId: auth?.user?.id ?? null,
@@ -60,7 +60,7 @@ export function audit(
   });
 }
 
-export function logBusinessEvent(
+export async function logBusinessEvent(
   tenantId: string,
   branchId: string | null,
   eventType: string,
@@ -68,8 +68,8 @@ export function logBusinessEvent(
   entityId: string,
   payload: Record<string, unknown> = {},
   correlationId?: string | null,
-): void {
-  run(
+): Promise<void> {
+  await run(
     `INSERT INTO business_events (id, tenant_id, branch_id, event_type, entity_type, entity_id, payload_json, correlation_id, created_at)
      VALUES (?,?,?,?,?,?,?,?,?)`,
     uid(),
@@ -84,7 +84,7 @@ export function logBusinessEvent(
   );
 }
 
-export function notify(
+export async function notify(
   tenantId: string,
   branchId: string | null,
   title: string,
@@ -92,8 +92,8 @@ export function notify(
   type: "info" | "success" | "warning" | "error" = "info",
   entityType?: string | null,
   entityId?: string | null,
-): void {
-  run(
+): Promise<void> {
+  await run(
     `INSERT INTO notifications (id, tenant_id, branch_id, title, body, type, entity_type, entity_id, created_at)
      VALUES (?,?,?,?,?,?,?,?,?)`,
     uid(),
@@ -108,14 +108,14 @@ export function notify(
   );
 }
 
-export function notificationExists(tenantId: string, entityType: string, entityId: string, title: string): boolean {
-  return !!get(
+export async function notificationExists(tenantId: string, entityType: string, entityId: string, title: string): Promise<boolean> {
+  return !!(await get(
     `SELECT id FROM notifications WHERE tenant_id=? AND entity_type=? AND entity_id=? AND title=? LIMIT 1`,
     tenantId,
     entityType,
     entityId,
     title,
-  );
+  ));
 }
 
 export { all };

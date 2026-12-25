@@ -6,9 +6,10 @@ import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { fmtDateTime, humanize, inr, paiseToRupeeString, rupeesToPaise } from "../lib/format";
 import {
-  Badge, Button, EmptyState, ErrorBanner, Field, InfoNote, Input, LoadingBlock, Modal, PageHeader, SearchInput, SectionCard, Select, StatCard, TableWrap, Tabs, Td, Textarea, Th, cx,
+  Badge, Button, EmptyState, ErrorBanner, Field, InfoNote, Input, LoadingBlock, MetricStrip, Modal, PageHeader, SearchInput, SectionCard, Select, StatCard, TableWrap, Tabs, Td, Textarea, Th, cx,
 } from "../components/ui";
 import RecipeEditor from "../components/RecipeEditor";
+import { HelpLink } from "./HelpPage";
 
 const MOVEMENT_LABEL: Record<string, string> = {
   OPENING: "Opening", PURCHASE: "Purchase received", SALE: "Sale deduction", REVERSAL: "Sale reversal", ADJUSTMENT: "Adjustment",
@@ -173,7 +174,7 @@ export default function InventoryPage() {
     setBusy("transfer");
     try {
       await post("/api/inventory/transfers", { ...transfer, quantity: qty, reason: transfer.reason.trim() || undefined });
-      toast.success("Stock transferred — two ledger entries created (out and in)");
+      toast.success("Stock transferred - two ledger entries created (out and in)");
       setTransfer((t) => ({ ...t, ingredientId: "", quantity: "", reason: "" }));
       load(true);
       loadMovements();
@@ -196,6 +197,7 @@ export default function InventoryPage() {
           <>
             <Button variant="secondary" size="sm" onClick={() => { load(); if (tab === "movements" || tab === "transfers") loadMovements(); }} icon={<RefreshCw className="h-3.5 w-3.5" />}>Refresh</Button>
             {canManage && <Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={openAddIngredient}>Add ingredient</Button>}
+            <HelpLink context="inventory" />
           </>
         }
       />
@@ -204,72 +206,113 @@ export default function InventoryPage() {
 
       {inv && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <StatCard label="Ingredients" value={inv.summary.ingredients} icon={<Package className="h-4 w-4" />} tone="slate" />
-            <StatCard label="Low stock" value={inv.summary.lowStock} icon={<AlertTriangle className="h-4 w-4" />} tone={inv.summary.lowStock > 0 ? "red" : "green"} hint={inv.summary.lowStock > 0 ? "at or below reorder level" : "all above reorder level"} />
-            <StatCard label="Stock value" value={inr(inv.summary.totalValuePaise)} icon={<Soup className="h-4 w-4" />} tone="teal" hint={`at ${inv.branch?.name ?? "selected branch"}`} />
-          </div>
+          {/* Stock position: three figures in one band, then the stock list. */}
+          <MetricStrip columns={3}>
+            <StatCard label="Ingredients tracked" value={inv.summary.ingredients} hint={`${inv.branch?.name ?? "selected branch"}`} />
+            <StatCard label="Low stock" value={inv.summary.lowStock} hint={inv.summary.lowStock > 0 ? "at or below reorder level" : "all above reorder level"} tone={inv.summary.lowStock > 0 ? "red" : "green"} />
+            <StatCard label="Stock value" value={inr(inv.summary.totalValuePaise)} hint="at cost, selected branch" />
+          </MetricStrip>
 
           {lowItems.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span className="font-semibold">Low stock:</span>
-              {lowItems.slice(0, 8).map((i) => (
-                <span key={i.id} className="rounded-full bg-white px-2 py-0.5 font-medium text-red-700 ring-1 ring-red-200">{i.name} · {i.quantity} {i.unit} (reorder at {i.reorder_level})</span>
-              ))}
-              {lowItems.length > 8 && <span>+{lowItems.length - 8} more</span>}
-            </div>
-          )}
-
-          <div className="rounded-2xl border border-slate-200/80 bg-white px-2 pt-1 sm:px-3">
-            <Tabs
-              tabs={[{ id: "stock", label: "Stock" }, { id: "movements", label: "Stock ledger" }, { id: "transfers", label: "Transfers" }, { id: "recipes", label: "Recipes", count: (menu.products ?? []).filter((p: any) => p.has_recipe).length || undefined }]}
-              active={tab}
-              onChange={setTab}
-            />
-            {tab === "stock" && (
-              <div className="px-2 py-3 sm:px-1">
-                <SearchInput value={q} onChange={setQ} placeholder="Search ingredients…" className="w-full sm:w-64" />
+            <section className="rounded-[10px] border border-amber-300 bg-amber-50/80 px-4 py-3" aria-label="Low stock items">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <h2 className="text-[13px] font-semibold text-amber-900">Stock running low ({lowItems.length})</h2>
               </div>
-            )}
-          </div>
-
-          {tab === "stock" && (
-            <SectionCard bodyClassName="p-0 sm:p-0">
-              {filteredItems.length === 0 ? (
-                <EmptyState icon={<Package className="h-5 w-5" />} title="No ingredients yet" description={canManage ? "Add ingredients (rice, chicken, oil, spices…) to track stock and build recipes." : "Ask your inventory manager to add ingredients."} action={canManage ? <Button size="sm" onClick={openAddIngredient}>Add ingredient</Button> : undefined} />
-              ) : (
-                <TableWrap>
-                  <thead className="bg-slate-50/70">
-                    <tr><Th>Ingredient</Th><Th>Unit</Th><Th className="text-right">On hand</Th><Th className="text-right">Reorder at</Th><Th className="text-right">Cost / unit</Th><Th className="text-right">Value</Th><Th>Status</Th><Th /></tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredItems.map((i: any) => (
-                      <tr key={i.id} className="hover:bg-slate-50/60">
-                        <Td><div className="font-medium text-slate-900">{i.name}</div>{i.sku && <div className="text-[10px] text-slate-400">{i.sku}</div>}</Td>
-                        <Td className="text-slate-500">{i.unit === "g" ? "grams" : i.unit === "ml" ? "millilitres" : "pieces"}</Td>
-                        <Td className={cx("text-right font-semibold", i.low ? "text-red-700" : "text-slate-900")}>{i.quantity}</Td>
-                        <Td className="text-right text-slate-500">{i.reorder_level || "—"}</Td>
-                        <Td className="text-right text-slate-600">{inr(i.cost_per_unit_paise)}</Td>
-                        <Td className="text-right font-medium text-slate-800">{inr(i.value_paise)}</Td>
-                        <Td><Badge tone={i.low ? "red" : "green"} dot>{i.low ? "Low stock" : "OK"}</Badge></Td>
-                        <Td>
-                          <div className="flex items-center justify-end gap-1">
-                            {canManage && <Button size="sm" variant="secondary" icon={<SlidersHorizontal className="h-3.5 w-3.5" />} onClick={() => openAdjust(i)}>Adjust</Button>}
-                            {canManage && <button onClick={() => openEditIngredient(i)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Edit ingredient" aria-label="Edit ingredient"><Pencil className="h-3.5 w-3.5" /></button>}
-                          </div>
-                        </Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </TableWrap>
-              )}
-            </SectionCard>
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-amber-900">
+                {lowItems.slice(0, 8).map((i) => (
+                  <li key={i.id}><span className="font-semibold">{i.name}</span> <span className="kb-num">{i.quantity} {i.unit}</span> <span className="text-amber-800">· reorder at {i.reorder_level}</span></li>
+                ))}
+                {lowItems.length > 8 && <li className="font-medium">and {lowItems.length - 8} more</li>}
+              </ul>
+            </section>
           )}
+
+          <section className="kb-panel kb-panel-primary" aria-label="Inventory stock">
+            <div className="flex flex-col gap-2 border-b border-line px-4 pt-1 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <Tabs
+                tabs={[{ id: "stock", label: "Stock" }, { id: "movements", label: "Stock ledger" }, { id: "transfers", label: "Transfers" }, { id: "recipes", label: "Recipes", count: (menu.products ?? []).filter((p: any) => p.has_recipe).length || undefined }]}
+                active={tab}
+                onChange={setTab}
+                className="border-b-0"
+              />
+              {tab === "stock" && <SearchInput value={q} onChange={setQ} placeholder="Search ingredients" className="w-full pb-2 sm:w-64" />}
+            </div>
+
+            {tab === "stock" && (
+              filteredItems.length === 0 ? (
+                <EmptyState icon={<Package className="h-5 w-5" />} title={q ? "No ingredients match your search" : "No ingredients yet"} description={canManage ? "Add ingredients (rice, chicken, oil, spices) to track stock and build recipes." : "Ask your inventory manager to add ingredients."} action={canManage && !q ? <Button size="sm" onClick={openAddIngredient}>Add ingredient</Button> : undefined} />
+              ) : (
+                <>
+                  {/* Phones: one readable record per ingredient. */}
+                  <ul className="divide-y divide-line md:hidden">
+                    {filteredItems.map((i: any) => (
+                      <li key={i.id} className={cx("px-4 py-3", i.low && "bg-amber-50/50")}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-2 text-[14px] font-semibold text-ink-900">{i.name}{i.low && <Badge tone="red" dot>Low stock</Badge>}</p>
+                            {i.sku && <p className="mt-0.5 text-[11px] text-muted">{i.sku}</p>}
+                            <p className="kb-num mt-1 text-[12.5px] text-ink-700">{inr(i.cost_per_unit_paise)} per {i.unit === "g" ? "gram" : i.unit === "ml" ? "millilitre" : "piece"} · value {inr(i.value_paise)}</p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className={cx("kb-num text-[20px] font-bold leading-tight", i.low ? "text-red-700" : "text-ink-900")}>{i.quantity}<span className="ml-1 text-[12px] font-medium text-muted">{i.unit}</span></p>
+                            <p className="kb-num mt-0.5 text-[11px] text-muted">Reorder at {i.reorder_level || "-"}</p>
+                          </div>
+                        </div>
+                        {canManage && (
+                          <div className="mt-2.5 flex items-center gap-2">
+                            <Button size="sm" variant="secondary" icon={<SlidersHorizontal className="h-3.5 w-3.5" />} onClick={() => openAdjust(i)}>Adjust stock</Button>
+                            <button type="button" onClick={() => openEditIngredient(i)} className="flex h-11 w-11 items-center justify-center rounded-[7px] text-muted hover:bg-brand-50 hover:text-ink-900" aria-label={`Edit ${i.name}`}><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Tablets and desktops: dense stock ledger. */}
+                  <div className="hidden md:block">
+                    <TableWrap>
+                      <thead>
+                        <tr>
+                          <Th>Ingredient</Th>
+                          <Th>Unit</Th>
+                          <Th className="text-right">On hand</Th>
+                          <Th className="text-right">Reorder at</Th>
+                          <Th className="text-right">Cost per unit</Th>
+                          <Th className="text-right">Stock value</Th>
+                          <Th>Status</Th>
+                          <Th><span className="sr-only">Actions</span></Th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {filteredItems.map((i: any) => (
+                          <tr key={i.id} className={cx("hover:bg-brand-50/40", i.low && "bg-amber-50/50")}>
+                            <Td><div className="font-semibold text-ink-900">{i.name}</div>{i.sku && <div className="mt-0.5 font-mono text-[10.5px] text-muted">{i.sku}</div>}</Td>
+                            <Td className="text-[12.5px] text-muted">{i.unit === "g" ? "grams" : i.unit === "ml" ? "millilitres" : "pieces"}</Td>
+                            <Td className={cx("text-right text-[14px] font-bold", i.low ? "text-red-700" : "text-ink-900")}>{i.quantity}</Td>
+                            <Td className="text-right text-muted">{i.reorder_level || "-"}</Td>
+                            <Td className="text-right text-ink-700">{inr(i.cost_per_unit_paise)}</Td>
+                            <Td className="text-right font-medium text-ink-900">{inr(i.value_paise)}</Td>
+                            <Td><Badge tone={i.low ? "red" : "green"} dot>{i.low ? "Low stock" : "OK"}</Badge></Td>
+                            <Td>
+                              <div className="flex items-center justify-end gap-1">
+                                {canManage && <Button size="sm" variant="secondary" icon={<SlidersHorizontal className="h-3.5 w-3.5" />} onClick={() => openAdjust(i)}>Adjust</Button>}
+                                {canManage && <button type="button" onClick={() => openEditIngredient(i)} className="flex h-9 w-9 items-center justify-center rounded-[7px] text-muted hover:bg-brand-50 hover:text-ink-900" title="Edit ingredient" aria-label={`Edit ${i.name}`}><Pencil className="h-3.5 w-3.5" aria-hidden="true" /></button>}
+                              </div>
+                            </Td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </TableWrap>
+                  </div>
+                </>
+              )
+            )}
+          </section>
 
           {tab === "movements" && (
             <>
-              <div className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 sm:px-4">
+              <div className="flex flex-wrap items-end gap-2.5 rounded-[10px] border border-line bg-white px-3 py-3 sm:px-4">
                 <Field label="Ingredient">
                   <Select value={movFilters.ingredientId} onChange={(e) => setMovFilters((f) => ({ ...f, ingredientId: e.target.value }))} className="w-48">
                     <option value="">All ingredients</option>
@@ -286,21 +329,21 @@ export default function InventoryPage() {
                 <Field label="To"><Input type="date" value={movFilters.to} onChange={(e) => setMovFilters((f) => ({ ...f, to: e.target.value }))} className="w-36" /></Field>
                 <Button variant="secondary" onClick={loadMovements}>Apply</Button>
               </div>
-              <SectionCard title="Stock ledger" subtitle="Every movement is recorded — balances are never overwritten without a reason." bodyClassName="p-0 sm:p-0">
+              <SectionCard title="Stock ledger" subtitle="Every movement is recorded - balances are never overwritten without a reason." bodyClassName="p-0 sm:p-0">
                 {movements.length === 0 ? <EmptyState title="No stock movements found" description="Opening stock, purchases, sale deductions, wastage and transfers appear here." /> : (
                   <TableWrap>
-                    <thead className="bg-slate-50/70"><tr><Th>Time</Th><Th>Ingredient</Th><Th>Type</Th><Th className="text-right">Change</Th><Th className="text-right">Balance after</Th><Th>Reason / reference</Th><Th>Branch</Th><Th>By</Th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <thead className="bg-canvas"><tr><Th>Time</Th><Th>Ingredient</Th><Th>Type</Th><Th className="text-right">Change</Th><Th className="text-right">Balance after</Th><Th>Reason / reference</Th><Th>Branch</Th><Th>By</Th></tr></thead>
+                    <tbody className="divide-y divide-line">
                       {movements.map((m: any) => (
                         <tr key={m.id}>
-                          <Td className="text-xs text-slate-500">{fmtDateTime(m.created_at)}</Td>
-                          <Td className="font-medium text-slate-800">{m.ingredient_name}</Td>
+                          <Td className="text-xs text-muted">{fmtDateTime(m.created_at)}</Td>
+                          <Td className="font-medium text-ink-800">{m.ingredient_name}</Td>
                           <Td><Badge tone={movementTone(m.movement_type) as any}>{MOVEMENT_LABEL[m.movement_type] ?? humanize(m.movement_type)}</Badge></Td>
                           <Td className={cx("text-right font-semibold", m.quantity_delta >= 0 ? "text-emerald-700" : "text-red-700")}>{m.quantity_delta > 0 ? "+" : ""}{m.quantity_delta} {m.unit}</Td>
-                          <Td className="text-right text-slate-600">{m.balance_after} {m.unit}</Td>
-                          <Td className="max-w-[240px]"><div className="truncate text-xs text-slate-600" title={m.reason ?? ""}>{m.reason ?? "—"}</div>{m.reference_type && <div className="text-[10px] text-slate-400">{m.reference_type}{m.reference_id ? ` · ${String(m.reference_id).slice(0, 8)}` : ""}</div>}</Td>
-                          <Td className="text-xs text-slate-500">{m.branch_name ?? "—"}</Td>
-                          <Td className="text-xs text-slate-500">{m.created_by_name ?? "System"}</Td>
+                          <Td className="text-right text-ink-600">{m.balance_after} {m.unit}</Td>
+                          <Td className="max-w-[240px]"><div className="truncate text-xs text-ink-600" title={m.reason ?? ""}>{m.reason ?? "-"}</div>{m.reference_type && <div className="text-[10px] text-muted">{m.reference_type}{m.reference_id ? ` · ${String(m.reference_id).slice(0, 8)}` : ""}</div>}</Td>
+                          <Td className="text-xs text-muted">{m.branch_name ?? "-"}</Td>
+                          <Td className="text-xs text-muted">{m.created_by_name ?? "System"}</Td>
                         </tr>
                       ))}
                     </tbody>
@@ -344,16 +387,16 @@ export default function InventoryPage() {
               <SectionCard title="Recent transfers" subtitle="Ledger entries of type transfer" bodyClassName="p-0 sm:p-0">
                 {transfers.length === 0 ? <EmptyState icon={<ArrowLeftRight className="h-5 w-5" />} title="No transfers yet" /> : (
                   <TableWrap>
-                    <thead className="bg-slate-50/70"><tr><Th>Time</Th><Th>Ingredient</Th><Th>Direction</Th><Th className="text-right">Qty</Th><Th>Branch</Th><Th>Reason</Th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <thead className="bg-canvas"><tr><Th>Time</Th><Th>Ingredient</Th><Th>Direction</Th><Th className="text-right">Qty</Th><Th>Branch</Th><Th>Reason</Th></tr></thead>
+                    <tbody className="divide-y divide-line">
                       {transfers.map((m: any) => (
                         <tr key={m.id}>
-                          <Td className="text-xs text-slate-500">{fmtDateTime(m.created_at)}</Td>
-                          <Td className="font-medium text-slate-800">{m.ingredient_name}</Td>
+                          <Td className="text-xs text-muted">{fmtDateTime(m.created_at)}</Td>
+                          <Td className="font-medium text-ink-800">{m.ingredient_name}</Td>
                           <Td><span className="inline-flex items-center gap-1 text-xs font-medium"><ArrowDownToLine className="h-3.5 w-3.5 text-emerald-600" /><ArrowUpFromLine className="h-3.5 w-3.5 text-amber-600" /> {m.movement_type === "TRANSFER_IN" ? "In" : "Out"}</span></Td>
                           <Td className={cx("text-right font-semibold", m.quantity_delta >= 0 ? "text-emerald-700" : "text-red-700")}>{m.quantity_delta > 0 ? "+" : ""}{m.quantity_delta} {m.unit}</Td>
-                          <Td className="text-xs text-slate-500">{m.branch_name}</Td>
-                          <Td className="text-xs text-slate-500">{m.reason}</Td>
+                          <Td className="text-xs text-muted">{m.branch_name}</Td>
+                          <Td className="text-xs text-muted">{m.reason}</Td>
                         </tr>
                       ))}
                     </tbody>
@@ -367,12 +410,12 @@ export default function InventoryPage() {
             <SectionCard title="Recipes" subtitle="Map each dish to ingredients. Stock is deducted when the bill's first payment is confirmed." bodyClassName="p-0 sm:p-0">
               {(menu.products ?? []).length === 0 ? <EmptyState icon={<ChefHat className="h-5 w-5" />} title="No menu products yet" description="Add products on the Menu page first." /> : (
                 <TableWrap>
-                  <thead className="bg-slate-50/70"><tr><Th>Product</Th><Th>Category</Th><Th className="text-right">Price</Th><Th>Recipe</Th><Th /></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <thead className="bg-canvas"><tr><Th>Product</Th><Th>Category</Th><Th className="text-right">Price</Th><Th>Recipe</Th><Th /></tr></thead>
+                  <tbody className="divide-y divide-line">
                     {(menu.products as any[]).map((p: any) => (
-                      <tr key={p.id} className="hover:bg-slate-50/60">
-                        <Td className="font-medium text-slate-900">{p.name}{p.variants?.length > 0 && <span className="ml-1.5 text-[10px] font-normal text-slate-400">{p.variants.length} variant{p.variants.length === 1 ? "" : "s"}</span>}</Td>
-                        <Td className="text-slate-500">{p.category_name}</Td>
+                      <tr key={p.id} className="hover:bg-canvas">
+                        <Td className="font-medium text-ink-900">{p.name}{p.variants?.length > 0 && <span className="ml-1.5 text-[10px] font-normal text-muted">{p.variants.length} variant{p.variants.length === 1 ? "" : "s"}</span>}</Td>
+                        <Td className="text-muted">{p.category_name}</Td>
                         <Td className="text-right">{inr(p.price_paise)}</Td>
                         <Td>{p.has_recipe ? <Badge tone="green">Mapped</Badge> : <Badge tone="amber">No recipe</Badge>}</Td>
                         <Td className="text-right"><Button size="sm" variant="secondary" onClick={() => setRecipeFor(p)} icon={<ChefHat className="h-3.5 w-3.5" />}>{can("inventory.manage") || can("menu.manage") ? "Edit recipe" : "View recipe"}</Button></Td>
@@ -427,7 +470,7 @@ export default function InventoryPage() {
               <option value="OPENING">Opening stock (adds stock)</option>
             </Select>
           </Field>
-          <Field label={`Quantity (${adjIng?.unit ?? ""})`} required hint={adjForm.type === "ADJUSTMENT" ? "Positive adds stock, negative reduces it (e.g. -0.5)." : adjForm.type === "WASTAGE" ? "Enter a positive number — it is recorded as negative." : "Enter a positive number."}>
+          <Field label={`Quantity (${adjIng?.unit ?? ""})`} required hint={adjForm.type === "ADJUSTMENT" ? "Positive adds stock, negative reduces it (e.g. -0.5)." : adjForm.type === "WASTAGE" ? "Enter a positive number - it is recorded as negative." : "Enter a positive number."}>
             <Input type="number" step="0.001" value={adjForm.quantity} onChange={(e) => setAdjForm((f) => ({ ...f, quantity: e.target.value }))} placeholder="e.g. 2" />
           </Field>
           <Field label="Reason" required><Textarea value={adjForm.reason} onChange={(e) => setAdjForm((f) => ({ ...f, reason: e.target.value }))} placeholder="e.g. Physical count variance, spoiled vegetables" /></Field>

@@ -197,7 +197,7 @@ export default function GoMenuPage() {
 
     if (isRound) {
       if (typeof navigator !== "undefined" && !navigator.onLine) {
-        setSubmitError("You are offline. Adding items to an existing order needs internet — try again when you are back online.");
+        setSubmitError("You are offline. Adding items to an existing order needs internet - try again when you are back online.");
         setBusy(false);
         return;
       }
@@ -254,7 +254,7 @@ export default function GoMenuPage() {
             <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-amber-100 text-amber-600"><CloudOff className="h-10 w-10" /></div>
             <h1 className="mt-5 text-xl font-extrabold tracking-tight text-ink-900">Saved on this phone</h1>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
-              You are offline, so this order has <strong>not</strong> reached the kitchen yet. It is queued safely on this phone and will be sent automatically when internet returns — look for the amber badge on the Orders tab.
+              You are offline, so this order has <strong>not</strong> reached the kitchen yet. It is queued safely on this phone and will be sent automatically when internet returns - look for the amber badge on the Orders tab.
             </p>
             <div className="mt-6 grid w-full max-w-xs gap-2">
               <Button onClick={() => navigate("/go/orders")}>View unsynced orders</Button>
@@ -283,35 +283,42 @@ export default function GoMenuPage() {
   // ---------------- Menu ----------------
   return (
     <div className="relative flex min-h-full flex-col bg-canvas">
-      {/* Context header */}
-      <div className="sticky top-0 z-10 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
-        <div className="flex items-center gap-2">
-          <button onClick={() => navigate(isRound ? `/go/orders?orderId=${roundOrderId}` : "/go/tables")} className="-ml-1.5 flex h-9 w-9 items-center justify-center rounded-xl text-muted active:bg-brand-50" aria-label="Back"><ChevronLeft className="h-5 w-5" /></button>
+      {/* Context header: where this order goes, search, then categories. */}
+      <div className="sticky top-0 z-10 border-b border-line bg-white">
+        <div className="flex items-center gap-2 px-3 pb-2 pt-2.5">
+          <button type="button" onClick={() => navigate(isRound ? `/go/orders?orderId=${roundOrderId}` : "/go/tables")} className="-ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] text-ink-700 active:bg-brand-50" aria-label="Back"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[15px] font-bold tracking-tight text-ink-900">
-              {isRound ? `Add items · Order ${roundOrderId?.slice(0, 8)}` : tableId ? `New order · Table ${tableLabel}` : "New takeaway order"}
+            <h1 className="truncate text-[15px] font-bold text-ink-900">
+              {isRound ? `Add items · Order ${roundOrderId?.slice(0, 8)}` : tableId ? `Table ${tableLabel}` : "Takeaway order"}
             </h1>
-            <p className="truncate text-[11px] text-muted">{isRound ? "Adds a new kitchen round to the existing order" : tableId ? (data?.branch?.name ?? "Dine-in") : "No table · Takeaway / parcel"}</p>
+            <p className="truncate text-[11.5px] text-muted">{isRound ? "Adds a new kitchen round to the open order" : tableId ? `${data?.branch?.name ?? "Dine-in"} · Dine-in` : "No table · parcel or counter pickup"}</p>
           </div>
-          {tableId && !isRound && <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand-800">Dine-in</span>}
+          {tableId && !isRound && <span className="shrink-0 rounded-[4px] bg-primary-soft px-2 py-1 text-[11px] font-bold text-brand-800">Dine-in</span>}
         </div>
-        <div className="relative mt-2.5">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search dishes…"
-            className="h-11 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-sm text-ink-900 outline-none placeholder:text-muted/70 focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-500/10"
-          />
+        <div className="px-4 pb-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search dishes"
+              aria-label="Search dishes"
+              className="h-11 w-full rounded-[8px] border border-line-strong bg-canvas pl-9 pr-3 text-[14px] text-ink-900 outline-none placeholder:text-muted focus:border-brand-700 focus:bg-white"
+            />
+          </div>
         </div>
-        <div className="-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="no-scrollbar flex gap-4 overflow-x-auto border-t border-line px-4" role="tablist" aria-label="Menu categories">
           {[{ id: "ALL", name: "All" }, ...categories].map((c: any) => (
             <button
               key={c.id}
+              type="button"
+              role="tab"
+              aria-selected={category === c.id}
               onClick={() => setCategory(c.id)}
               className={cx(
-                "min-h-[34px] shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors",
-                category === c.id ? "border-brand-200 bg-primary-soft text-brand-800" : "border-line bg-white text-ink-600 active:bg-brand-50",
+                "min-h-[44px] shrink-0 whitespace-nowrap border-b-2 text-[13px] transition-colors",
+                category === c.id ? "-mb-px border-ink-900 font-bold text-ink-900" : "border-transparent font-medium text-muted",
               )}
             >
               {c.name}
@@ -321,7 +328,7 @@ export default function GoMenuPage() {
       </div>
 
       {fromCache && (
-        <KAROBIXNotification tone="warning" className="mx-3 mt-3 rounded-2xl">
+        <KAROBIXNotification tone="warning" className="mx-3 mt-3 rounded-[10px]">
           <span className="flex items-start gap-1.5"><WifiOff className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Saved menu from {fmtTime(fromCache)}. You can still take orders offline.</span>
         </KAROBIXNotification>
       )}
@@ -334,7 +341,7 @@ export default function GoMenuPage() {
           <Button className="mt-4" size="sm" onClick={load}>Try again</Button>
         </div>
       ) : (
-        <div className="flex-1 px-3 pb-28 pt-3">
+        <div className="flex-1 pb-28 pt-3">
           {filtered.length === 0 ? (
             <KAROBIXEmptyState
               icon={<UtensilsCrossed className="h-5 w-5" />}
@@ -342,7 +349,11 @@ export default function GoMenuPage() {
               description={products.length === 0 ? "Ask your manager to add dishes to the menu." : "Try another word or category."}
             />
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 min-[420px]:grid-cols-3">
+            <div className="mx-3 overflow-hidden rounded-[10px] border border-line bg-white">
+              <div className="flex items-center justify-between border-b border-line bg-canvas/60 px-3 py-2">
+                <span className="kb-kicker">{category === "ALL" ? "Full menu" : (categories.find((c: any) => c.id === category)?.name ?? "Menu")}</span>
+                <span className="kb-num text-[11.5px] text-muted">{filtered.length} dish{filtered.length === 1 ? "" : "es"}</span>
+              </div>
               {filtered.map((p) => {
                 const avail = isProductAvailable(p);
                 const inCart = cart.filter((l) => l.productId === p.id).reduce((s, l) => s + l.quantity, 0);
@@ -367,15 +378,21 @@ export default function GoMenuPage() {
         </div>
       )}
 
-      {/* Sticky cart bar — primary action */}
+      {/* Sticky cart bar - primary action */}
       {count > 0 && (
-        <div className="pointer-events-none sticky bottom-0 z-20 px-3 pb-3">
+        <div className="sticky bottom-0 z-20 border-t border-ink-800 bg-ink-900 px-4 py-2.5 pb-[max(10px,env(safe-area-inset-bottom))]">
           <button
+            type="button"
             onClick={() => setCartOpen(true)}
-            className="pointer-events-auto flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl bg-brand-500 px-4 py-3 text-white shadow-lg shadow-brand-900/25 active:bg-brand-600"
+            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-[8px] text-left"
           >
-            <span className="flex items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4" /> {count} item{count === 1 ? "" : "s"}</span>
-            <span className="flex items-center gap-2 text-sm font-extrabold">{inr(totalEst)} <span className="rounded-xl bg-white/20 px-2.5 py-1.5 text-xs font-bold">View cart</span></span>
+            <span className="min-w-0 pl-1 text-white">
+              <span className="block text-[11.5px] font-medium text-[#C4B8AD]">{tableId ? `Table ${tableLabel}` : "Takeaway"} · {count} item{count === 1 ? "" : "s"}</span>
+              <span className="kb-num block text-[18px] font-bold leading-tight">{inr(totalEst)}</span>
+            </span>
+            <span className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-[7px] bg-brand-500 px-4 text-[13.5px] font-bold text-[#211e1b] active:bg-brand-400">
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" /> Review order
+            </span>
           </button>
         </div>
       )}
@@ -394,7 +411,7 @@ export default function GoMenuPage() {
           <div className="space-y-4 pb-2">
             {(sheetProduct.variants ?? []).length > 0 && (
               <div>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">Choose size / variant</p>
+                <p className="mb-2 text-[12.5px] font-semibold text-ink-800">Choose a size</p>
                 <div className="grid grid-cols-2 gap-2">
                   {(sheetProduct.variants ?? []).map((v: any) => (
                     <button
@@ -402,7 +419,7 @@ export default function GoMenuPage() {
                       disabled={v.is_available === false}
                       onClick={() => setVariantId(v.id)}
                       className={cx(
-                        "flex min-h-[48px] items-center justify-between gap-1 rounded-xl border px-3 py-2.5 text-left text-sm",
+                        "flex min-h-[48px] items-center justify-between gap-1 rounded-[10px] border px-3 py-2.5 text-left text-sm",
                         variantId === v.id ? "border-brand-400 bg-primary-soft font-bold text-brand-900" : "border-line text-ink-700 active:bg-brand-50",
                         v.is_available === false && "opacity-40",
                       )}
@@ -415,7 +432,7 @@ export default function GoMenuPage() {
             )}
             {(sheetProduct.modifiers ?? []).length > 0 && (
               <div>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">Add-ons &amp; extras</p>
+                <p className="mb-2 text-[12.5px] font-semibold text-ink-800">Add-ons and extras</p>
                 <div className="space-y-1.5">
                   {(sheetProduct.modifiers ?? []).map((m: any) => {
                     const on = modifierIds.includes(m.id);
@@ -423,10 +440,10 @@ export default function GoMenuPage() {
                       <button
                         key={m.id}
                         onClick={() => setModifierIds((cur) => (on ? cur.filter((x) => x !== m.id) : [...cur, m.id]))}
-                        className={cx("flex min-h-[46px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm", on ? "border-brand-400 bg-primary-soft text-brand-900" : "border-line text-ink-700 active:bg-brand-50")}
+                        className={cx("flex min-h-[46px] w-full items-center justify-between gap-2 rounded-[10px] border px-3 py-2.5 text-left text-sm", on ? "border-brand-400 bg-primary-soft text-brand-900" : "border-line text-ink-700 active:bg-brand-50")}
                       >
                         <span className="flex items-center gap-2">
-                          <span className={cx("flex h-4 w-4 items-center justify-center rounded border", on ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300")}>{on && <Check className="h-3 w-3" />}</span>
+                          <span className={cx("flex h-4 w-4 items-center justify-center rounded border", on ? "border-brand-500 bg-brand-500 text-white" : "border-line")}>{on && <Check className="h-3 w-3" />}</span>
                           {m.name}<span className="text-[10px] text-muted">{m.group_name}</span>
                         </span>
                         <span className="text-xs font-semibold">{m.price_paise ? `+ ${inr(m.price_paise)}` : "Free"}</span>
@@ -437,22 +454,23 @@ export default function GoMenuPage() {
               </div>
             )}
             <div>
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">Special instructions</p>
+              <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-800" htmlFor="go-item-notes">Special instructions</label>
               <textarea
+                id="go-item-notes"
                 value={itemNotes}
                 onChange={(e) => setItemNotes(e.target.value)}
                 rows={2}
                 maxLength={160}
                 placeholder="e.g. Less spicy, no onion, pack separately"
-                className="w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none placeholder:text-muted/70 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
+                className="w-full rounded-[10px] border border-line bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none placeholder:text-muted/70 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
               />
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-canvas px-4 py-2.5 ring-1 ring-line">
+            <div className="flex items-center justify-between rounded-[10px] bg-canvas px-4 py-2.5 ring-1 ring-line">
               <span className="text-sm font-semibold text-ink-800">Quantity</span>
               <div className="flex items-center gap-3">
-                <button onClick={() => setItemQty((n) => Math.max(1, n - 1))} className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-700 active:bg-brand-50" aria-label="Decrease quantity"><Minus className="h-4 w-4" /></button>
-                <span className="w-6 text-center text-base font-extrabold text-ink-900">{itemQty}</span>
-                <button onClick={() => setItemQty((n) => Math.min(50, n + 1))} className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-white active:bg-brand-600" aria-label="Increase quantity"><Plus className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setItemQty((n) => Math.max(1, n - 1))} className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-line-strong bg-white text-ink-800 active:bg-brand-50 disabled:opacity-40" aria-label="Decrease quantity" disabled={itemQty <= 1}><Minus className="h-4 w-4" aria-hidden="true" /></button>
+                <span className="kb-num w-7 text-center text-[17px] font-bold text-ink-900" aria-live="polite">{itemQty}</span>
+                <button type="button" onClick={() => setItemQty((n) => Math.min(50, n + 1))} className="flex h-11 w-11 items-center justify-center rounded-[8px] bg-ink-900 text-white active:bg-ink-800" aria-label="Increase quantity"><Plus className="h-4 w-4" aria-hidden="true" /></button>
               </div>
             </div>
           </div>
@@ -469,7 +487,7 @@ export default function GoMenuPage() {
         footer={
           <>
             <Button variant="primary" size="lg" block disabled={cart.length === 0 || busy} loading={busy} onClick={submit}>
-              {isRound ? <><Plus className="h-4 w-4" /> ADD ITEMS TO ORDER</> : offlineNow ? <><CloudOff className="h-4 w-4" /> SAVE ORDER FOR SYNC</> : <><Send className="h-4 w-4" /> SEND TO KITCHEN</>}
+              {isRound ? <><Plus className="h-4 w-4" aria-hidden="true" /> Add items to order</> : offlineNow ? <><CloudOff className="h-4 w-4" aria-hidden="true" /> Save order for sync</> : <><Send className="h-4 w-4" aria-hidden="true" /> Send to kitchen</>}
             </Button>
             <p className="mt-2 text-center text-[10px] leading-relaxed text-muted">
               Final tax, service charge and discounts are calculated on the bill at the cashier. Each order carries a unique ID, so tapping twice never creates a duplicate.
@@ -497,17 +515,17 @@ export default function GoMenuPage() {
                           maxLength={160}
                           onChange={(e) => setCart((cur) => cur.map((x) => (x.key === l.key ? { ...x, notes: e.target.value } : x)))}
                           placeholder="Special instruction for the kitchen"
-                          className="mt-1 h-10 w-full rounded-xl border border-line px-3 text-xs text-ink-900 outline-none focus:border-brand-400"
+                          className="mt-1 h-10 w-full rounded-[10px] border border-line px-3 text-xs text-ink-900 outline-none focus:border-brand-400"
                         />
                       )}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
                       <span className="text-sm font-extrabold text-ink-900">{inr(lineUnitPaise(l) * l.quantity)}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button onClick={() => changeQty(l.key, -1)} className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-ink-700 active:bg-brand-50" aria-label="Decrease"><Minus className="h-3.5 w-3.5" /></button>
-                        <span className="w-5 text-center text-sm font-extrabold">{l.quantity}</span>
-                        <button onClick={() => changeQty(l.key, 1)} className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-900 text-white active:bg-ink-800" aria-label="Increase"><Plus className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => removeLine(l.key)} className="ml-0.5 rounded-xl p-2 text-muted active:bg-red-50 active:text-red-600" aria-label="Remove item"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={() => changeQty(l.key, -1)} className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-line-strong text-ink-800 active:bg-brand-50" aria-label={`Decrease ${l.name}`}><Minus className="h-4 w-4" aria-hidden="true" /></button>
+                        <span className="kb-num w-7 text-center text-[15px] font-bold">{l.quantity}</span>
+                        <button type="button" onClick={() => changeQty(l.key, 1)} className="flex h-11 w-11 items-center justify-center rounded-[8px] bg-ink-900 text-white active:bg-ink-800" aria-label={`Increase ${l.name}`}><Plus className="h-4 w-4" aria-hidden="true" /></button>
+                        <button type="button" onClick={() => removeLine(l.key)} className="ml-0.5 flex h-11 w-11 items-center justify-center rounded-[8px] text-muted active:bg-red-50 active:text-red-600" aria-label={`Remove ${l.name}`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                       </div>
                     </div>
                   </div>
@@ -519,22 +537,22 @@ export default function GoMenuPage() {
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 {tableId && (
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-muted">Guests</label>
-                    <input type="number" inputMode="numeric" min={1} max={50} value={guests} onChange={(e) => setGuests(e.target.value.replace(/[^0-9]/g, ""))} placeholder="e.g. 2" className="h-11 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400" />
+                    <label className="mb-1 block text-[12px] font-semibold text-ink-800" htmlFor="go-guests">Guests</label>
+                    <input id="go-guests" type="number" inputMode="numeric" min={1} max={50} value={guests} onChange={(e) => setGuests(e.target.value.replace(/[^0-9]/g, ""))} placeholder="e.g. 2" className="h-11 w-full rounded-[10px] border border-line px-3 text-sm outline-none focus:border-brand-400" />
                   </div>
                 )}
                 <div className={tableId ? "" : "col-span-2"}>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-muted">Order note</label>
-                  <input value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} maxLength={200} placeholder="Optional note" className="h-11 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400" />
+                  <label className="mb-1 block text-[12px] font-semibold text-ink-800" htmlFor="go-order-note">Order note</label>
+                  <input id="go-order-note" value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} maxLength={200} placeholder="Optional note" className="h-11 w-full rounded-[10px] border border-line px-3 text-sm outline-none focus:border-brand-400" />
                 </div>
               </div>
             )}
 
-            <div className="mt-4 rounded-2xl bg-canvas px-4 py-3 text-sm ring-1 ring-line">
-              <div className="flex justify-between text-ink-600"><span>Subtotal</span><span className="font-semibold text-ink-800">{inr(subtotal)}</span></div>
-              <div className="mt-1 flex justify-between text-ink-600"><span>Estimated GST</span><span className="font-semibold text-ink-800">{inr(tax)}</span></div>
-              <div className="mt-2 flex justify-between border-t border-line pt-2 text-base font-extrabold text-ink-900"><span>Estimated total</span><span>{inr(totalEst)}</span></div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">Estimate only. Final tax, service charge and discounts are calculated on the bill at the cashier.</p>
+            <div className="mt-4 rounded-[8px] bg-canvas px-4 py-3 text-sm ring-1 ring-line">
+              <div className="flex justify-between text-ink-700"><span>Subtotal</span><span className="kb-num font-semibold text-ink-900">{inr(subtotal)}</span></div>
+              <div className="mt-1 flex justify-between text-ink-700"><span>Estimated GST</span><span className="kb-num font-semibold text-ink-900">{inr(tax)}</span></div>
+              <div className="mt-2 flex items-baseline justify-between border-t border-line-strong pt-2 text-ink-900"><span className="text-[13px] font-semibold">Estimated total</span><span className="kb-num text-[19px] font-bold">{inr(totalEst)}</span></div>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">Estimate only. The cashier calculates final tax, service charge and discounts on the bill.</p>
             </div>
 
             {submitError && (
@@ -546,7 +564,7 @@ export default function GoMenuPage() {
             {offlineNow && (
               <KAROBIXNotification tone="warning" className="mt-3">
                 <span className="flex items-start gap-1.5"><WifiOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  {isRound ? "You are offline. Adding items to an existing order needs internet — this cart stays saved here until you reconnect." : "You are offline. This order will be saved on this phone and sent automatically when internet returns. It has not reached the kitchen until then."}
+                  {isRound ? "You are offline. Adding items to an existing order needs internet - this cart stays saved here until you reconnect." : "You are offline. This order will be saved on this phone and sent automatically when internet returns. It has not reached the kitchen until then."}
                 </span>
               </KAROBIXNotification>
             )}

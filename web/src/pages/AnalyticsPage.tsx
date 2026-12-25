@@ -68,13 +68,13 @@ export default function AnalyticsPage() {
       />
       {error && <ErrorBanner message={error} onRetry={load} />}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 kb-panel px-3.5 py-3">
         <SegmentedPills options={[{ id: "7d", label: "Last 7 days" }, { id: "30d", label: "Last 30 days" }, { id: "90d", label: "Last 90 days" }, { id: "month", label: "This month" }]} value={preset} onChange={pick} />
-        <div className="flex items-center gap-2 text-xs text-slate-500">
+        <div className="flex items-center gap-2 text-xs text-muted">
           <CalendarDays className="h-3.5 w-3.5" />
-          <input type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" />
+          <input type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" />
           <span>to</span>
-          <input type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" />
+          <input type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" />
         </div>
       </div>
 
@@ -117,8 +117,8 @@ export default function AnalyticsPage() {
                   <div className="mt-1 space-y-1.5">
                     {pieData.map((p: any, i: number) => (
                       <div key={p.method} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="flex items-center gap-2 text-slate-600"><span className="h-2 w-2 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />{p.name} <span className="text-slate-400">· {p.count}</span></span>
-                        <span className="font-semibold text-slate-800">{inr(p.value)}</span>
+                        <span className="flex items-center gap-2 text-ink-600"><span className="h-2 w-2 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />{p.name} <span className="text-muted">· {p.count}</span></span>
+                        <span className="font-semibold text-ink-800">{inr(p.value)}</span>
                       </div>
                     ))}
                   </div>
@@ -168,14 +168,14 @@ export default function AnalyticsPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <SectionCard title="Branch comparison" subtitle="Net sales in selected range" bodyClassName="p-0 sm:p-0">
               <TableWrap>
-                <thead className="bg-slate-50/70"><tr><Th>Branch</Th><Th className="text-right">Invoices</Th><Th className="text-right">Gross</Th><Th className="text-right">Discounts</Th><Th className="text-right">Refunds</Th><Th className="text-right">Expenses</Th><Th className="text-right">Net sales</Th><Th className="text-right">AOV</Th></tr></thead>
-                <tbody className="divide-y divide-slate-100">
+                <thead className="bg-canvas"><tr><Th>Branch</Th><Th className="text-right">Invoices</Th><Th className="text-right">Gross</Th><Th className="text-right">Discounts</Th><Th className="text-right">Refunds</Th><Th className="text-right">Expenses</Th><Th className="text-right">Net sales</Th><Th className="text-right">AOV</Th></tr></thead>
+                <tbody className="divide-y divide-line">
                   {tables.branchPerformance.map((b: any) => (
                     <tr key={b.branchId}>
-                      <Td><span className="font-medium text-slate-900">{b.branch}</span> <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">{b.code}</span></Td>
+                      <Td><span className="font-medium text-ink-900">{b.branch}</span> <span className="ml-1 rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-muted">{b.code}</span></Td>
                       <Td className="text-right">{b.orders}</Td><Td className="text-right">{inr(b.grossPaise)}</Td><Td className="text-right">{inr(b.discountsPaise)}</Td>
                       <Td className="text-right">{inr(b.refundsPaise)}</Td><Td className="text-right">{inr(b.expensesPaise)}</Td>
-                      <Td className="text-right font-semibold text-slate-900">{inr(b.salesPaise)}</Td><Td className="text-right">{inr(b.avgOrderPaise)}</Td>
+                      <Td className="text-right font-semibold text-ink-900">{inr(b.salesPaise)}</Td><Td className="text-right">{inr(b.avgOrderPaise)}</Td>
                     </tr>
                   ))}
                 </tbody>

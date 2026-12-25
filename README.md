@@ -27,7 +27,7 @@ Internal identifiers are intentionally unchanged (for compatibility with existin
 
 ## 1. Quick start
 
-Requirements: Bun 1.2+ (built with Bun 1.4.2). No other services are required.
+Requirements: Bun 1.2+ (built with Bun 1.4.2). Local development works with SQLite only; Supabase PostgreSQL and private Supabase Storage are optional cloud services configured by environment variables.
 
 ```bash
 bun install
@@ -48,13 +48,23 @@ bun run dev:web     # Vite dev server, proxies /api to :3000
 | `PORT` | `3000` | HTTP port |
 | `HOST` | `127.0.0.1` (dev) / `0.0.0.0` (production) | Bind address |
 | `NODE_ENV` | — | Set to `production` on HTTPS hosting: binds `0.0.0.0`, sets `Secure` session cookies, blocks cross-origin API writes |
+| `DB_DRIVER` | `sqlite` | `sqlite` (local fallback) or `postgres` (Supabase PostgreSQL). Cutover is explicit. |
 | `ONEPOS_DB` | `data/onepos.db` | SQLite database file (internal name kept for compatibility) |
-| `DEMO_MODE` | on (`false` disables) | Seeds demo data on an empty DB and shows demo accounts / quick-fill buttons on sign-in pages |
+| `DATABASE_URL` | — | Server-only PostgreSQL connection string (Supabase Session Pooler recommended). Never expose to Vite/browser. |
+| `PG_POOL_MAX` | `5` | Bounded PostgreSQL pool size (1–20). |
+| `STORAGE_DRIVER` | `local` | `local` (`data/uploads`) or `supabase` (private bucket). |
+| `SUPABASE_URL` | — | Supabase project URL (server-only). |
+| `SUPABASE_SECRET_KEY` | — | **Preferred** server-only Supabase Secret API key (`sb_secret_...`) for Storage. Never expose to browser or use a `VITE_` name. |
+| `SUPABASE_SERVICE_ROLE_KEY` | — | Optional legacy fallback only when `SUPABASE_SECRET_KEY` is not set. Never required when the preferred key is present. |
+| `SUPABASE_STORAGE_BUCKET` | `karobix-documents` | Private Storage bucket name. |
+| `PAYMENT_SECRETS_ENCRYPTION_KEY` | — | Required to encrypt gateway secrets at rest with AES-256-GCM. Exact format: 64 hexadecimal characters (32 bytes) or 44-character standard base64 (32 bytes, ending with `=`). |
+| `DEMO_MODE` | on (`false` disables) | Seeds demo data on an empty DB and shows demo accounts / quick-fill buttons on sign-in pages. Set `false` for public deployments. |
+| `ALLOW_DEMO_RESET` | `false` | Reset endpoint stays disabled unless this is `true`, `DEMO_MODE=true`, `NODE_ENV` is not `production`, and the caller is a platform admin. |
 | `RAZORPAY_WEBHOOK_SECRET` | — | Server-side webhook secret for Razorpay (optionally overridden per tenant in Integrations) |
 | `VITE_BRAND_NAME` | `KAROBIX` | Build-time product name (`web/src/config.ts`) |
 | `VITE_LEGAL_NAME` | — | Build-time legal entity name shown in footers instead of the generic product-name note |
 
-Other scripts: `bun run typecheck`, `bun run test` (15 acceptance tests), `bun run reset` (drop and re-seed).
+Other scripts: `bun run typecheck`, `bun run test` (all server tests), `bun run reset` (SQLite drop and re-seed only), `bun run migrate` (SQLite migrations with backup), `bun run migrate:pg` (PostgreSQL migrations), `bun run migrate:pg-data` (SQLite→PostgreSQL transfer), `bun run migrate:payment-secrets` (encrypt legacy plaintext gateway secrets).
 
 ### Demo accounts (demo mode only)
 
@@ -74,78 +84,75 @@ Demo credentials are only shown while demo mode is on. They are never embedded i
 
 ---
 
-## 2. Deploy online (GitHub + free hosting)
+## 2. Deployment and cloud databases
 
-**Live now:** <https://karobix.prod.page> — GitHub repository: <https://github.com/dhe1raj/karobix> (branch `main`).
+**Development status:** Supabase PostgreSQL and Supabase Storage support is implemented in code, but live cloud apply and deployment have **not** been performed because server credentials are not configured. `karobix-dev` is a development database only. No production readiness is claimed.
 
-The live app runs on **blitz.cloud** (free plan, EU, HTTPS) from the public GitHub link and the root `Dockerfile`. The Dockerfile defaults already set `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000` and `ONEPOS_DB=/data/onepos.db`, so no dashboard environment variables are needed. `/data` is a kept folder: a customer created online was still there after **Restart**. This app was added by public git link, so a push does not redeploy by itself — open the app in `dashboard.blitz.cloud` and rebuild/update it, or connect GitHub for auto-deploy.
+The repository is ready for container hosting:
 
-The repository is ready for GitHub and container hosting:
-
-- `Dockerfile` builds the frontend and runs the Bun server on `PORT` (default 3000), bound to `0.0.0.0`, with SQLite at `/data/onepos.db` and `/data` declared as a volume (kept folder).
-- `render.yaml` is a Render Blueprint (Docker runtime, free plan, health check `/api/health`).
+- `Dockerfile` builds the frontend and runs the Bun server on `PORT` (default 3000). It can use SQLite on a mounted volume for local development, or external Supabase PostgreSQL/Storage with no persistent local data dependency.
+- `render.yaml` is a Render Blueprint (Docker runtime, free plan, health check `/api/health`) that sets `DB_DRIVER=postgres`, `STORAGE_DRIVER=supabase`, `DEMO_MODE=false`, `ALLOW_DEMO_RESET=false`. Configure the secret environment variables in the host dashboard. **Render Free sleeps and is suitable for development/staging only, not production.**
 - Health check: `GET /api/health` returns `{ "ok": true, ... }`.
 - No build-time secrets are needed. `VITE_*` values are optional build arguments; the defaults are KAROBIX.
 
-### Important: where the SQLite file lives
+### Database and storage options
 
-KAROBIX uses a local SQLite database file (`ONEPOS_DB`). A host must keep that folder between restarts and deploys:
-
-| Host | Free plan and data | Notes |
+| Mode | Configuration | Notes |
 | --- | --- | --- |
-| **blitz.cloud** (recommended free option) | Free plan keeps folders (10 GB storage, 512 MB memory, no card). Dockerfile `VOLUME /data` becomes a kept folder. | GitHub deploy (new version on every push), HTTPS at `<name>.<yourname>.prod.page`, EU servers. Free apps sleep after 30 minutes without visitors; kept folders are not backed up on the free plan. |
-| **Render** (Blueprint included) | Free web service is ephemeral: the database and demo data reset on every restart, deploy or spin-down. Free Postgres expires after 30 days. | For persistent data on Render, use a paid instance plus a persistent disk mounted at `/data` (the Dockerfile already writes to `/data`). |
-| Any Docker host | Mount a volume at `/data`. | Works with AWS ECS, Fly.io with a volume, a VPS, etc. |
-
-First boot creates the schema. With `DEMO_MODE=true`, it also seeds the demo restaurant and sample accounts. For a private deployment set `DEMO_MODE=false`, create the first business at `/register`, and make sure the `/data` folder is backed up (copy `/data/onepos.db` while the server is stopped, or use `sqlite3 .backup`).
-
-### blitz.cloud (free, keeps `/data`)
-
-1. Create an account at `dashboard.blitz.cloud` (email, GitHub or Google) and claim a free `.prod.page` address (for example `karobix` → `karobix.prod.page`).
-2. Go to **Put an app online → Git** and paste the public repo link `https://github.com/dhe1raj/karobix` into *Search GitHub or paste a git link*, then press Enter (**Connect GitHub** is only needed for private repos and auto-deploy).
-3. Pick the app name and address. The root `Dockerfile` is detected automatically and the app shows **Ready to go**. Optionally add environment variables `NODE_ENV=production`, `DEMO_MODE=true` (or `false`), `ONEPOS_DB=/data/onepos.db` — the Dockerfile already sets these defaults.
-4. Press **Put it online** and wait for the build. `/data` is kept automatically from `VOLUME /data` (check the app's **Files** tab).
-5. For a new version: push to GitHub, then use the app's **Restart / update** in blitz.cloud (or connect GitHub for auto-deploy on each push).
+| Local SQLite (default) | `DB_DRIVER=sqlite`, `ONEPOS_DB=data/onepos.db`, `STORAGE_DRIVER=local` | Simple local development/rollback. A host must keep the database and uploads folder between restarts and deploys. |
+| Supabase PostgreSQL + Storage (development cloud) | `DB_DRIVER=postgres`, `DATABASE_URL=...`, `STORAGE_DRIVER=supabase`, `SUPABASE_URL=...`, `SUPABASE_SECRET_KEY=...` (or legacy `SUPABASE_SERVICE_ROLE_KEY` fallback), `PAYMENT_SECRETS_ENCRYPTION_KEY=...` | Persistent restaurant data lives in Supabase PostgreSQL and private Storage, not on the app host filesystem. Use one Supabase server key, never both required. Render Free is still not production-grade. |
 
 ### Render (Blueprint)
 
 1. Push this repository to GitHub.
 2. In Render: **New → Blueprint**, pick the repository. Render reads `render.yaml` and creates the free Docker web service `karobix`.
-3. Open the service URL. `DEMO_MODE=true` seeds the demo restaurant again whenever the free instance gets a fresh filesystem.
-4. To persist data on Render: upgrade the instance to a paid plan, add a disk mounted at `/data`, and keep `ONEPOS_DB=/data/onepos.db`.
+3. Add server-side environment variables in the Render dashboard: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (preferred, `sb_secret_...`; legacy `SUPABASE_SERVICE_ROLE_KEY` is optional fallback only), `PAYMENT_SECRETS_ENCRYPTION_KEY` (plus optional `SUPABASE_STORAGE_BUCKET`). Use the Supabase Session Pooler connection string for `DATABASE_URL`.
+4. Run the data migration/cutover steps in `KAROBIX_POSTGRESQL_OPERATIONS_GUIDE.md` before expecting persistent data. Do not enable demo reset on a public deployment.
 
 ### Docker (local or any host)
 
 ```bash
+# SQLite local development
 docker build -t karobix .
 docker run -p 3000:3000 -v karobix-data:/data -e DEMO_MODE=true karobix
+
+# External Supabase PostgreSQL + Storage (pass secrets through a protected env file, never commit)
+docker run -p 3000:3000 --env-file .env.production karobix
 ```
+
+See `KAROBIX_POSTGRESQL_OPERATIONS_GUIDE.md`, `KAROBIX_SUPABASE_MIGRATION_PLAN.md` and `KAROBIX_BACKUP_AND_RECOVERY_GUIDE.md`.
 
 ---
 
 ## 3. Architecture
 
 ```
-server/            Hono API (Bun) + bun:sqlite
+server/            Hono API (Bun)
   index.ts         app wiring, security headers, CSRF-style origin check, static + SPA fallback
-  schema.sql       relational schema (60 tables, FKs, unique constraints, indexes)
+  schema.sql       SQLite relational schema (76 tables, FKs, unique constraints, indexes)
+  db.ts            database adapter switch (DB_DRIVER sqlite|postgres)
+  db/              SQLite adapter, Postgres.js adapter, types and versioned PostgreSQL migrations
   seed.ts          demo organisation seeder
-  lib/             auth/RBAC, audit, money helpers, utilities
+  lib/             auth/RBAC, audit, crypto (AES-256-GCM secrets), tax engine, storage, money helpers
   services/        business logic (orders, kitchen, billing, payments, inventory, numbering)
   routes/          REST endpoints, one router per domain
+scripts/           migration runners, payment-secret encryption, SQLite→PostgreSQL transfer
 web/               React 18 + Vite 6 + Tailwind v4 + react-router + recharts (built to dist/)
   src/lib/         api client, auth context, toast, IndexedDB offline queue, sync provider, formatters
   src/components/  design-system primitives (ui.tsx), KAROBIX components (karobix.tsx), Brand lockup
   src/layouts/     AdminLayout (desktop sidebar), GoLayout (mobile waiter shell)
-  src/pages/       admin pages + go/ waiter pages + KitchenBoard + auth pages
+  src/pages/       admin pages + go/ waiter pages + KitchenBoard + auth pages (route-level lazy loading)
   public/          manifest.webmanifest, sw.js (app-shell cache), logo/splash SVGs, PNG app icons (192/512/maskable/apple-touch/favicon)
-data/              SQLite database (gitignored)
+data/              SQLite database and local dev uploads (gitignored)
+backup/            verified SQLite backups (never delete; do not commit customer data)
 ```
 
-- **One server, one database.** The API and the built web app are served from the same origin. All apps (KAROBIX Control dashboard, billing counter, KAROBIX Kitchen, KAROBIX Go) share the same database and services.
-- **Money** is stored and calculated as integer paise everywhere (`*_paise` columns). Tax rates are basis points (`*_bps`). UI converts to ₹ only for display.
+- **One server, one application API.** The API and the built web app are served from the same origin. All apps (KAROBIX Control dashboard, billing counter, KAROBIX Kitchen, KAROBIX Go) share the same API, services and database.
+- **Database portability:** SQLite stays available for local development/comparison/rollback, while `DB_DRIVER=postgres` uses Supabase PostgreSQL through Postgres.js. The default remains `sqlite` until an explicit development cutover. No direct browser database access.
+- **Money** is stored and calculated as integer paise everywhere (`*_paise` columns). Tax rates are basis points (`*_bps`). Tax-inclusive and tax-exclusive prices are both supported; invoice final totals round to the nearest rupee with explicit `round_off_paise`. UI converts to ₹ only for display.
 - **Frontend and backend are separate**: the web app only talks to `/api/*`; every rule (permissions, branch scope, money rules, stock, state changes) is enforced on the server.
-- **SQLite** with WAL, foreign keys ON, and `BEGIN IMMEDIATE` transactions for multi-step writes. Back up by copying `data/onepos.db` while the server is stopped (or use `.backup`).
+- **Transactions:** SQLite uses WAL, foreign keys ON and `BEGIN IMMEDIATE`; PostgreSQL uses Postgres.js transactions with the same service boundaries. Backups: see `KAROBIX_BACKUP_AND_RECOVERY_GUIDE.md`.
+- **Private files:** local provider stores under `data/uploads/<tenantId>/`; Supabase provider uses a private bucket with backend-mediated downloads/short-lived signed URLs.
 
 ---
 
@@ -204,6 +211,12 @@ Schema details are in `server/schema.sql`. Highlights:
 | `/settings` | Business profile, billing & tax components, loyalty, plan, account/password, demo reset |
 | `/audit` | Audit log and business events |
 | `/go/login`, `/go/tables`, `/go/menu`, `/go/orders`, `/go/history`, `/go/profile` | KAROBIX Go waiter PWA (mobile-first, bottom navigation, shift chip, install prompt, offline queue) |
+| `/imports` | Smart Import Centre: 9 import types, file/OCR/paste, draft review, approve/reject, job history |
+| `/documents` | Document Centre: private uploads, authenticated download, access history, retention purge |
+| `/onboarding-tracker` | Owner white-glove onboarding tracker (standalone route; also in the sidebar) |
+| `/implementation` | KAROBIX Implementation Specialist workspace (claim requests, sessions, setup, tasks, checklist) |
+| `/help` | Help & Support centre: articles search, screen context help, full guides |
+| `/invite/:token` | Public staff invitation page (set a password once, signs the employee in) |
 
 Navigation adapts to permissions: the sidebar is built from the user's permission list, and each route is guarded client-side — while the server independently rejects unauthorised API calls.
 
@@ -222,6 +235,12 @@ Navigation adapts to permissions: the sidebar is built from the user's permissio
 - `/api/employees`, `/api/roles`, `/api/employees/:id/activity`, `/api/employees/:id/reset-password`, `/api/attendance`, `/api/shifts`, `/api/login-history`, `GET /api/go/shift` (read-only: today's shift and attendance for the signed-in employee; used by the KAROBIX Go header)
 - `/api/expenses`
 - `/api/dashboard`, `/api/reports`, `/api/reports/:type` (`?format=csv`), `/api/audit-logs`, `/api/business-events`, `/api/notifications`
+- **Smart Import:** `GET /api/imports/types` (also returns OCR engine status), `GET/POST /api/imports`, `GET /api/imports/:id`, `PATCH /api/imports/:id/rows/:rowId`, `POST /api/imports/:id/reject-row|cancel|approve`
+- **Documents:** `GET/POST /api/documents`, `GET /api/documents/:id`, `GET /api/documents/:id/download`, `POST /api/documents/:id/view`, `POST /api/documents/purge-expired`
+- **Staff onboarding extras:** `POST /api/employees/:id/invite`, `GET /api/employees/invitations`, `PATCH /api/employees/bulk`; public `GET/POST /api/invites/:token`
+- **White-glove onboarding (owner):** `POST /api/onboarding-requests`, `GET /api/onboarding-requests/mine`, `GET /api/onboarding-requests/:id`, `POST /api/onboarding-requests/:id/authorise|revoke|ready-for-launch|feedback|launch|cancel|documents`, `PATCH /api/onboarding-tasks/:id`, `POST /api/onboarding-tasks/:id/comment`, `POST /api/onboarding-approvals/:id/decide`
+- **Implementation Specialist (`implementation.access`):** `GET /api/impl/overview`, `POST /api/impl/requests/:id/claim`, `GET /api/impl/assignments/:id`, `POST /api/impl/assignments/:id/session`, `POST /api/impl/sessions/:id/end`, `POST /api/impl/assignments/:id/organisation|approvals|documents|ready-for-launch|release`, `GET /api/impl/assignments/:id/setup`, `PATCH /api/impl/tasks/:id`, `POST /api/impl/tasks/:id/comment`, `PATCH /api/impl/assignments/:id/checklist/:key`
+- **Help:** `GET /api/help/articles`, `GET /api/help/articles/:slug`, `GET /api/help/context/:key`
 
 Standard error shape: `{ "error": "message", "code": "CODE", "details": {...} }`. Every response carries `x-correlation-id`, which is also written to audit entries created by that request.
 
@@ -271,8 +290,10 @@ Permission set (examples): `dashboard.view`, `orders.view|create|manage`, `table
 | --- | --- |
 | Payments — Razorpay, Cashfree, PayU | **Interface + sandbox simulator only.** No live provider SDK/checkout is built. Each gateway has a configuration record (mode, enabled, key ID, key secret, webhook secret) stored server-side and never returned to the browser; status is clearly shown as DISABLED / SANDBOX_ONLY / LIVE_AWAITING_CERTIFICATION. Sandbox payments are labelled SIMULATED everywhere. |
 | Webhook receiver `POST /api/webhooks/:provider` | **Implemented and tested.** Verifies HMAC signatures server-side (Razorpay `X-Razorpay-Signature` hex; Cashfree `x-webhook-signature` base64 over timestamp+body; PayU `x-payu-signature` hex), rejects bad signatures with 400, stores events in `webhook_events` with a unique `(provider, event_id)` and processes duplicates idempotently. Only affects LIVE payments; without a configured secret events are refused. Sandbox payments are completed only by the simulator. |
-| Database | SQLite file on the server (built-in, no external service). |
-| Hosting / deployment | Not deployed. Runs locally or on any Bun-capable host. |
+| Database | SQLite local fallback or **Supabase PostgreSQL** via server-only `DATABASE_URL` (Postgres.js). Cloud migration implemented; live apply pending credentials. |
+| File storage | Local uploads for development or **Supabase Storage private bucket** via server-only service key. |
+| Hosting / deployment | No deployment was performed for this migration. `render.yaml` is configured for external Supabase services but Render Free is development/staging only. |
+| OCR / document parsing | Local Tesseract.js (`eng`) for images, Excel (`xlsx`), CSV, and PDF text (`unpdf`) on the server. Optional external OCR provider via server env `OCR_PROVIDER` + `OCR_API_KEY`. No fake OCR; draft review is mandatory. See `docs/KAROBIX_OCR_GUIDE.md`. |
 | Online ordering (Zomato/Swiggy), WhatsApp/SMS, accounting export, AI insights | **Not included.** Shown as planned only; no fake controls. Use report CSV exports in the meantime. |
 | Printing | KOT and invoices print through the browser print dialog (Save as PDF works). Silent thermal/ESC-POS printing is not integrated. |
 
@@ -282,17 +303,23 @@ Permission set (examples): `dashboard.view`, `orders.view|create|manage`, `table
 
 ## 10. Tests and checks performed
 
-- `bun run test` (`bun test server/tests`) — **15 acceptance tests, 361 assertions, all passing** against an isolated temporary database. Coverage includes: onboarding/login, branch + staff + permissions, menu creation, waiter table selection and order submission, KOT appearance, kitchen status progression, invoice generation, counter and sandbox payments, duplicate-submission prevention, owner dashboard and report reconciliation, cross-tenant denial, refunds/cancellations with audit + stock reversal, webhook signature verification and idempotency, purchase-order receiving, reconciliation, settings, and demo reset gating.
-- `bun run typecheck` (server and web TypeScript, strict) — passes.
-- `bun run build` — passes (Vite production build; the only warning is the chart bundle size).
-- KAROBIX browser checks (Chromium, production build served by `bun run start`, signed in as demo owner, waiter Arjun Kumar and kitchen Chef Suresh):
-  - KAROBIX Go (`/go/login`, `/go/tables`, `/go/menu` with product options bottom sheet and cart sheet, `/go/orders` list and detail, `/go/history`, `/go/profile`) at 360×800 and 390×844 — no page-level horizontal scroll, console clean.
-  - KAROBIX Control `/dashboard` at 390×844 and 1366×768; `/billing`, `/orders`, `/invoices`, `/menu`, `/inventory`, `/payments`, `/analytics`, `/settings` at 360×800 with the mobile header and bottom navigation — no page-level horizontal scroll; mobile card lists on Billing, Orders and Invoices; drawer branch selector on small screens.
-  - KAROBIX Kitchen `/kitchen/board` at 390×844 and 768×1024; `/login` at 1366×768.
-  - PWA assets served correctly: manifest, icons and service worker respond 200; the service worker caches only the app shell (never `/api/*`).
-- KAROBIX transformation backup (pre-change database + source): `backup/pre-karobix-2026-12-22.tar.gz`.
+Latest run (2026-12-24, local SQLite test databases):
 
-Not verified in a real browser/device: true offline behaviour (service worker + IndexedDB queue while the network is physically off, and the browser install prompt), the exact 375×812 and 412×915 viewports (checked at 360, 390, 768 and 1366 instead), printing on paper/PDF, install on a real Android phone, and any live gateway flow (none exists). No APK/AAB was built.
+- `bun run typecheck` (server and web TypeScript, strict) — **PASS**.
+- `bun test server/tests` — **52 passed, 8 skipped, 0 failed**, 846 assertions across 5 files:
+  - Existing `acceptance.test.ts` (15 tests) and `upgrade.test.ts` (20 tests): all pass (OCR/imports/documents/onboarding/help/migrations included).
+  - New `security.test.ts` (17 tests, 138 assertions): tax inclusive/exclusive paise arithmetic, multi-rate/rounding, AES-256-GCM round trip/tamper/missing key, API encryption-at-rest and redaction, legacy plaintext migration + idempotency, fully refunded cancellation/audit trail, branch isolation for documents and refund approve/reject, view-only reconciliation denial, demo reset gating (anonymous/owner/confirmation/production/local success).
+  - `postgres.integration.test.ts` (7 tests) and `supabase.storage.test.ts` (1 test) **skipped** because `TEST_DATABASE_URL`, `SUPABASE_URL`, a Supabase server key (`SUPABASE_SECRET_KEY` preferred, or legacy `SUPABASE_SERVICE_ROLE_KEY`) and opt-in test flags are not configured. They are not counted as passed. PostgreSQL tests are non-destructive by default; schema reset requires explicit opt-in on a dedicated test database.
+- Config-only suite added after the full local run: `bun test server/tests/supabase-config.test.ts server/tests/supabase.storage.test.ts` — **13 passed, 1 skipped, 0 failed**, 75 assertions. Covers preferred/legacy key selection, Storage config resolution, invalid preferred key fail-safe, no key values in errors, and exact AES-256-GCM key encodings. No database or network connection.
+- `bun run build` — **PASS**. Route-level lazy loading reduced the entry JS from 1,244.15 kB to **265.99 kB** (gzip 80.43 kB); CSS 70.68 kB (gzip 13.58 kB); chart chunk 409.54 kB (gzip 112.03 kB) loads only with dashboard/analytics; Go pages are separate chunks. Production `dist/` scan found no privileged variable names or `sb_secret_` values.
+- PostgreSQL migrations validated on the PGlite PostgreSQL engine: 5 migrations, 76 tables, 123 FKs, 149 indexes, 76/76 RLS-enabled, 64 policies.
+- SQLite→PostgreSQL preflight on PGlite: 2,938 rows inserted, 0 errors, 0 count mismatches, 30/30 sums matched.
+- SQLite-to-PostgreSQL dry-run script passed; live Supabase apply is blocked (no `DATABASE_URL`).
+- SQLite backup verified and restore-drilled (`backup/onepos.db.verified-2026-12-24T19-45-00Z.sqlite`).
+
+Code-splitting smoke check (local production build on a temporary copy of the verified backup): `/go/login` loaded the lazy login chunk; signing in as waiter Arjun Kumar navigated to `/go/tables` and loaded `GoTablesPage` plus `/api/tables` (200) with tables rendered. The initial signed-out `/api/auth/me` 401 is expected; no page errors appeared. Other screens were not rechecked after splitting. Earlier prior-session checks covered other Go/Control/Kitchen screens at 360×800/390×844 and PWA assets. True offline behaviour on a physical device, paper printing, live payment gateways and an Android APK/AAB remain unverified.
+
+Required migration reports: [KAROBIX_SUPABASE_MIGRATION_PLAN.md](KAROBIX_SUPABASE_MIGRATION_PLAN.md), [KAROBIX_SUPABASE_MIGRATION_REPORT.md](KAROBIX_SUPABASE_MIGRATION_REPORT.md), [KAROBIX_SECURITY_REMEDIATION_REPORT.md](KAROBIX_SECURITY_REMEDIATION_REPORT.md), [KAROBIX_DATABASE_SCHEMA_MAPPING.md](KAROBIX_DATABASE_SCHEMA_MAPPING.md), [KAROBIX_DATABASE_RECONCILIATION_REPORT.md](KAROBIX_DATABASE_RECONCILIATION_REPORT.md), [KAROBIX_POSTGRESQL_OPERATIONS_GUIDE.md](KAROBIX_POSTGRESQL_OPERATIONS_GUIDE.md), [KAROBIX_BACKUP_AND_RECOVERY_GUIDE.md](KAROBIX_BACKUP_AND_RECOVERY_GUIDE.md).
 
 ---
 
@@ -303,36 +330,48 @@ KAROBIX transformation limits:
 - Mobile is the primary target; inventory, attendance, payroll-adjacent and back-office screens remain denser on phones (tables fit the card and scroll internally where needed).
 - The PWA needs a secure origin (HTTPS or `localhost`) for service-worker installation; install prompts are browser-controlled.
 
+Upgrade limitations (Smart Import, white-glove onboarding, Document Centre):
+
+- PDF import reads the text layer only; scanned PDFs must be uploaded as images (OCR) or pasted as text. OCR is English only and one image per job.
+- OCR accuracy depends on photo quality; low-confidence rows are flagged and must be reviewed.
+- Notifications for white-glove requests, tasks and invitations are in-app only (no email/SMS/WhatsApp).
+- Specialist accounts are seeded for the demo; there is no admin screen to create them yet. One assignment per request.
+- Documents have size/type checks but no antivirus scanning, and no per-file encryption beyond host disk protection. Retention purge is manual.
+- The upgrade UI (new pages and bulk toolbar) was built and typechecked, but not visually checked in a browser in this session.
+
 Existing platform limitations:
 
-- This build is a single-process server with SQLite — appropriate for one outlet or a pilot; for scale move to PostgreSQL and a process-per-region deployment. The schema is relational and portable.
+- PostgreSQL/Supabase cloud migration is implemented in code but live apply, Storage operations and PostgreSQL integration tests are blocked until credentials are configured. RLS is defence in depth only; the backend service role bypasses RLS, so server-side authorization is mandatory.
+- Supabase Free is a development tier: limited backup/recovery guarantees, possible inactivity pausing and usage limits. Render Free sleeps and is not a production host.
 - Polling (10 s in GO, 3 s on KDS) is used instead of WebSockets.
 - Live payment collection, online-ordering connectors, messaging and accounting sync are not implemented (interfaces/sandbox only).
 - Branch-specific menu prices are supported by the schema (`products.branch_id`) but there is no UI to create branch-only products yet.
 - Service charge applies to dine-in bills when enabled; split-bill support is partial (multiple payments per invoice are supported, but a formal split-by-seat UI is not built).
 - Demo mode shows sample credentials by design; run with `DEMO_MODE=false` in any real deployment and change the seeded passwords.
-- The frontend is one ~1.1 MB JS bundle (gzip ~290 kB) because charts and all pages are bundled together; route-level code splitting is an easy next optimisation.
-- No automated UI end-to-end test suite is included; the 15 acceptance tests are API-level.
+- Frontend routes are now lazy-loaded (entry 265.99 kB; charts load only for dashboard/analytics). A local browser smoke check verified the lazy `/go/login` → `/go/tables` flow; other screens were not rechecked after splitting.
+- No automated UI end-to-end test suite is included; tests are API-level (SQLite runtime + gated PostgreSQL integration tests).
 
-Suggested next steps: live provider checkout flow + certification, WebSocket/live updates, split-by-seat billing UI, branch-specific menus, deployment pipeline with managed PostgreSQL and object storage, automated browser tests, and a real backup schedule.
+Suggested next steps: configure `karobix-dev` credentials and finish the live development cutover checklist; run PostgreSQL integration and Storage tests; visually verify lazy-loaded Go/Control screens in a browser; live provider checkout flow + certification, WebSocket/live updates, split-by-seat billing UI, branch-specific menus, CSP, antivirus scanning, automated browser tests, email/WhatsApp notifications, and a tested backup/restore schedule.
 
 ---
 
 ## 12. Security notes
 
 - Passwords are hashed with Argon2id; no password is ever hardcoded outside the demo seeder (sample credentials come from the seed and are only displayed while demo mode is enabled). Rotate/remove demo users before production use.
-- Secrets (gateway key/webhook secrets) are stored in the database for configuration only and are never serialised back to clients; provide webhook secrets through environment variables where possible.
+- Secrets (gateway key/webhook secrets) are encrypted at rest with AES-256-GCM (`enc:v1:`) using server-side `PAYMENT_SECRETS_ENCRYPTION_KEY`, never serialised back to clients or logged. Missing/invalid key fails safely. The key must be exactly 64 hexadecimal characters (32 bytes) or 44-character standard base64 (32 bytes, ending with `=`); use `randomBytes(32).toString("hex")` or `.toString("base64")`. Legacy plaintext rows migrate with `bun run migrate:payment-secrets`. Sandbox/live certification status is unchanged by encryption.
+- Supabase privileged access uses `SUPABASE_SECRET_KEY` (`sb_secret_...`, preferred) or the optional legacy `SUPABASE_SERVICE_ROLE_KEY` fallback, only when the preferred key is absent. Only backend code reads these names. Never use `VITE_SUPABASE_SECRET_KEY`, `VITE_SUPABASE_SERVICE_ROLE_KEY` or `VITE_DATABASE_URL`. `.env` and `.env.*` are excluded from Git (`.env.example` is the safe template).
 - No card numbers, CVVs or card credentials are collected or stored anywhere.
-- File uploads are not supported (product images are URLs); keep that in mind when adding upload features (validate type/size, store outside the web root).
+- File uploads: product images remain URLs. Documents and import files are validated (type, extension, size ≤ 10 MB), stored locally under `data/uploads/<tenantId>/` or in a **private** Supabase Storage bucket (`tenants/<tenantId>/<shared|branchId>/<random-name>`), served only through authenticated tenant/branch-scoped downloads or short-lived signed URLs, and logged. Public Storage buckets are refused. See `docs/KAROBIX_DOCUMENT_SECURITY.md`. Uploaded files are not virus-scanned.
+- OCR provider keys (`OCR_API_KEY`), gateway secrets and session tokens stay server-side. Employee imports never read password, Aadhaar/PAN, bank, UPI or card columns; specialists never receive password hashes or financial/employee data without the owner's explicit time-limited flags.
 - Security headers and the same-origin check are set in `server/index.ts`. When deploying behind a reverse proxy, terminate TLS there, add a Content-Security-Policy, and keep `NODE_ENV=production` so session cookies carry the `Secure` flag.
 
 ---
 
 ## 13. Continuing development
 
-1. Read `server/services/*` for business rules before changing routes — routes stay thin and delegate to services.
-2. Add a migration in `server/schema.sql` (or a versioned migration runner) plus a permission and role mapping in `server/seed.ts` (`PERMISSIONS`, `ROLE_PERMISSIONS`) if a new capability is introduced, then declare it on routes with `perm(...)`.
-3. Add a page under `web/src/pages` and register it in `web/src/App.tsx` behind `<RequirePerm perm="...">`, and add a sidebar entry in `web/src/layouts/AdminLayout.tsx` only if the permission list allows it.
-4. Extend `server/tests/acceptance.test.ts` (or add a new test file) — tests run against an isolated temporary DB.
-5. Run `bun run typecheck`, `bun run test`, `bun run build` before shipping.
-6. For a hosted deployment, push to GitHub; hosts with a persistent `/data` folder keep the SQLite database between deploys.
+1. Read `server/services/*` for business rules before changing routes — routes stay thin and delegate to services. All database calls are awaited via `server/db.ts`; do not add driver-specific SQL in routes/services.
+2. Add schema changes to **both** `server/schema.sql` (SQLite compatibility) and a new numbered PostgreSQL migration in `server/db/migrations/`. Never edit an applied migration. Add permissions/role mappings in `server/seed.ts` and declare them on routes with `perm(...)`.
+3. Add a page under `web/src/pages`, register it as a lazy route in `web/src/App.tsx` behind `<RequirePerm perm="...">`, and add a sidebar entry in `web/src/layouts/AdminLayout.tsx` only if the permission list allows it.
+4. Add tests under `server/tests/` using isolated temporary databases. PostgreSQL tests use `TEST_DATABASE_URL` and must never touch the main SQLite database.
+5. Run `bun run typecheck`, `bun run test`, `bun run build` before shipping. Run PostgreSQL integration tests when `TEST_DATABASE_URL` is available.
+6. Follow `KAROBIX_POSTGRESQL_OPERATIONS_GUIDE.md` for migrations, data transfer, Storage and rollback. Never deploy or switch production automatically.

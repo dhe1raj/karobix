@@ -18,7 +18,7 @@ export function Brand({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const icon = size === "lg" ? "h-12 w-12 rounded-2xl" : size === "sm" ? "h-8 w-8 rounded-lg" : "h-10 w-10 rounded-xl";
+  const icon = size === "lg" ? "h-12 w-12 rounded-[10px]" : size === "sm" ? "h-8 w-8 rounded-lg" : "h-10 w-10 rounded-[10px]";
   const name = size === "lg" ? "text-2xl" : size === "sm" ? "text-sm" : "text-lg";
   const tag = size === "lg" ? "text-[11px]" : "text-[9.5px]";
   return (
@@ -30,7 +30,7 @@ export function Brand({
             {BRAND.name}
           </div>
           {subtitle ? (
-            <div className={cx("mt-0.5 font-semibold uppercase tracking-[0.13em]", tag, variant === "dark" ? "text-slate-500" : "text-slate-400")}>
+            <div className={cx("mt-0.5 font-semibold uppercase tracking-[0.13em]", tag, variant === "dark" ? "text-muted" : "text-muted")}>
               {subtitle}
             </div>
           ) : null}

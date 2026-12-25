@@ -1,0 +1,99 @@
+{
+  "site": {
+    "name": "KAROBIX",
+    "defaultImage": "/og/og-home.png"
+  },
+  "pages": {
+    "/": {
+      "title": "KAROBIX | Restaurant operating system for Indian restaurants",
+      "description": "Run your restaurant on one connected platform. KAROBIX brings billing, orders, kitchen, inventory, staff and insights together.",
+      "image": "/og/og-home.png",
+      "changefreq": "weekly",
+      "priority": "1.0"
+    },
+    "/product": {
+      "title": "Product | One connected restaurant operating system | KAROBIX",
+      "description": "See how KAROBIX connects POS billing, KOT and kitchen display, KAROBIX Go, inventory, staff, reports, Smart Import and multi-branch control.",
+      "image": "/og/og-product.png",
+      "changefreq": "monthly",
+      "priority": "0.9"
+    },
+    "/features": {
+      "title": "Features | Restaurant billing, kitchen, inventory and reports | KAROBIX",
+      "description": "Explore KAROBIX features by category: billing, kitchen operations, tables and menu, stock, employees, customers, Smart Import, branches and security.",
+      "image": "/og/og-product.png",
+      "changefreq": "monthly",
+      "priority": "0.9"
+    },
+    "/solutions": {
+      "title": "Solutions for restaurants, cafes, QSRs and cloud kitchens | KAROBIX",
+      "description": "See how KAROBIX fits restaurants, cafes, quick-service counters, cloud kitchens and multi-outlet food businesses, with clear limits.",
+      "image": "/og/og-solutions.png",
+      "changefreq": "monthly",
+      "priority": "0.8"
+    },
+    "/about": {
+      "title": "About KAROBIX | Building connected restaurant operations",
+      "description": "KAROBIX is being built as a practical, connected operating system for Indian restaurants. Read our vision, approach and current stage.",
+      "image": "/og/og-home.png",
+      "changefreq": "monthly",
+      "priority": "0.6"
+    },
+    "/how-it-works": {
+      "title": "How KAROBIX works | From demo request to first bill",
+      "description": "Follow the KAROBIX journey: request a demo, create a workspace, configure branches and menu, train staff, start operating and review reports.",
+      "image": "/og/og-demo.png",
+      "changefreq": "monthly",
+      "priority": "0.8"
+    },
+    "/resources": {
+      "title": "Resources | Plan your KAROBIX rollout",
+      "description": "Practical KAROBIX resources: rollout links, menu import notes, payment mode explanations, FAQs and ways to contact the team.",
+      "image": "/og/og-product.png",
+      "changefreq": "monthly",
+      "priority": "0.6"
+    },
+    "/faq": {
+      "title": "FAQ | KAROBIX restaurant software questions answered",
+      "description": "Answers about KAROBIX POS, KAROBIX Go on Android phones, kitchen display, multi-branch support, offline use, payments, onboarding and demos.",
+      "image": "/og/og-home.png",
+      "changefreq": "monthly",
+      "priority": "0.7"
+    },
+    "/contact": {
+      "title": "Contact KAROBIX | Talk to the team",
+      "description": "Send an enquiry to the KAROBIX team. Share your restaurant details and question. Contact details are published once approved.",
+      "image": "/og/og-demo.png",
+      "changefreq": "monthly",
+      "priority": "0.8"
+    },
+    "/book-demo": {
+      "title": "Book a KAROBIX demo | See the restaurant platform",
+      "description": "Request a KAROBIX walkthrough. Share your restaurant details and preferred date. The team confirms every demo request personally.",
+      "image": "/og/og-demo.png",
+      "changefreq": "monthly",
+      "priority": "0.9"
+    },
+    "/privacy": {
+      "title": "Privacy Policy | KAROBIX",
+      "description": "Working draft of the KAROBIX website privacy policy. Legal review and official company details are pending approval.",
+      "image": "/og/og-home.png",
+      "changefreq": "yearly",
+      "priority": "0.2"
+    },
+    "/terms": {
+      "title": "Terms of Service | KAROBIX",
+      "description": "Working draft of the KAROBIX website terms of service. Legal review and official company details are pending approval.",
+      "image": "/og/og-home.png",
+      "changefreq": "yearly",
+      "priority": "0.2"
+    },
+    "/cookies": {
+      "title": "Cookie Policy | KAROBIX",
+      "description": "How the KAROBIX public website and application use cookies and local storage. Legal review is pending approval.",
+      "image": "/og/og-home.png",
+      "changefreq": "yearly",
+      "priority": "0.2"
+    }
+  }
+}

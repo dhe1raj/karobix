@@ -7,10 +7,10 @@ import { fail, now, optStr, reqBool, reqInt, reqStr, uid } from "../lib/util";
 const tableRoutes = new Hono<AppEnv>();
 
 /** Return tables for a branch with their derived live status. */
-export function listTablesWithStatus(tenantId: string, branchId: string) {
+export async function listTablesWithStatus(tenantId: string, branchId: string) {
   const fromIso = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   const toIso = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
-  const rows = all<any>(
+  const rows = await all<any>(
     `SELECT t.*, a.name AS area_name,
             o.id AS open_order_id, o.order_number, o.status AS open_order_status, o.total_paise AS open_order_total,
             o.waiter_name, o.bill_requested_at, o.created_at AS order_created_at, o.round_count, o.order_type AS open_order_type,
@@ -33,18 +33,18 @@ export function listTablesWithStatus(tenantId: string, branchId: string) {
   }));
 }
 
-tableRoutes.get("/api/tables", perm("tables.view", "orders.view"), (c) => {
+tableRoutes.get("/api/tables", perm("tables.view", "orders.view"), async (c) => {
   const auth = c.get("auth")!;
-  let branchId = resolveBranchFilter(auth, c.req.query("branchId"));
+  let branchId = await resolveBranchFilter(auth, c.req.query("branchId"));
   if (!branchId) {
-    const first = get<any>(`SELECT id FROM branches WHERE tenant_id = ? AND is_active = 1 ORDER BY created_at LIMIT 1`, auth.tenantId);
+    const first = await get<any>(`SELECT id FROM branches WHERE tenant_id = ? AND is_active = 1 ORDER BY created_at LIMIT 1`, auth.tenantId);
     if (!first) return c.json({ ok: true, branchId: null, tables: [], areas: [], summary: { total: 0, available: 0, occupied: 0, reserved: 0, billPending: 0 } });
     branchId = first.id;
   }
   const activeBranchId = branchId as string;
-  const tables = listTablesWithStatus(auth.tenantId!, activeBranchId);
-  const areas = all<any>(`SELECT * FROM dining_areas WHERE tenant_id = ? AND branch_id = ? ORDER BY sort_order, name`, auth.tenantId, activeBranchId);
-  const branch = get<any>(`SELECT id, name, code FROM branches WHERE id = ?`, activeBranchId);
+  const tables = await listTablesWithStatus(auth.tenantId!, activeBranchId);
+  const areas = await all<any>(`SELECT * FROM dining_areas WHERE tenant_id = ? AND branch_id = ? ORDER BY sort_order, name`, auth.tenantId, activeBranchId);
+  const branch = await get<any>(`SELECT id, name, code FROM branches WHERE id = ?`, activeBranchId);
   const summary = {
     total: tables.length,
     available: tables.filter((t) => t.status === "AVAILABLE").length,
@@ -55,94 +55,94 @@ tableRoutes.get("/api/tables", perm("tables.view", "orders.view"), (c) => {
   return c.json({ ok: true, branchId: activeBranchId, branch, tables, areas, summary });
 });
 
-tableRoutes.get("/api/areas", perm("tables.view"), (c) => {
+tableRoutes.get("/api/areas", perm("tables.view"), async (c) => {
   const auth = c.get("auth")!;
-  const branchId = resolveBranchFilter(auth, c.req.query("branchId"));
+  const branchId = await resolveBranchFilter(auth, c.req.query("branchId"));
   const rows = branchId
-    ? all(`SELECT * FROM dining_areas WHERE tenant_id = ? AND branch_id = ? ORDER BY sort_order, name`, auth.tenantId, branchId)
-    : all(`SELECT a.*, b.name AS branch_name FROM dining_areas a JOIN branches b ON b.id = a.branch_id WHERE a.tenant_id = ? ORDER BY b.name, a.sort_order`, auth.tenantId);
+    ? await all(`SELECT * FROM dining_areas WHERE tenant_id = ? AND branch_id = ? ORDER BY sort_order, name`, auth.tenantId, branchId)
+    : await all(`SELECT a.*, b.name AS branch_name FROM dining_areas a JOIN branches b ON b.id = a.branch_id WHERE a.tenant_id = ? ORDER BY b.name, a.sort_order`, auth.tenantId);
   return c.json({ ok: true, items: rows });
 });
 
 tableRoutes.post("/api/areas", perm("tables.manage"), async (c) => {
   const auth = c.get("auth")!;
   const body = await c.req.json().catch(() => ({}));
-  const branchId = requireBranch(auth, body.branchId);
+  const branchId = await requireBranch(auth, body.branchId);
   const name = reqStr(body, "name", { max: 60 });
   const id = uid();
-  run(`INSERT INTO dining_areas (id, tenant_id, branch_id, name, sort_order) VALUES (?,?,?,?,?)`, id, auth.tenantId, branchId, name, reqInt(body, "sortOrder", { min: 0, max: 99, default: 0 }));
-  audit(c, "AREA_CREATED", "dining_area", id, { name }, branchId);
+  await run(`INSERT INTO dining_areas (id, tenant_id, branch_id, name, sort_order) VALUES (?,?,?,?,?)`, id, auth.tenantId, branchId, name, reqInt(body, "sortOrder", { min: 0, max: 99, default: 0 }));
+  await audit(c, "AREA_CREATED", "dining_area", id, { name }, branchId);
   return c.json({ ok: true, id }, 201);
 });
 
-tableRoutes.delete("/api/areas/:id", perm("tables.manage"), (c) => {
+tableRoutes.delete("/api/areas/:id", perm("tables.manage"), async (c) => {
   const auth = c.get("auth")!;
   const id = c.req.param("id");
-  const row = get<any>(`SELECT * FROM dining_areas WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
+  const row = await get<any>(`SELECT * FROM dining_areas WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Area not found", "NOT_FOUND");
-  const count = get<{ c: number }>(`SELECT COUNT(*) AS c FROM tables WHERE area_id = ? AND is_active = 1`, id)!.c;
+  const count = (await get<{ c: number }>(`SELECT COUNT(*) AS c FROM tables WHERE area_id = ? AND is_active = 1`, id))!.c;
   if (count > 0) fail(409, "Move the tables in this area first", "AREA_IN_USE");
-  run(`DELETE FROM dining_areas WHERE id = ?`, id);
-  audit(c, "AREA_DELETED", "dining_area", id, { name: row.name }, row.branch_id);
+  await run(`DELETE FROM dining_areas WHERE id = ?`, id);
+  await audit(c, "AREA_DELETED", "dining_area", id, { name: row.name }, row.branch_id);
   return c.json({ ok: true });
 });
 
 tableRoutes.post("/api/tables", perm("tables.manage"), async (c) => {
   const auth = c.get("auth")!;
   const body = await c.req.json().catch(() => ({}));
-  const branchId = requireBranch(auth, body.branchId);
+  const branchId = await requireBranch(auth, body.branchId);
   const tableNumber = reqStr(body, "tableNumber", { min: 1, max: 12 });
   const areaId = optStr(body, "areaId");
-  if (areaId && !get(`SELECT id FROM dining_areas WHERE id = ? AND tenant_id = ? AND branch_id = ?`, areaId, auth.tenantId, branchId)) fail(404, "Dining area not found", "NOT_FOUND");
-  const dup = get(`SELECT id FROM tables WHERE tenant_id = ? AND branch_id = ? AND table_number = ?`, auth.tenantId, branchId, tableNumber);
+  if (areaId && !(await get(`SELECT id FROM dining_areas WHERE id = ? AND tenant_id = ? AND branch_id = ?`, areaId, auth.tenantId, branchId))) fail(404, "Dining area not found", "NOT_FOUND");
+  const dup = await get(`SELECT id FROM tables WHERE tenant_id = ? AND branch_id = ? AND table_number = ?`, auth.tenantId, branchId, tableNumber);
   if (dup) fail(409, `Table ${tableNumber} already exists in this branch`, "DUPLICATE");
   const id = uid();
-  run(`INSERT INTO tables (id, tenant_id, branch_id, area_id, table_number, capacity, is_active, created_at) VALUES (?,?,?,?,?,?,?,?)`, id, auth.tenantId, branchId, areaId, tableNumber, reqInt(body, "capacity", { min: 1, max: 50, default: 4 }), 1, now());
-  audit(c, "TABLE_CREATED", "table", id, { tableNumber, capacity: body.capacity ?? 4 }, branchId);
+  await run(`INSERT INTO tables (id, tenant_id, branch_id, area_id, table_number, capacity, is_active, created_at) VALUES (?,?,?,?,?,?,?,?)`, id, auth.tenantId, branchId, areaId, tableNumber, reqInt(body, "capacity", { min: 1, max: 50, default: 4 }), 1, now());
+  await audit(c, "TABLE_CREATED", "table", id, { tableNumber, capacity: body.capacity ?? 4 }, branchId);
   return c.json({ ok: true, id }, 201);
 });
 
 tableRoutes.put("/api/tables/:id", perm("tables.manage"), async (c) => {
   const auth = c.get("auth")!;
   const id = c.req.param("id");
-  const row = get<any>(`SELECT * FROM tables WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
+  const row = await get<any>(`SELECT * FROM tables WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Table not found", "NOT_FOUND");
   const body = await c.req.json().catch(() => ({}));
   const tableNumber = optStr(body, "tableNumber", { max: 12 }) ?? row.table_number;
-  if (tableNumber !== row.table_number && get(`SELECT id FROM tables WHERE tenant_id = ? AND branch_id = ? AND table_number = ? AND id != ?`, auth.tenantId, row.branch_id, tableNumber, id)) {
+  if (tableNumber !== row.table_number && await get(`SELECT id FROM tables WHERE tenant_id = ? AND branch_id = ? AND table_number = ? AND id != ?`, auth.tenantId, row.branch_id, tableNumber, id)) {
     fail(409, `Table ${tableNumber} already exists in this branch`, "DUPLICATE");
   }
   const areaId = body.areaId !== undefined ? optStr(body, "areaId") : row.area_id;
-  if (areaId && !get(`SELECT id FROM dining_areas WHERE id = ? AND tenant_id = ? AND branch_id = ?`, areaId, auth.tenantId, row.branch_id)) fail(404, "Dining area not found", "NOT_FOUND");
+  if (areaId && !(await get(`SELECT id FROM dining_areas WHERE id = ? AND tenant_id = ? AND branch_id = ?`, areaId, auth.tenantId, row.branch_id))) fail(404, "Dining area not found", "NOT_FOUND");
   if (body.isActive !== undefined && !reqBool(body.isActive)) {
-    const open = get(`SELECT id FROM orders WHERE table_id = ? AND status IN ('OPEN','BILL_REQUESTED')`, id);
+    const open = await get(`SELECT id FROM orders WHERE table_id = ? AND status IN ('OPEN','BILL_REQUESTED')`, id);
     if (open) fail(409, "This table has an open order", "TABLE_OCCUPIED");
   }
-  run(`UPDATE tables SET table_number = ?, capacity = ?, area_id = ?, is_active = ? WHERE id = ?`, tableNumber, reqInt(body, "capacity", { min: 1, max: 50, default: row.capacity }), areaId, body.isActive !== undefined ? (reqBool(body.isActive) ? 1 : 0) : row.is_active, id);
-  audit(c, "TABLE_UPDATED", "table", id, { tableNumber, capacity: body.capacity ?? row.capacity }, row.branch_id);
+  await run(`UPDATE tables SET table_number = ?, capacity = ?, area_id = ?, is_active = ? WHERE id = ?`, tableNumber, reqInt(body, "capacity", { min: 1, max: 50, default: row.capacity }), areaId, body.isActive !== undefined ? (reqBool(body.isActive) ? 1 : 0) : row.is_active, id);
+  await audit(c, "TABLE_UPDATED", "table", id, { tableNumber, capacity: body.capacity ?? row.capacity }, row.branch_id);
   return c.json({ ok: true });
 });
 
-tableRoutes.delete("/api/tables/:id", perm("tables.manage"), (c) => {
+tableRoutes.delete("/api/tables/:id", perm("tables.manage"), async (c) => {
   const auth = c.get("auth")!;
   const id = c.req.param("id");
-  const row = get<any>(`SELECT * FROM tables WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
+  const row = await get<any>(`SELECT * FROM tables WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Table not found", "NOT_FOUND");
-  const open = get(`SELECT id FROM orders WHERE table_id = ? AND status IN ('OPEN','BILL_REQUESTED')`, id);
+  const open = await get(`SELECT id FROM orders WHERE table_id = ? AND status IN ('OPEN','BILL_REQUESTED')`, id);
   if (open) fail(409, "This table has an open order", "TABLE_OCCUPIED");
-  run(`UPDATE tables SET is_active = 0 WHERE id = ?`, id);
-  audit(c, "TABLE_REMOVED", "table", id, { tableNumber: row.table_number }, row.branch_id);
+  await run(`UPDATE tables SET is_active = 0 WHERE id = ?`, id);
+  await audit(c, "TABLE_REMOVED", "table", id, { tableNumber: row.table_number }, row.branch_id);
   return c.json({ ok: true });
 });
 
 // ---------- Reservations ----------
-tableRoutes.get("/api/reservations", perm("tables.view"), (c) => {
+tableRoutes.get("/api/reservations", perm("tables.view"), async (c) => {
   const auth = c.get("auth")!;
-  const branchId = resolveBranchFilter(auth, c.req.query("branchId"));
+  const branchId = await resolveBranchFilter(auth, c.req.query("branchId"));
   const from = c.req.query("from") ? new Date(String(c.req.query("from"))).toISOString() : new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
   return c.json({
     ok: true,
-    items: all(
+    items: await all(
       `SELECT r.*, t.table_number FROM reservations r LEFT JOIN tables t ON t.id = r.table_id
         WHERE r.tenant_id = ? AND (? IS NULL OR r.branch_id = ?) AND r.reserved_at >= ? AND r.status IN ('CONFIRMED','SEATED')
         ORDER BY r.reserved_at LIMIT 100`,
@@ -154,32 +154,32 @@ tableRoutes.get("/api/reservations", perm("tables.view"), (c) => {
 tableRoutes.post("/api/reservations", perm("tables.manage", "orders.create"), async (c) => {
   const auth = c.get("auth")!;
   const body = await c.req.json().catch(() => ({}));
-  const branchId = requireBranch(auth, body.branchId);
+  const branchId = await requireBranch(auth, body.branchId);
   const tableId = optStr(body, "tableId");
-  if (tableId && !get(`SELECT id FROM tables WHERE id = ? AND tenant_id = ? AND branch_id = ?`, tableId, auth.tenantId, branchId)) fail(404, "Table not found", "NOT_FOUND");
+  if (tableId && !(await get(`SELECT id FROM tables WHERE id = ? AND tenant_id = ? AND branch_id = ?`, tableId, auth.tenantId, branchId))) fail(404, "Table not found", "NOT_FOUND");
   const customerName = reqStr(body, "customerName", { min: 2, max: 80 });
   const reservedAtRaw = reqStr(body, "reservedAt");
   const reservedAt = new Date(reservedAtRaw);
   if (Number.isNaN(reservedAt.getTime())) fail(400, "Enter a valid reservation date and time", "VALIDATION");
   const id = uid();
-  run(
+  await run(
     `INSERT INTO reservations (id, tenant_id, branch_id, table_id, customer_name, phone, party_size, reserved_at, status, notes, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
     id, auth.tenantId, branchId, tableId, customerName, optStr(body, "phone", { max: 20 }), reqInt(body, "partySize", { min: 1, max: 50, default: 2 }), reservedAt.toISOString(), "CONFIRMED", optStr(body, "notes", { max: 240 }), auth.user.id, now(),
   );
-  audit(c, "RESERVATION_CREATED", "reservation", id, { customerName, tableId, reservedAt: reservedAt.toISOString() }, branchId);
+  await audit(c, "RESERVATION_CREATED", "reservation", id, { customerName, tableId, reservedAt: reservedAt.toISOString() }, branchId);
   return c.json({ ok: true, id }, 201);
 });
 
 tableRoutes.patch("/api/reservations/:id", perm("tables.manage", "orders.create"), async (c) => {
   const auth = c.get("auth")!;
   const id = c.req.param("id");
-  const row = get<any>(`SELECT * FROM reservations WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
+  const row = await get<any>(`SELECT * FROM reservations WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Reservation not found", "NOT_FOUND");
   const body = await c.req.json().catch(() => ({}));
   const status = String(body.status ?? "");
   if (!["CONFIRMED", "SEATED", "CANCELLED", "COMPLETED"].includes(status)) fail(400, "Invalid reservation status", "VALIDATION");
-  run(`UPDATE reservations SET status = ? WHERE id = ?`, status, id);
-  audit(c, "RESERVATION_UPDATED", "reservation", id, { status }, row.branch_id);
+  await run(`UPDATE reservations SET status = ? WHERE id = ?`, status, id);
+  await audit(c, "RESERVATION_UPDATED", "reservation", id, { status }, row.branch_id);
   return c.json({ ok: true });
 });
 

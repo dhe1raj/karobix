@@ -11,7 +11,7 @@ interface DemoAccount { name: string; email: string; password: string; role: str
 
 const FEATURES = [
   { icon: UtensilsCrossed, title: "Waiter app that works offline", text: "Take orders at the table on any Android phone. Orders sync the moment the network returns." },
-  { icon: Soup, title: "Kitchen display & KOT routing", text: "Items go straight to the right station — main kitchen, beverages, desserts or bakery." },
+  { icon: Soup, title: "Kitchen display & KOT routing", text: "Items go straight to the right station - main kitchen, beverages, desserts or bakery." },
   { icon: ClipboardCheck, title: "Billing, payments & GST invoices", text: "Split payments, discounts with approval, refunds with credit notes and printable invoices." },
   { icon: BarChart3, title: "Live owner analytics", text: "Sales, payments, stock and staff performance calculated from real transaction records." },
 ];
@@ -34,7 +34,7 @@ export default function LoginPage() {
   const [demo, setDemo] = useState<{ enabled: boolean; accounts: DemoAccount[] }>({ enabled: false, accounts: [] });
 
   useEffect(() => {
-    if (!loading && me) navigate("/", { replace: true });
+    if (!loading && me) navigate("/app", { replace: true });
   }, [loading, me, navigate]);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function LoginPage() {
     try {
       await post("/api/auth/login", { email: loginEmail, password: loginPassword });
       await refresh();
-      navigate("/", { replace: true });
+      navigate("/app", { replace: true });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -68,8 +68,8 @@ export default function LoginPage() {
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel */}
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-canvas px-10 py-10 text-ink-900 lg:flex xl:px-14">
-        <div className="pointer-events-none absolute -right-28 -top-28 h-96 w-96 rounded-full bg-primary-soft blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-primary-soft/70 blur-3xl" />
+        <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-primary-soft/40" />
+        <div className="pointer-events-none absolute bottom-0 left-0 h-48 w-48 rounded-full bg-primary-soft/30" />
         <div className="relative">
           <div className="flex items-center gap-3">
             <Brand size="lg" subtitle={BRAND.tagline} />
@@ -78,12 +78,12 @@ export default function LoginPage() {
             Every Business.<br /><span className="text-brand-600">One Platform.</span>
           </h1>
           <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-600">
-            {BRAND.shortTagline} Built for Indian businesses — GST invoices, kitchen stations, recipes, branches and staff permissions, all on one shared database.
+            {BRAND.shortTagline} Built for Indian businesses - GST invoices, kitchen stations, recipes, branches and staff permissions, all on one shared database.
           </p>
           <div className="mt-9 grid max-w-xl gap-4 sm:grid-cols-2">
             {FEATURES.map((f) => (
-              <div key={f.title} className="flex gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-[0_1px_3px_rgba(41,37,33,0.04)]">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-brand-700">
+              <div key={f.title} className="flex gap-3 rounded-[10px] border border-line bg-white p-3.5 shadow-[0_1px_3px_rgba(41,37,33,0.04)]">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-brand-700">
                   <f.icon className="h-[18px] w-[18px]" />
                 </div>
                 <div>
@@ -112,6 +112,7 @@ export default function LoginPage() {
       {/* Form panel */}
       <section className="flex min-h-screen flex-col justify-center px-4 py-8 sm:px-8 lg:px-12">
         <div className="mx-auto w-full max-w-md">
+          <Link to="/" className="mb-5 inline-flex items-center text-xs font-semibold text-muted hover:text-ink-900">← Back to KAROBIX website</Link>
           <div className="mb-6 lg:hidden"><Brand size="lg" subtitle={BRAND.tagline} /></div>
           <h2 className="text-2xl font-bold tracking-tight text-ink-900">Sign in to your workspace</h2>
           <p className="mt-1.5 text-sm text-muted">Owners, managers, cashiers, kitchen and inventory staff use the same sign-in.</p>
@@ -144,10 +145,10 @@ export default function LoginPage() {
           </div>
 
           {demo.enabled && demo.accounts.length > 0 && (
-            <div className="mt-8 rounded-2xl border border-line bg-canvas p-4">
+            <div className="mt-8 rounded-[10px] border border-line bg-canvas p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-1.5 text-sm font-bold text-ink-900"><Sparkles className="h-4 w-4 text-brand-500" /> Demo mode — sample accounts</div>
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-ink-900"><Sparkles className="h-4 w-4 text-brand-500" /> Demo mode - sample accounts</div>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
                     Demo Restaurant (Hyderabad Main Branch). All data is sample data. Shared password: <code className="rounded bg-white px-1 py-0.5 font-mono text-[10px] text-ink-700 ring-1 ring-line">Demo@1234</code>
                   </p>
@@ -170,7 +171,7 @@ export default function LoginPage() {
                             type="button"
                             disabled={busy !== null}
                             onClick={() => doLogin(a.email, a.password, a.email)}
-                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 disabled:opacity-50"
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[10px] border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 disabled:opacity-50"
                             title={`${a.name} · ${a.roleLabel} · ${a.branch}`}
                           >
                             {busy === a.email ? <Spinner className="h-3 w-3" /> : null}

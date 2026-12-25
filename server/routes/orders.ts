@@ -11,15 +11,16 @@ function canSeeAllOrders(auth: Auth): boolean {
 }
 
 function assertOwnOrder(auth: Auth, order: any): void {
+  if (auth.roleScope === "branch" && order.branch_id !== auth.branchId) fail(403, "This order belongs to another branch", "FORBIDDEN");
   if (canSeeAllOrders(auth)) return;
   if (auth.employeeId && order.waiter_id === auth.employeeId) return;
   if (order.created_by === auth.user.id) return;
   fail(403, "You can only access your own orders", "FORBIDDEN");
 }
 
-orderRoutes.get("/api/orders", perm("orders.view"), (c) => {
+orderRoutes.get("/api/orders", perm("orders.view"), async (c) => {
   const auth = c.get("auth")!;
-  const branchId = resolveBranchFilter(auth, c.req.query("branchId"));
+  const branchId = await resolveBranchFilter(auth, c.req.query("branchId"));
   const status = c.req.query("status");
   const from = c.req.query("from");
   const to = c.req.query("to");
@@ -58,8 +59,8 @@ orderRoutes.get("/api/orders", perm("orders.view"), (c) => {
     params.push(auth.employeeId ?? "", auth.user.id);
   }
   const base = `FROM orders o LEFT JOIN tables t ON t.id = o.table_id LEFT JOIN branches b ON b.id = o.branch_id LEFT JOIN invoices i ON i.order_id = o.id AND i.status != 'CANCELLED' WHERE ${where.join(" AND ")}`;
-  const total = get<{ c: number }>(`SELECT COUNT(*) AS c ${base}`, ...params)!.c;
-  const items = all<any>(
+  const total = (await get<{ c: number }>(`SELECT COUNT(*) AS c ${base}`, ...params))!.c;
+  const items = await all<any>(
     `SELECT o.*, t.table_number, b.name AS branch_name, b.code AS branch_code, i.id AS invoice_id, i.invoice_number, i.status AS invoice_status,
             (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id AND oi.status != 'CANCELLED') AS item_count,
             (SELECT GROUP_CONCAT(oi.product_name || ' ×' || oi.quantity, ', ') FROM order_items oi WHERE oi.order_id = o.id AND oi.status != 'CANCELLED') AS items_summary,
@@ -70,9 +71,9 @@ orderRoutes.get("/api/orders", perm("orders.view"), (c) => {
   return c.json({ ok: true, items, total, limit, offset });
 });
 
-orderRoutes.get("/api/orders/:id", perm("orders.view"), (c) => {
+orderRoutes.get("/api/orders/:id", perm("orders.view"), async (c) => {
   const auth = c.get("auth")!;
-  const order = getOrderDetail(auth.tenantId!, c.req.param("id"));
+  const order = await getOrderDetail(auth.tenantId!, c.req.param("id"));
   if (!order) fail(404, "Order not found", "NOT_FOUND");
   assertOwnOrder(auth, order);
   return c.json({ ok: true, order });
@@ -81,7 +82,7 @@ orderRoutes.get("/api/orders/:id", perm("orders.view"), (c) => {
 orderRoutes.post("/api/orders", perm("orders.create"), async (c) => {
   const auth = c.get("auth")!;
   const body = await c.req.json().catch(() => ({}));
-  const branchId = requireBranch(auth, body.branchId);
+  const branchId = await requireBranch(auth, body.branchId);
   const actor = { ...actorFrom(c), branchId };
   const input = {
     branchId,
@@ -94,29 +95,29 @@ orderRoutes.post("/api/orders", perm("orders.create"), async (c) => {
     clientUuid: optStr(body, "clientUuid", { max: 80 }),
     source: auth.roleCode === "waiter" ? "WAITER" : "CASHIER",
   };
-  const result = createOrder(actor, input);
+  const result = await createOrder(actor, input);
   return c.json({ ok: true, order: result.order, duplicate: result.duplicate }, result.created ? 201 : 200);
 });
 
 orderRoutes.post("/api/orders/:id/rounds", perm("orders.create"), async (c) => {
   const auth = c.get("auth")!;
   const orderId = c.req.param("id");
-  const existing = get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
+  const existing = await get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
   if (!existing) fail(404, "Order not found", "NOT_FOUND");
   assertOwnOrder(auth, existing);
   const body = await c.req.json().catch(() => ({}));
   const items = (Array.isArray(body.items) ? body.items : []) as OrderItemInput[];
-  const order = addRound({ ...actorFrom(c), branchId: existing.branch_id }, orderId, items);
+  const order = await addRound({ ...actorFrom(c), branchId: existing.branch_id }, orderId, items);
   return c.json({ ok: true, order }, 201);
 });
 
-orderRoutes.post("/api/orders/:id/request-bill", perm("orders.create", "billing.create"), (c) => {
+orderRoutes.post("/api/orders/:id/request-bill", perm("orders.create", "billing.create"), async (c) => {
   const auth = c.get("auth")!;
   const orderId = c.req.param("id");
-  const existing = get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
+  const existing = await get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
   if (!existing) fail(404, "Order not found", "NOT_FOUND");
-  if (auth.roleCode === "waiter") assertOwnOrder(auth, existing);
-  const order = requestBill({ ...actorFrom(c), branchId: existing.branch_id }, orderId);
+  assertOwnOrder(auth, existing);
+  const order = await requestBill({ ...actorFrom(c), branchId: existing.branch_id }, orderId);
   return c.json({ ok: true, order });
 });
 
@@ -125,9 +126,10 @@ orderRoutes.post("/api/orders/:id/cancel", perm("orders.manage"), async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const reason = reqStr(body, "reason", { min: 3, max: 240 });
   const orderId = c.req.param("id");
-  const existing = get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
+  const existing = await get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
   if (!existing) fail(404, "Order not found", "NOT_FOUND");
-  const order = cancelOrder({ ...actorFrom(c), branchId: existing.branch_id }, orderId, reason);
+  assertOwnOrder(auth, existing);
+  const order = await cancelOrder({ ...actorFrom(c), branchId: existing.branch_id }, orderId, reason);
   return c.json({ ok: true, order });
 });
 
@@ -136,9 +138,10 @@ orderRoutes.post("/api/orders/:id/items/:itemId/cancel", perm("orders.manage"), 
   const body = await c.req.json().catch(() => ({}));
   const reason = reqStr(body, "reason", { min: 3, max: 240 });
   const orderId = c.req.param("id");
-  const existing = get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
+  const existing = await get<any>(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?`, orderId, auth.tenantId);
   if (!existing) fail(404, "Order not found", "NOT_FOUND");
-  const order = cancelOrderItem({ ...actorFrom(c), branchId: existing.branch_id }, orderId, c.req.param("itemId"), reason);
+  assertOwnOrder(auth, existing);
+  const order = await cancelOrderItem({ ...actorFrom(c), branchId: existing.branch_id }, orderId, c.req.param("itemId"), reason);
   return c.json({ ok: true, order });
 });
 
@@ -153,8 +156,8 @@ orderRoutes.post("/api/orders/sync", perm("orders.create"), async (c) => {
     const clientUuid = String(raw?.clientUuid ?? "");
     try {
       if (!clientUuid) throw new HttpError(400, "clientUuid is required for offline orders", "VALIDATION");
-      const branchId = requireBranch(auth, raw.branchId);
-      const result = createOrder({ ...actorFrom(c), branchId }, {
+      const branchId = await requireBranch(auth, raw.branchId);
+      const result = await createOrder({ ...actorFrom(c), branchId }, {
         branchId, tableId: optStr(raw, "tableId"), orderType: raw.orderType, guestCount: raw.guestCount ?? null,
         customerId: optStr(raw, "customerId"), notes: optStr(raw, "notes", { max: 400 }), items: Array.isArray(raw.items) ? raw.items : [],
         clientUuid, source: "OFFLINE_SYNC",

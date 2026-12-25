@@ -12,10 +12,10 @@ const monthKey = (iso: string) => istDate(iso).slice(0, 7);
 
 type Scope = { tenantId: string; branchId: string | null };
 
-function invoicePeriod(s: Scope, start: string, end: string) {
+async function invoicePeriod(s: Scope, start: string, end: string) {
   const b = s.branchId ? " AND branch_id = ?" : "";
   const bp = s.branchId ? [s.branchId] : [];
-  const row = get<any>(
+  const row = await get<any>(
     `SELECT COUNT(*) AS orders,
             COALESCE(SUM(total_paise), 0) AS total,
             COALESCE(SUM(discount_paise), 0) AS discounts,
@@ -25,20 +25,20 @@ function invoicePeriod(s: Scope, start: string, end: string) {
        FROM invoices WHERE tenant_id = ? AND status != 'CANCELLED' AND created_at BETWEEN ? AND ?${b}`,
     s.tenantId, start, end, ...bp,
   )!;
-  const refunds = get<{ s: number; c: number }>(
+  const refunds = (await get<{ s: number; c: number }>(
     `SELECT COALESCE(SUM(amount_paise),0) AS s, COUNT(*) AS c FROM refunds WHERE tenant_id = ? AND status = 'PROCESSED' AND processed_at BETWEEN ? AND ?${b}`,
     s.tenantId, start, end, ...bp,
-  )!;
+  ))!;
   return {
     orders: row.orders, gross: row.gross, discounts: row.discounts, tax: row.tax, service: row.service,
     total: row.total, refunds: refunds.s, refundCount: refunds.c, net: row.total - refunds.s,
   };
 }
 
-function paymentPeriod(s: Scope, start: string, end: string) {
+async function paymentPeriod(s: Scope, start: string, end: string) {
   const b = s.branchId ? " AND branch_id = ?" : "";
   const bp = s.branchId ? [s.branchId] : [];
-  return get<any>(
+  return await get<any>(
     `SELECT COALESCE(SUM(CASE WHEN status IN ('SUCCESS','PARTIALLY_REFUNDED','REFUNDED') THEN amount_paise ELSE 0 END), 0) AS collected,
             COUNT(CASE WHEN status IN ('SUCCESS','PARTIALLY_REFUNDED','REFUNDED') THEN 1 END) AS success_count,
             COALESCE(SUM(CASE WHEN status = 'PENDING' THEN amount_paise ELSE 0 END), 0) AS pending,
@@ -48,10 +48,10 @@ function paymentPeriod(s: Scope, start: string, end: string) {
   )!;
 }
 
-function expensePeriod(s: Scope, start: string, end: string) {
+async function expensePeriod(s: Scope, start: string, end: string) {
   const b = s.branchId ? " AND branch_id = ?" : "";
   const bp = s.branchId ? [s.branchId] : [];
-  return get<{ s: number }>(`SELECT COALESCE(SUM(amount_paise),0) AS s FROM expenses WHERE tenant_id = ? AND paid_at BETWEEN ? AND ?${b}`, s.tenantId, start, end, ...bp)!.s;
+  return (await get<{ s: number }>(`SELECT COALESCE(SUM(amount_paise),0) AS s FROM expenses WHERE tenant_id = ? AND paid_at BETWEEN ? AND ?${b}`, s.tenantId, start, end, ...bp))!.s;
 }
 
 function delta(current: number, previous: number): number | null {
@@ -69,9 +69,9 @@ function monthLabel(month: string): string {
   return d.toLocaleDateString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" });
 }
 
-dashboardRoutes.get("/api/dashboard", perm("dashboard.view"), (c) => {
+dashboardRoutes.get("/api/dashboard", perm("dashboard.view"), async (c) => {
   const auth = c.get("auth")!;
-  const branchId = resolveBranchFilter(auth, c.req.query("branchId"));
+  const branchId = await resolveBranchFilter(auth, c.req.query("branchId"));
   const s: Scope = { tenantId: auth.tenantId!, branchId };
   const today = istDate();
   let to = /^\d{4}-\d{2}-\d{2}$/.test(String(c.req.query("to") ?? "")) ? String(c.req.query("to")) : today;
@@ -83,14 +83,14 @@ dashboardRoutes.get("/api/dashboard", perm("dashboard.view"), (c) => {
   // ---- Today cards (with yesterday comparison) ----
   const tStart = istDayStart(today), tEnd = istDayEnd(today);
   const yStart = istDayStart(yesterday), yEnd = istDayEnd(yesterday);
-  const tInv = invoicePeriod(s, tStart, tEnd);
-  const yInv = invoicePeriod(s, yStart, yEnd);
-  const tPay = paymentPeriod(s, tStart, tEnd);
-  const dueRow = get<any>(
+  const tInv = await invoicePeriod(s, tStart, tEnd);
+  const yInv = await invoicePeriod(s, yStart, yEnd);
+  const tPay = await paymentPeriod(s, tStart, tEnd);
+  const dueRow = await get<any>(
     `SELECT COALESCE(SUM(total_paise - paid_paise),0) AS due, COUNT(*) AS c FROM invoices WHERE tenant_id = ? AND status IN ('FINALIZED','PARTIALLY_PAID') AND created_at BETWEEN ? AND ?${branchId ? " AND branch_id = ?" : ""}`,
     auth.tenantId, tStart, tEnd, ...(branchId ? [branchId] : []),
   )!;
-  const tExpenses = expensePeriod(s, tStart, tEnd);
+  const tExpenses = await expensePeriod(s, tStart, tEnd);
   const tAov = tInv.orders > 0 ? Math.round(tInv.net / tInv.orders) : 0;
   const yAov = yInv.orders > 0 ? Math.round(yInv.net / yInv.orders) : 0;
 
@@ -98,13 +98,13 @@ dashboardRoutes.get("/api/dashboard", perm("dashboard.view"), (c) => {
   const rangeStart = istDayStart(from), rangeEnd = istDayEnd(to);
   const bAnd = branchId ? " AND branch_id = ?" : "";
   const bP = branchId ? [branchId] : [];
-  const rangeInvoices = all<any>(
+  const rangeInvoices = await all<any>(
     `SELECT created_at, total_paise, discount_paise, tax_paise, branch_id, id FROM invoices WHERE tenant_id = ? AND status != 'CANCELLED' AND created_at BETWEEN ? AND ?${bAnd}`,
     auth.tenantId, rangeStart, rangeEnd, ...bP,
   );
 
   // Hourly sales for today
-  const todayInvoices = all<any>(`SELECT created_at, total_paise FROM invoices WHERE tenant_id = ? AND status != 'CANCELLED' AND created_at BETWEEN ? AND ?${bAnd}`, auth.tenantId, tStart, tEnd, ...bP);
+  const todayInvoices = await all<any>(`SELECT created_at, total_paise FROM invoices WHERE tenant_id = ? AND status != 'CANCELLED' AND created_at BETWEEN ? AND ?${bAnd}`, auth.tenantId, tStart, tEnd, ...bP);
   const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, salesPaise: 0, orders: 0 }));
   for (const inv of todayInvoices) {
     const h = hourIst(inv.created_at);
@@ -130,7 +130,7 @@ dashboardRoutes.get("/api/dashboard", perm("dashboard.view"), (c) => {
   const weekKeys: string[] = [];
   for (let i = 7; i >= 0; i--) weekKeys.push(addDays(thisWeek, -7 * i));
   const weeklyMap = new Map(weekKeys.map((k) => [k, { weekStart: k, label: isoWeekLabel(k), salesPaise: 0 }]));
-  const weeklyRows = all<any>(
+  const weeklyRows = await all<any>(
     `SELECT created_at, total_paise FROM invoices WHERE tenant_id = ? AND status != 'CANCELLED' AND created_at >= ? AND created_at <= ?${bAnd}`,
     auth.tenantId, istDayStart(weekKeys[0]), rangeEnd, ...bP,
   );
@@ -151,7 +151,7 @@ dashboardRoutes.get("/api/dashboard", perm("dashboard.view"), (c) => {
     monthKeys.push(d.toISOString().slice(0, 7));
   }
   const monthlyMap = new Map(monthKeys.map((m) => [m, { month: m, label: monthLabel(m), salesPaise: 0 }]));
-  const monthlyRows = all<any>(
+  const monthlyRows = await all<any>(
     `SELECT created_at, total_paise FROM invoices WHERE tenant_id = ? AND status != 'CANCELLED' AND created_at >= ? AND created_at <= ?${bAnd}`,
     auth.tenantId, istDayStart(monthStart), rangeEnd, ...bP,
   );
@@ -162,56 +162,56 @@ dashboardRoutes.get("/api/dashboard", perm("dashboard.view"), (c) => {
   const monthlyRevenue = [...monthlyMap.values()];
 
   // Payment method breakdown
-  const paymentBreakdown = all<any>(
+  const paymentBreakdown = (await all<any>(
     `SELECT method, COUNT(*) AS count, COALESCE(SUM(amount_paise),0) AS amount_paise FROM payments
       WHERE tenant_id = ? AND status IN ('SUCCESS','PARTIALLY_REFUNDED','REFUNDED') AND created_at BETWEEN ? AND ?${bAnd}
       GROUP BY method ORDER BY amount_paise DESC`,
     auth.tenantId, rangeStart, rangeEnd, ...bP,
-  ).map((r) => ({ method: r.method, count: r.count, amountPaise: r.amount_paise }));
+  )).map((r) => ({ method: r.method, count: r.count, amountPaise: r.amount_paise }));
 
   // Best-selling products
-  const topProducts = all<any>(
+  const topProducts = (await all<any>(
     `SELECT ii.name, COALESCE(c.name, 'Uncategorised') AS category, SUM(ii.quantity) AS qty, SUM(ii.line_total_paise + ii.tax_paise) AS revenue_paise
        FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id
        LEFT JOIN products p ON p.id = ii.product_id LEFT JOIN categories c ON c.id = p.category_id
       WHERE i.tenant_id = ? AND i.status != 'CANCELLED' AND i.created_at BETWEEN ? AND ?${branchId ? " AND i.branch_id = ?" : ""}
-      GROUP BY ii.name ORDER BY revenue_paise DESC LIMIT 8`,
+      GROUP BY ii.name, c.name ORDER BY revenue_paise DESC LIMIT 8`,
     auth.tenantId, rangeStart, rangeEnd, ...bP,
-  ).map((r) => ({ name: r.name, category: r.category, qty: r.qty, revenuePaise: r.revenue_paise }));
+  )).map((r) => ({ name: r.name, category: r.category, qty: r.qty, revenuePaise: r.revenue_paise }));
 
   // Branch comparison
-  const branchRows = all<any>(`SELECT id, name, code FROM branches WHERE tenant_id = ? AND is_active = 1 ORDER BY created_at`, auth.tenantId)
+  const branchRows = (await all<any>(`SELECT id, name, code FROM branches WHERE tenant_id = ? AND is_active = 1 ORDER BY created_at`, auth.tenantId))
     .filter((b) => !branchId || b.id === branchId);
-  const branchComparison = branchRows.map((b) => {
-    const inv = invoicePeriod({ tenantId: auth.tenantId!, branchId: b.id }, rangeStart, rangeEnd);
-    const exp = expensePeriod({ tenantId: auth.tenantId!, branchId: b.id }, rangeStart, rangeEnd);
+  const branchComparison = await Promise.all(branchRows.map(async (b) => {
+    const inv = await invoicePeriod({ tenantId: auth.tenantId!, branchId: b.id }, rangeStart, rangeEnd);
+    const exp = await expensePeriod({ tenantId: auth.tenantId!, branchId: b.id }, rangeStart, rangeEnd);
     return { branchId: b.id, branch: b.name, code: b.code, salesPaise: inv.net, grossPaise: inv.gross, orders: inv.orders, refundsPaise: inv.refunds, discountsPaise: inv.discounts, expensesPaise: exp, avgOrderPaise: inv.orders ? Math.round(inv.net / inv.orders) : 0 };
-  });
+  }));
 
   // Employee performance (waiters)
-  const employeePerformance = all<any>(
+  const employeePerformance = (await all<any>(
     `SELECT e.id, e.name, e.role_title, COUNT(i.id) AS orders_count, COALESCE(SUM(i.total_paise),0) AS sales_paise
        FROM invoices i JOIN orders o ON o.id = i.order_id JOIN employees e ON e.id = o.waiter_id
       WHERE i.tenant_id = ? AND i.status != 'CANCELLED' AND i.created_at BETWEEN ? AND ?${branchId ? " AND i.branch_id = ?" : ""}
-      GROUP BY e.id ORDER BY sales_paise DESC LIMIT 6`,
+      GROUP BY e.id, e.name, e.role_title ORDER BY sales_paise DESC LIMIT 6`,
     auth.tenantId, rangeStart, rangeEnd, ...bP,
-  ).map((r) => ({ employeeId: r.id, name: r.name, role: r.role_title, orders: r.orders_count, salesPaise: r.sales_paise }));
+  )).map((r) => ({ employeeId: r.id, name: r.name, role: r.role_title, orders: r.orders_count, salesPaise: r.sales_paise }));
 
   // Recent orders & transactions
-  const recentOrders = all<any>(
+  const recentOrders = await all<any>(
     `SELECT o.id, o.order_number, o.status, o.total_paise, o.waiter_name, o.created_at, o.order_type, t.table_number, b.name AS branch_name
        FROM orders o LEFT JOIN tables t ON t.id = o.table_id LEFT JOIN branches b ON b.id = o.branch_id
       WHERE o.tenant_id = ?${branchId ? " AND o.branch_id = ?" : ""} ORDER BY o.created_at DESC LIMIT 8`,
     auth.tenantId, ...bP,
   );
-  const recentTransactions = all<any>(
+  const recentTransactions = await all<any>(
     `SELECT p.id, p.payment_number, p.method, p.provider, p.mode, p.status, p.amount_paise, p.created_at, i.invoice_number
        FROM payments p JOIN invoices i ON i.id = p.invoice_id
       WHERE p.tenant_id = ?${branchId ? " AND p.branch_id = ?" : ""} ORDER BY p.created_at DESC LIMIT 8`,
     auth.tenantId, ...bP,
   );
 
-  const profile = get<any>(`SELECT trade_name, currency_symbol FROM business_profiles WHERE tenant_id = ?`, auth.tenantId);
+  const profile = await get<any>(`SELECT trade_name, currency_symbol FROM business_profiles WHERE tenant_id = ?`, auth.tenantId);
 
   return c.json({
     ok: true,

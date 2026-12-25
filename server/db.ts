@@ -1,41 +1,54 @@
-import { Database } from "bun:sqlite";
-import { mkdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { createPostgresAdapter } from "./db/postgres";
+import { createSqliteAdapter } from "./db/sqlite";
+import type { DbAdapter, DbDriverName, RunResult, SqlParam } from "./db/types";
 
-const configured = process.env.ONEPOS_DB || "data/onepos.db";
-export const dbPath = configured === ":memory:" ? ":memory:" : resolve(process.cwd(), configured);
-if (dbPath !== ":memory:") mkdirSync(dirname(dbPath), { recursive: true });
+let _adapter: (DbAdapter & { dbPath?: string }) | null = null;
 
-export const db = new Database(dbPath, { create: true });
-db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-
-export function initSchema(): void {
-  const sql = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
-  db.exec(sql);
+export function getDbDriver(): DbDriverName {
+  const configured = (process.env.DB_DRIVER ?? "").trim().toLowerCase();
+  if (configured === "postgres" || configured === "postgresql" || configured === "pg") return "postgres";
+  if (configured === "sqlite" || configured === "") return "sqlite";
+  throw new Error(`Unsupported DB_DRIVER="${configured}". Use "sqlite" or "postgres".`);
 }
 
-type Param = string | number | bigint | boolean | null | Uint8Array;
-
-export function all<T = any>(sql: string, ...params: Param[]): T[] {
-  return db.query(sql).all(...params) as T[];
+function adapter(): DbAdapter & { dbPath?: string } {
+  if (!_adapter) {
+    _adapter = getDbDriver() === "postgres" ? createPostgresAdapter() : createSqliteAdapter();
+  }
+  return _adapter;
 }
 
-export function get<T = any>(sql: string, ...params: Param[]): T | undefined {
-  const row = db.query(sql).get(...params);
-  return (row ?? undefined) as T | undefined;
+export const dbDriver = (): DbDriverName => adapter().driver;
+export const dbPath = () => adapter().dbPath ?? ":postgres:";
+
+export function initSchema(): Promise<void> {
+  return adapter().initSchema();
 }
 
-export function run(sql: string, ...params: Param[]): { changes: number; id: number } {
-  const res = db.query(sql).run(...params);
-  return { changes: res.changes, id: Number(res.lastInsertRowid) };
+export function all<T = any>(sql: string, ...params: SqlParam[]): Promise<T[]> {
+  return adapter().all<T>(sql, ...params);
 }
 
-/** Run a function inside an immediate SQLite transaction. Nested calls reuse the outer transaction. */
-export function tx<T>(fn: () => T): T {
-  if (db.inTransaction) return fn();
-  return db.transaction(fn)();
+export function get<T = any>(sql: string, ...params: SqlParam[]): Promise<T | undefined> {
+  return adapter().get<T>(sql, ...params);
 }
 
-export function closeDb(): void {
-  db.close();
+export function run(sql: string, ...params: SqlParam[]): Promise<RunResult> {
+  return adapter().run(sql, ...params);
+}
+
+/** Run an async function inside a database transaction. Nested calls reuse the active transaction. */
+export function tx<T>(fn: () => Promise<T>): Promise<T> {
+  return adapter().tx(fn);
+}
+
+export function execSql(sql: string): Promise<void> {
+  return adapter().exec(sql);
+}
+
+export async function closeDb(): Promise<void> {
+  if (_adapter) {
+    await _adapter.close();
+    _adapter = null;
+  }
 }

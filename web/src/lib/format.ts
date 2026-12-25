@@ -2,7 +2,7 @@ const TZ = "Asia/Kolkata";
 
 /** Format integer paise as Indian rupees, e.g. 71400 -> ₹714.00 */
 export function inr(paise?: number | null): string {
-  if (paise === null || paise === undefined || Number.isNaN(Number(paise))) return "—";
+  if (paise === null || paise === undefined || Number.isNaN(Number(paise))) return "-";
   const n = Number(paise);
   const sign = n < 0 ? "-" : "";
   const abs = Math.abs(n) / 100;
@@ -11,7 +11,7 @@ export function inr(paise?: number | null): string {
 
 /** Compact rupees for chart labels and dense cards. */
 export function inrCompact(paise?: number | null): string {
-  if (paise === null || paise === undefined) return "—";
+  if (paise === null || paise === undefined) return "-";
   const r = Number(paise) / 100;
   if (Math.abs(r) >= 10000000) return `₹${(r / 10000000).toFixed(2)} Cr`;
   if (Math.abs(r) >= 100000) return `₹${(r / 100000).toFixed(2)} L`;
@@ -32,39 +32,39 @@ export function paiseToRupeeString(paise?: number | null): string {
 }
 
 export function fmtDateTime(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleString("en-IN", { timeZone: TZ, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true });
 }
 
 export function fmtDate(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   // Date-only strings (YYYY-MM-DD) are already IST calendar dates.
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
     const d = new Date(`${iso}T00:00:00+05:30`);
     return d.toLocaleDateString("en-IN", { timeZone: TZ, day: "2-digit", month: "short", year: "numeric" });
   }
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-IN", { timeZone: TZ, day: "2-digit", month: "short", year: "numeric" });
 }
 
 export function fmtDateShort(dateStr?: string | null): string {
-  if (!dateStr) return "—";
+  if (!dateStr) return "-";
   const d = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? new Date(`${dateStr}T00:00:00+05:30`) : new Date(dateStr);
   return d.toLocaleDateString("en-IN", { timeZone: TZ, day: "2-digit", month: "short" });
 }
 
 export function fmtTime(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleTimeString("en-IN", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: true });
 }
 
 export function timeAgo(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const diff = Date.now() - new Date(iso).getTime();
   if (diff < 45000) return "just now";
   const mins = Math.floor(diff / 60000);
@@ -106,7 +106,7 @@ export function relativeQueueTime(iso?: string | null): string {
 
 /** Human label for a status value. */
 export function humanize(s?: string | null): string {
-  if (!s) return "—";
+  if (!s) return "-";
   return String(s)
     .toLowerCase()
     .split("_")

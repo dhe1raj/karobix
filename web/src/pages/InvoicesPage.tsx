@@ -60,7 +60,7 @@ export default function InvoicesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Invoices"
-        subtitle="Finalized GST invoices. Records are never deleted — cancellations and refunds create credit notes."
+        subtitle="Finalized GST invoices. Records are never deleted - cancellations and refunds create credit notes."
         actions={<Button variant="secondary" size="sm" onClick={load} icon={<RefreshCw className="h-3.5 w-3.5" />}>Refresh</Button>}
       />
       {error && <ErrorBanner message={error} onRetry={load} />}
@@ -73,14 +73,14 @@ export default function InvoicesPage() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white">
+      <div className="kb-panel">
         <Tabs tabs={TABS} active={tab} onChange={setTab} className="px-2 sm:px-3" />
         <div className="flex flex-wrap items-center gap-2.5 px-3 py-3 sm:px-4">
           <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Invoice no., customer, phone, order or table…" className="w-full sm:w-80" />
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" aria-label="From date" />
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" aria-label="From date" />
             <span>to</span>
-            <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" aria-label="To date" />
+            <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" aria-label="To date" />
             {(from || to) && <button onClick={() => { setFrom(""); setTo(""); setPage(1); }} className="text-xs font-medium text-brand-700 hover:underline">Clear</button>}
           </div>
         </div>
@@ -95,7 +95,7 @@ export default function InvoicesPage() {
               {items.map((i: any) => {
                 const due = Math.max(0, i.total_paise - i.paid_paise);
                 return (
-                  <button key={i.id} onClick={() => navigate(`/invoices/${i.id}`)} className="min-w-0 overflow-hidden rounded-xl border border-line bg-white p-3.5 text-left active:bg-brand-50/60">
+                  <button key={i.id} onClick={() => navigate(`/invoices/${i.id}`)} className="min-w-0 overflow-hidden rounded-[10px] border border-line bg-white p-3.5 text-left active:bg-brand-50/60">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-brand-700">{i.invoice_number}</p>
@@ -122,23 +122,23 @@ export default function InvoicesPage() {
             </div>
             <div className="hidden md:block">
               <TableWrap>
-                <thead className="bg-slate-50/70">
+                <thead className="bg-canvas">
                   <tr><Th>Invoice</Th><Th>Customer</Th><Th>Table / order</Th><Th>Status</Th><Th className="text-right">Total</Th><Th className="text-right">Paid</Th><Th className="text-right">Due</Th><Th>Created</Th></tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {items.map((i: any) => (
-                    <tr key={i.id} onClick={() => navigate(`/invoices/${i.id}`)} className="cursor-pointer hover:bg-slate-50/70">
-                      <Td className="whitespace-nowrap"><Link to={`/invoices/${i.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-brand-700 hover:underline">{i.invoice_number}</Link><div className="text-[10px] text-slate-400">{i.branch_name}</div></Td>
-                      <Td><div className="text-slate-800">{i.customer_name ?? "Walk-in"}</div>{i.customer_phone && <div className="text-[10px] text-slate-400">{i.customer_phone}</div>}</Td>
-                      <Td className="whitespace-nowrap text-xs text-slate-500">{i.table_number ? `Table ${i.table_number}` : "—"}{i.order_number ? ` · ${i.order_number}` : ""}</Td>
+                    <tr key={i.id} onClick={() => navigate(`/invoices/${i.id}`)} className="cursor-pointer hover:bg-canvas">
+                      <Td className="whitespace-nowrap"><Link to={`/invoices/${i.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-brand-700 hover:underline">{i.invoice_number}</Link><div className="text-[10px] text-muted">{i.branch_name}</div></Td>
+                      <Td><div className="text-ink-800">{i.customer_name ?? "Walk-in"}</div>{i.customer_phone && <div className="text-[10px] text-muted">{i.customer_phone}</div>}</Td>
+                      <Td className="whitespace-nowrap text-xs text-muted">{i.table_number ? `Table ${i.table_number}` : "-"}{i.order_number ? ` · ${i.order_number}` : ""}</Td>
                       <Td>
                         <Badge tone={toneForStatus(i.status)} dot>{humanize(i.status)}</Badge>
                         {i.refunded_paise > 0 && <span className="ml-1.5 text-[10px] text-red-600">−{inr(i.refunded_paise)}</span>}
                       </Td>
-                      <Td className="whitespace-nowrap text-right font-semibold text-slate-900">{inr(i.total_paise)}</Td>
-                      <Td className="whitespace-nowrap text-right text-slate-600">{inr(i.paid_paise)}</Td>
-                      <Td className={i.total_paise - i.paid_paise > 0 && i.status !== "CANCELLED" ? "whitespace-nowrap text-right font-medium text-red-700" : "whitespace-nowrap text-right text-slate-400"}>{i.status === "CANCELLED" ? "—" : inr(Math.max(0, i.total_paise - i.paid_paise))}</Td>
-                      <Td className="whitespace-nowrap text-xs text-slate-500">{fmtDateTime(i.created_at)}</Td>
+                      <Td className="whitespace-nowrap text-right font-semibold text-ink-900">{inr(i.total_paise)}</Td>
+                      <Td className="whitespace-nowrap text-right text-ink-600">{inr(i.paid_paise)}</Td>
+                      <Td className={i.total_paise - i.paid_paise > 0 && i.status !== "CANCELLED" ? "whitespace-nowrap text-right font-medium text-red-700" : "whitespace-nowrap text-right text-muted"}>{i.status === "CANCELLED" ? "-" : inr(Math.max(0, i.total_paise - i.paid_paise))}</Td>
+                      <Td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(i.created_at)}</Td>
                     </tr>
                   ))}
                 </tbody>

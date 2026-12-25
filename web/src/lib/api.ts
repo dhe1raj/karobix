@@ -33,6 +33,17 @@ export async function api<T = any>(path: string, opts: ApiOptions = {}): Promise
   return data as T;
 }
 
+export async function upload<T = any>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(path, { method: "POST", credentials: "same-origin", body: form });
+  const ct = res.headers.get("content-type") ?? "";
+  const data: any = ct.includes("json") ? await res.json().catch(() => null) : await res.text().catch(() => "");
+  if (!res.ok) {
+    const message = (data && typeof data === "object" && data.error) || `Request failed (${res.status})`;
+    throw new ApiError(message, res.status, data?.code, data?.details, data);
+  }
+  return data as T;
+}
+
 export const get = <T = any>(path: string, signal?: AbortSignal) => api<T>(path, { signal });
 export const post = <T = any>(path: string, body: any = {}) => api<T>(path, { method: "POST", body });
 export const put = <T = any>(path: string, body: any = {}) => api<T>(path, { method: "PUT", body });

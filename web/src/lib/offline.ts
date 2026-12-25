@@ -2,8 +2,8 @@
  * Minimal IndexedDB helpers for the KAROBIX Go waiter app.
  * The database name stays "onepos-go" so queued orders on existing phones are kept.
  * Stores:
- *   pendingOrders  — offline order queue (keyPath: clientUuid)
- *   cache          — last known menu/bootstrap data (keyPath: key)
+ *   pendingOrders  - offline order queue (keyPath: clientUuid)
+ *   cache          - last known menu/bootstrap data (keyPath: key)
  * All helpers degrade safely when IndexedDB is unavailable.
  */
 const DB_NAME = "onepos-go";

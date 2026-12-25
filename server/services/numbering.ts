@@ -1,9 +1,9 @@
 import { get } from "../db";
 
 /** Generate the next sequential document number for a tenant, e.g. INV-HYD-000001. */
-export function nextNumber(tenantId: string, table: string, column: string, prefix: string): string {
+export async function nextNumber(tenantId: string, table: string, column: string, prefix: string): Promise<string> {
   if (!/^[a-z_]+$/.test(table) || !/^[a-z_]+$/.test(column)) throw new Error("Invalid numbering target");
-  const last = get<{ v: string }>(
+  const last = await get<{ v: string }>(
     `SELECT ${column} AS v FROM ${table} WHERE tenant_id = ? AND ${column} LIKE ? ORDER BY length(${column}) DESC, ${column} DESC LIMIT 1`,
     tenantId,
     `${prefix}%`,

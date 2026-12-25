@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Ban, CheckCircle2, CreditCard, Printer, RotateCcw, ShieldAlert, Zap } from "lucide-react";
-import { errorMessage, get, post } from "../lib/api";
+import { ApiError, errorMessage, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { bpsLabel, fmtDateTime, humanize, inr, paiseToRupeeString, rupeesToPaise } from "../lib/format";
@@ -36,6 +36,8 @@ export default function InvoiceDetailPage() {
   const [refundPayment, setRefundPayment] = useState<any | null>(null);
   const [refundAmount, setRefundAmount] = useState("");
   const [refundReason, setRefundReason] = useState("");
+  const [refundIdemKey, setRefundIdemKey] = useState(uuid());
+  const [refundError, setRefundError] = useState<string | null>(null);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -76,11 +78,20 @@ export default function InvoiceDetailPage() {
     return map;
   }, [invoice]);
 
+  const pendingRefundByPayment = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const r of invoice?.refunds ?? []) {
+      if (r.status === "PENDING") map[r.payment_id] = (map[r.payment_id] ?? 0) + r.amount_paise;
+    }
+    return map;
+  }, [invoice]);
+
   if (loading && !invoice) return <LoadingBlock label="Loading invoice…" />;
-  if (error && !invoice) return <div className="space-y-4"><Link to="/invoices" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"><ArrowLeft className="h-3.5 w-3.5" /> Back to invoices</Link><ErrorBanner message={error} onRetry={() => load()} /></div>;
+  if (error && !invoice) return <div className="space-y-4"><Link to="/invoices" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink-800"><ArrowLeft className="h-3.5 w-3.5" /> Back to invoices</Link><ErrorBanner message={error} onRetry={() => load()} /></div>;
   if (!invoice) return null;
 
   const summary = invoice.summary ?? { paid: invoice.paid_paise, due: Math.max(0, invoice.total_paise - invoice.paid_paise), refunded: invoice.refunded_paise };
+  const invoiceRefundable = (invoice.payments ?? []).reduce((s: number, p: any) => s + (p.refundable_paise ?? Math.max(0, p.amount_paise - (refundedByPayment[p.id] ?? 0))), 0);
   const isCancelled = invoice.status === "CANCELLED";
   const canPay = can("payments.create") && !isCancelled && summary.due > 0 && ["FINALIZED", "PARTIALLY_PAID"].includes(invoice.status);
   const pendingDiscounts = (invoice.discounts ?? []).filter((d: any) => d.status === "PENDING");
@@ -101,7 +112,7 @@ export default function InvoiceDetailPage() {
         method, amountPaise: paise, provider, reference: reference.trim() || undefined, idempotencyKey: idemKey,
       });
       if (res.payment.mode === "SANDBOX") {
-        toast.info("Sandbox payment created as PENDING. Use “Simulate success” to complete it — no real money moves.");
+        toast.info("Sandbox payment created as PENDING. Use “Simulate success” to complete it - no real money moves.");
       } else {
         toast.success(`Payment ${res.payment.payment_number} recorded${res.duplicate ? " (duplicate request ignored)" : ""}`);
       }
@@ -146,27 +157,47 @@ export default function InvoiceDetailPage() {
   };
 
   const openRefund = (p: any) => {
-    const refundable = Math.max(0, p.amount_paise - (refundedByPayment[p.id] ?? 0));
-    setRefundPayment({ ...p, refundable });
-    setRefundAmount(paiseToRupeeString(refundable));
+    const refunded = p.refunded_paise ?? refundedByPayment[p.id] ?? 0;
+    const pending = p.pending_refund_paise ?? pendingRefundByPayment[p.id] ?? 0;
+    const refundable = Math.max(0, p.amount_paise - refunded);
+    const available = Math.max(0, refundable - pending);
+    setRefundPayment({ ...p, refunded, pending, refundable, available });
+    setRefundAmount(paiseToRupeeString(available));
     setRefundReason("");
+    setRefundIdemKey(uuid());
+    setRefundError(null);
+  };
+
+  const closeRefund = () => {
+    setRefundPayment(null);
+    setRefundError(null);
   };
 
   const submitRefund = async () => {
     if (!refundPayment) return;
     const paise = rupeesToPaise(refundAmount);
     if (!Number.isFinite(paise) || paise <= 0) return toast.warning("Enter a refund amount greater than zero.");
-    if (paise > refundPayment.refundable) return toast.warning(`Refund cannot be more than ${inr(refundPayment.refundable)}.`);
+    if (paise > refundPayment.available) return toast.warning(`Refund cannot be more than ${inr(refundPayment.available)}.`);
     if (refundReason.trim().length < 3) return toast.warning("Enter a refund reason.");
     setBusy("refund");
+    setRefundError(null);
     try {
-      const res = await post(`/api/payments/${refundPayment.id}/refunds`, { amountPaise: paise, reason: refundReason.trim() });
+      const res = await post(`/api/payments/${refundPayment.id}/refunds`, { amountPaise: paise, reason: refundReason.trim(), idempotencyKey: refundIdemKey });
       if (res.refund.status === "PROCESSED") toast.success(`Refund ${res.refund.refund_number} processed. Credit note created.`);
+      else if (res.refund.status === "FAILED") toast.error(`Refund ${res.refund.refund_number} failed: ${res.refund.failure_reason ?? "No money was refunded."}`);
       else toast.info(`Refund request ${res.refund.refund_number} sent for manager approval.`);
       setRefundPayment(null);
+      setRefundError(null);
       await load(true);
     } catch (e) {
-      toast.error(errorMessage(e));
+      const msg = errorMessage(e);
+      setRefundError(msg);
+      toast.error(msg);
+      if (e instanceof ApiError && e.code === "REFUND_FAILED") {
+        // The failed refund was recorded without moving money. The next attempt needs a new key.
+        setRefundPayment(null);
+        await load(true);
+      }
     } finally {
       setBusy(null);
     }
@@ -176,7 +207,7 @@ export default function InvoiceDetailPage() {
     setBusy("disc-" + discountId);
     try {
       await post(`/api/discounts/${discountId}/${action}`, {});
-      toast.success(action === "approve" ? "Discount approved — invoice recalculated" : "Discount rejected — invoice stays at full price");
+      toast.success(action === "approve" ? "Discount approved - invoice recalculated" : "Discount rejected - invoice stays at full price");
       await load(true);
     } catch (e) {
       toast.error(errorMessage(e));
@@ -192,12 +223,14 @@ export default function InvoiceDetailPage() {
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link to="/invoices" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"><ArrowLeft className="h-3.5 w-3.5" /> Invoices</Link>
+          <Link to="/invoices" className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-white px-2.5 py-1.5 text-xs font-medium text-ink-600 hover:bg-canvas"><ArrowLeft className="h-3.5 w-3.5" /> Invoices</Link>
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-slate-900">Invoice {invoice.invoice_number}</h1>
-            <p className="text-xs text-slate-500">{fmtDateTime(invoice.created_at)} · {branch.name}</p>
+            <h1 className="text-lg font-semibold tracking-tight text-ink-900">Invoice {invoice.invoice_number}</h1>
+            <p className="text-xs text-muted">{fmtDateTime(invoice.created_at)} · {branch.name}</p>
           </div>
           <Badge tone={toneForStatus(invoice.status)} dot>{humanize(invoice.status)}</Badge>
+          {invoice.refund_status === "REFUNDED" && <Badge tone="red" dot>Fully refunded</Badge>}
+          {invoice.refund_status === "PARTIALLY_REFUNDED" && <Badge tone="amber" dot>Partially refunded</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" icon={<Printer className="h-3.5 w-3.5" />} onClick={() => window.print()}>Print / Save PDF</Button>
@@ -220,50 +253,50 @@ export default function InvoiceDetailPage() {
               </div>
             )}
             <div className="px-5 py-6 sm:px-8">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <img src="/logo.svg" alt="" className="h-8 w-8 rounded-lg" />
-                    <span className="text-lg font-bold tracking-tight text-slate-900">{profile.trade_name || profile.legal_name || branch.name}</span>
+                    <span className="text-lg font-bold tracking-tight text-ink-900">{profile.trade_name || profile.legal_name || branch.name}</span>
                   </div>
-                  <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-600">
+                  <p className="mt-2 max-w-xs text-xs leading-relaxed text-ink-600">
                     {[profile.address_line1, profile.address_line2, profile.city, profile.state, profile.pincode].filter(Boolean).join(", ")}
                   </p>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-ink-600">
                     {profile.phone ? `Phone: ${profile.phone}` : ""}{profile.email ? ` · ${profile.email}` : ""}
                   </p>
-                  {profile.gstin && <p className="mt-1 text-xs font-medium text-slate-700">GSTIN: {profile.gstin}</p>}
-                  {profile.pan && <p className="text-xs text-slate-600">PAN: {profile.pan}</p>}
+                  {profile.gstin && <p className="mt-1 text-xs font-medium text-ink-700">GSTIN: {profile.gstin}</p>}
+                  {profile.pan && <p className="text-xs text-ink-600">PAN: {profile.pan}</p>}
                 </div>
                 <div className="text-left sm:text-right">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">Tax Invoice</p>
-                  <p className="mt-1 text-xl font-bold tracking-tight text-slate-900">{invoice.invoice_number}</p>
-                  <p className="mt-1 text-xs text-slate-600">Date: {fmtDateTime(invoice.finalized_at ?? invoice.created_at)}</p>
-                  <p className="text-xs text-slate-600">Branch: {branch.name}{branch.code ? ` (${branch.code})` : ""}</p>
-                  {branch.gstin && branch.gstin !== profile.gstin && <p className="text-xs text-slate-600">Branch GSTIN: {branch.gstin}</p>}
+                  <p className="mt-1 text-xl font-bold tracking-tight text-ink-900">{invoice.invoice_number}</p>
+                  <p className="mt-1 text-xs text-ink-600">Date: {fmtDateTime(invoice.finalized_at ?? invoice.created_at)}</p>
+                  <p className="text-xs text-ink-600">Branch: {branch.name}{branch.code ? ` (${branch.code})` : ""}</p>
+                  {branch.gstin && branch.gstin !== profile.gstin && <p className="text-xs text-ink-600">Branch GSTIN: {branch.gstin}</p>}
                 </div>
               </div>
 
-              <div className="grid gap-4 border-b border-slate-200 py-4 sm:grid-cols-2">
+              <div className="grid gap-4 border-b border-line py-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Billed to</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-900">{invoice.customer_name || "Walk-in customer"}</p>
-                  {invoice.customer_phone && <p className="text-xs text-slate-600">{invoice.customer_phone}</p>}
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Billed to</p>
+                  <p className="mt-1 text-sm font-semibold text-ink-900">{invoice.customer_name || "Walk-in customer"}</p>
+                  {invoice.customer_phone && <p className="text-xs text-ink-600">{invoice.customer_phone}</p>}
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Order details</p>
-                  <p className="mt-1 text-xs text-slate-700">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Order details</p>
+                  <p className="mt-1 text-xs text-ink-700">
                     {invoice.order?.table_number ? `Table ${invoice.order.table_number} · ` : ""}{invoice.order?.order_number ?? "Direct bill"}
                     {invoice.order?.guest_count ? ` · ${invoice.order.guest_count} guests` : ""}
                   </p>
-                  <p className="text-xs text-slate-600">Served by: {invoice.order?.waiter_name ?? "—"}</p>
+                  <p className="text-xs text-ink-600">Served by: {invoice.order?.waiter_name ?? "-"}</p>
                 </div>
               </div>
 
               <div className="overflow-x-auto py-4">
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-slate-300 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <tr className="border-b border-slate-300 text-left text-[11px] font-semibold uppercase tracking-wide text-muted">
                       <th className="py-2 pr-2">#</th>
                       <th className="py-2 pr-2">Item</th>
                       <th className="py-2 pr-2 text-right">Qty</th>
@@ -275,45 +308,45 @@ export default function InvoiceDetailPage() {
                   </thead>
                   <tbody>
                     {invoice.items.map((it: any, idx: number) => (
-                      <tr key={it.id} className="border-b border-slate-100 align-top">
-                        <td className="py-2 pr-2 text-xs text-slate-500">{idx + 1}</td>
+                      <tr key={it.id} className="border-b border-line align-top">
+                        <td className="py-2 pr-2 text-xs text-muted">{idx + 1}</td>
                         <td className="py-2 pr-2">
-                          <span className="font-medium text-slate-800">{it.name}</span>
-                          {it.notes && <span className="block text-[11px] italic text-slate-500">{it.notes}</span>}
-                          {it.hsn && <span className="block text-[10px] text-slate-400">HSN {it.hsn}</span>}
+                          <span className="font-medium text-ink-800">{it.name}</span>
+                          {it.notes && <span className="block text-[11px] italic text-muted">{it.notes}</span>}
+                          {it.hsn && <span className="block text-[10px] text-muted">HSN {it.hsn}</span>}
                         </td>
-                        <td className="py-2 pr-2 text-right text-slate-700">{it.quantity}</td>
-                        <td className="py-2 pr-2 text-right text-slate-700">{inr(it.unit_price_paise + (it.modifier_total_paise ?? 0) / (it.quantity || 1))}</td>
-                        <td className="py-2 pr-2 text-right text-slate-700">{inr(it.line_total_paise)}</td>
-                        <td className="py-2 pr-2 text-right text-xs text-slate-600">{bpsLabel(it.tax_rate_bps)}<br />{inr(it.tax_paise)}</td>
-                        <td className="py-2 text-right font-medium text-slate-900">{inr(it.line_total_paise + it.tax_paise)}</td>
+                        <td className="py-2 pr-2 text-right text-ink-700">{it.quantity}</td>
+                        <td className="py-2 pr-2 text-right text-ink-700">{inr(it.unit_price_paise + (it.modifier_total_paise ?? 0) / (it.quantity || 1))}</td>
+                        <td className="py-2 pr-2 text-right text-ink-700">{inr(it.line_total_paise)}</td>
+                        <td className="py-2 pr-2 text-right text-xs text-ink-600">{bpsLabel(it.tax_rate_bps)}<br />{inr(it.tax_paise)}</td>
+                        <td className="py-2 text-right font-medium text-ink-900">{inr(it.line_total_paise + it.tax_paise)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <div className="flex flex-col gap-5 border-t border-slate-200 pt-4 sm:flex-row sm:justify-between">
-                <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-slate-500">
-                  {invoice.notes && <p className="mb-1 text-slate-600"><span className="font-semibold text-slate-700">Note:</span> {invoice.notes}</p>}
-                  {invoice.discount_reason && <p className="mb-1 text-slate-600"><span className="font-semibold text-slate-700">Discount reason:</span> {invoice.discount_reason}</p>}
+              <div className="flex flex-col gap-5 border-t border-line pt-4 sm:flex-row sm:justify-between">
+                <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-muted">
+                  {invoice.notes && <p className="mb-1 text-ink-600"><span className="font-semibold text-ink-700">Note:</span> {invoice.notes}</p>}
+                  {invoice.discount_reason && <p className="mb-1 text-ink-600"><span className="font-semibold text-ink-700">Discount reason:</span> {invoice.discount_reason}</p>}
                   <p className="mt-2 space-x-1">
                     {taxRows.map((t) => (
-                      <span key={t.rate} className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">{bpsLabel(t.rate)} on {inr(t.taxable)} = {inr(t.tax)}</span>
+                      <span key={t.rate} className="inline-block rounded bg-canvas px-1.5 py-0.5 text-[10px] text-ink-600">{bpsLabel(t.rate)} on {inr(t.taxable)} = {inr(t.tax)}</span>
                     ))}
                   </p>
                 </div>
                 <div className="w-full shrink-0 space-y-1.5 text-sm sm:w-72">
-                  <div className="flex justify-between text-slate-600"><span>Gross value</span><span>{inr(grossBeforeDiscount)}</span></div>
+                  <div className="flex justify-between text-ink-600"><span>Gross value</span><span>{inr(grossBeforeDiscount)}</span></div>
                   {invoice.discount_paise > 0 && <div className="flex justify-between text-emerald-700"><span>Discount</span><span>−{inr(invoice.discount_paise)}</span></div>}
-                  <div className="flex justify-between text-slate-600"><span>Taxable value</span><span>{inr(invoice.subtotal_paise)}</span></div>
+                  <div className="flex justify-between text-ink-600"><span>Taxable value</span><span>{inr(invoice.subtotal_paise)}</span></div>
                   {taxRows.map((t) => (
-                    <div key={t.rate} className="flex justify-between text-slate-600"><span>GST {bpsLabel(t.rate)}</span><span>{inr(t.tax)}</span></div>
+                    <div key={t.rate} className="flex justify-between text-ink-600"><span>GST {bpsLabel(t.rate)}</span><span>{inr(t.tax)}</span></div>
                   ))}
-                  {invoice.service_charge_paise > 0 && <div className="flex justify-between text-slate-600"><span>Service charge</span><span>{inr(invoice.service_charge_paise)}</span></div>}
-                  {invoice.round_off_paise !== 0 && <div className="flex justify-between text-slate-500"><span>Round off</span><span>{invoice.round_off_paise > 0 ? "+" : "−"}{inr(Math.abs(invoice.round_off_paise))}</span></div>}
-                  <div className="flex justify-between border-t-2 border-slate-900 pt-2 text-base font-bold text-slate-900"><span>Grand total</span><span>{inr(invoice.total_paise)}</span></div>
-                  <div className="flex justify-between text-xs text-slate-600"><span>Paid</span><span>{inr(summary.paid)}</span></div>
+                  {invoice.service_charge_paise > 0 && <div className="flex justify-between text-ink-600"><span>Service charge</span><span>{inr(invoice.service_charge_paise)}</span></div>}
+                  {invoice.round_off_paise !== 0 && <div className="flex justify-between text-muted"><span>Round off</span><span>{invoice.round_off_paise > 0 ? "+" : "−"}{inr(Math.abs(invoice.round_off_paise))}</span></div>}
+                  <div className="flex justify-between border-t-2 border-ink-900 pt-2 text-base font-bold text-ink-900"><span>Grand total</span><span>{inr(invoice.total_paise)}</span></div>
+                  <div className="flex justify-between text-xs text-ink-600"><span>Paid</span><span>{inr(summary.paid)}</span></div>
                   {summary.refunded > 0 && <div className="flex justify-between text-xs text-red-700"><span>Refunded</span><span>−{inr(summary.refunded)}</span></div>}
                   {!isCancelled && summary.due > 0 && <div className="flex justify-between rounded-lg bg-amber-50 px-2 py-1 text-sm font-semibold text-amber-900"><span>Balance due</span><span>{inr(summary.due)}</span></div>}
                   {!isCancelled && summary.due === 0 && <div className="flex justify-between rounded-lg bg-emerald-50 px-2 py-1 text-sm font-semibold text-emerald-800"><span>Balance due</span><span>{inr(0)}</span></div>}
@@ -321,19 +354,19 @@ export default function InvoiceDetailPage() {
               </div>
 
               {(invoice.payments ?? []).length > 0 && (
-                <div className="mt-6 border-t border-slate-200 pt-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Payments</p>
+                <div className="mt-6 border-t border-line pt-4">
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted">Payments</p>
                   <table className="w-full text-xs">
-                    <thead><tr className="text-left text-slate-500"><th className="py-1 pr-2">Receipt</th><th className="py-1 pr-2">Method</th><th className="py-1 pr-2">Mode</th><th className="py-1 pr-2">Reference</th><th className="py-1 pr-2">Date</th><th className="py-1 text-right">Amount</th></tr></thead>
+                    <thead><tr className="text-left text-muted"><th className="py-1 pr-2">Receipt</th><th className="py-1 pr-2">Method</th><th className="py-1 pr-2">Mode</th><th className="py-1 pr-2">Reference</th><th className="py-1 pr-2">Date</th><th className="py-1 text-right">Amount</th></tr></thead>
                     <tbody>
                       {invoice.payments.map((p: any) => (
-                        <tr key={p.id} className="border-t border-slate-100 text-slate-700">
+                        <tr key={p.id} className="border-t border-line text-ink-700">
                           <td className="py-1.5 pr-2 font-medium">{p.payment_number}</td>
                           <td className="py-1.5 pr-2">{METHOD_LABEL[p.method] ?? p.method}</td>
                           <td className="py-1.5 pr-2">{p.mode === "SANDBOX" ? "Sandbox (simulated)" : "Counter"}</td>
-                          <td className="py-1.5 pr-2">{p.reference || p.gateway_payment_id || "—"}</td>
+                          <td className="py-1.5 pr-2">{p.reference || p.gateway_payment_id || "-"}</td>
                           <td className="py-1.5 pr-2">{fmtDateTime(p.created_at)}</td>
-                          <td className="py-1.5 text-right font-medium">{inr(p.amount_paise)} <span className="text-[10px] text-slate-400">({humanize(p.status)})</span></td>
+                          <td className="py-1.5 text-right font-medium">{inr(p.amount_paise)} <span className="text-[10px] text-muted">({humanize(p.status)})</span></td>
                         </tr>
                       ))}
                     </tbody>
@@ -342,9 +375,9 @@ export default function InvoiceDetailPage() {
               )}
 
               {(invoice.credit_notes ?? []).length > 0 && (
-                <div className="mt-5 border-t border-slate-200 pt-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Credit notes</p>
-                  <ul className="space-y-1 text-xs text-slate-700">
+                <div className="mt-5 border-t border-line pt-4">
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted">Credit notes</p>
+                  <ul className="space-y-1 text-xs text-ink-700">
                     {invoice.credit_notes.map((cn: any) => (
                       <li key={cn.id} className="flex flex-wrap justify-between gap-2"><span><span className="font-medium">{cn.note_number}</span> · {cn.kind === "CANCELLATION" ? "Cancellation" : "Refund"} · {cn.reason ?? ""}</span><span className="font-semibold">{inr(cn.amount_paise)}</span></li>
                     ))}
@@ -352,7 +385,7 @@ export default function InvoiceDetailPage() {
                 </div>
               )}
 
-              <p className="mt-7 border-t border-slate-200 pt-4 text-center text-[11px] text-slate-400">
+              <p className="mt-7 border-t border-line pt-4 text-center text-[11px] text-muted">
                 This is a computer-generated invoice. {profile.loyalty_enabled ? "Loyalty points are credited on full payment. " : ""}Thank you for dining with us!
               </p>
             </div>
@@ -368,9 +401,9 @@ export default function InvoiceDetailPage() {
           {pendingDiscounts.length > 0 && (
             <SectionCard title="Discount approval" subtitle="The invoice stays at full price until approved" bodyClassName="p-4 space-y-3">
               {pendingDiscounts.map((d: any) => (
-                <div key={d.id} className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                  <p className="text-sm font-medium text-slate-800">{d.type === "PERCENT" ? `${d.value / 100}%` : inr(d.value)} discount · {d.reason || "No reason"}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">Requested by {d.requested_by_name ?? "—"} · {fmtDateTime(d.created_at)}</p>
+                <div key={d.id} className="rounded-[10px] border border-amber-200 bg-amber-50/70 p-3">
+                  <p className="text-sm font-medium text-ink-800">{d.type === "PERCENT" ? `${d.value / 100}%` : inr(d.value)} discount · {d.reason || "No reason"}</p>
+                  <p className="mt-0.5 text-[11px] text-muted">Requested by {d.requested_by_name ?? "-"} · {fmtDateTime(d.created_at)}</p>
                   {can("billing.discount.approve") ? (
                     <div className="mt-2 flex gap-2">
                       <Button size="sm" loading={busy === "disc-" + d.id} onClick={() => decideDiscount(d.id, "approve")}>Approve</Button>
@@ -399,13 +432,13 @@ export default function InvoiceDetailPage() {
               </div>
               {method !== "CASH" && (
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setProviderKind("COUNTER")} className={cx("rounded-xl border p-2.5 text-left text-xs", providerKind === "COUNTER" ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500/30" : "border-slate-200 hover:border-slate-300")}>
-                    <span className="flex items-center gap-1.5 font-semibold text-slate-800"><CreditCard className="h-3.5 w-3.5" /> Collected at counter</span>
-                    <span className="mt-0.5 block text-[10px] leading-snug text-slate-500">Customer already paid by {METHOD_LABEL[method]}. Recorded immediately.</span>
+                  <button type="button" onClick={() => setProviderKind("COUNTER")} className={cx("rounded-[10px] border p-2.5 text-left text-xs", providerKind === "COUNTER" ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500/30" : "border-line hover:border-line-strong")}>
+                    <span className="flex items-center gap-1.5 font-semibold text-ink-800"><CreditCard className="h-3.5 w-3.5" /> Collected at counter</span>
+                    <span className="mt-0.5 block text-[10px] leading-snug text-muted">Customer already paid by {METHOD_LABEL[method]}. Recorded immediately.</span>
                   </button>
-                  <button type="button" onClick={() => setProviderKind("SANDBOX")} className={cx("rounded-xl border p-2.5 text-left text-xs", providerKind === "SANDBOX" ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30" : "border-slate-200 hover:border-slate-300")}>
-                    <span className="flex items-center gap-1.5 font-semibold text-slate-800"><Zap className="h-3.5 w-3.5" /> Simulated gateway</span>
-                    <span className="mt-0.5 block text-[10px] leading-snug text-slate-500">Creates a PENDING sandbox payment. No real money moves.</span>
+                  <button type="button" onClick={() => setProviderKind("SANDBOX")} className={cx("rounded-[10px] border p-2.5 text-left text-xs", providerKind === "SANDBOX" ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30" : "border-line hover:border-line-strong")}>
+                    <span className="flex items-center gap-1.5 font-semibold text-ink-800"><Zap className="h-3.5 w-3.5" /> Simulated gateway</span>
+                    <span className="mt-0.5 block text-[10px] leading-snug text-muted">Creates a PENDING sandbox payment. No real money moves.</span>
                   </button>
                 </div>
               )}
@@ -418,25 +451,30 @@ export default function InvoiceDetailPage() {
               <Button block loading={busy === "pay"} onClick={recordPayment} icon={<CheckCircle2 className="h-4 w-4" />}>
                 {method === "CASH" || providerKind === "COUNTER" ? "Record payment" : "Start sandbox payment"}
               </Button>
-              {summary.due > 0 && <button onClick={() => setAmount(paiseToRupeeString(summary.due))} className="w-full text-center text-[11px] font-medium text-slate-500 hover:text-slate-800">Use full balance due ({inr(summary.due)})</button>}
+              {summary.due > 0 && <button onClick={() => setAmount(paiseToRupeeString(summary.due))} className="w-full text-center text-[11px] font-medium text-muted hover:text-ink-800">Use full balance due ({inr(summary.due)})</button>}
             </SectionCard>
           )}
 
-          {!isCancelled && summary.due === 0 && (
-            <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-              <CheckCircle2 className="h-5 w-5 shrink-0" /> Paid in full{summary.refunded > 0 ? ` · ${inr(summary.refunded)} refunded` : ""}
+          {!isCancelled && summary.due === 0 && invoice.refund_status === "REFUNDED" && (
+            <div className="flex items-center gap-2.5 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+              <RotateCcw className="h-5 w-5 shrink-0" /> Fully refunded · {inr(summary.refunded)} returned
+            </div>
+          )}
+          {!isCancelled && summary.due === 0 && invoice.refund_status !== "REFUNDED" && (
+            <div className="flex items-center gap-2.5 rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+              <CheckCircle2 className="h-5 w-5 shrink-0" /> Paid in full{summary.refunded > 0 ? ` · ${inr(summary.refunded)} refunded · ${inr(invoiceRefundable)} remaining refundable` : ""}
             </div>
           )}
 
           {pendingSandbox.length > 0 && (
             <SectionCard title="Pending simulated payments" subtitle="Mark the sandbox result to complete them" bodyClassName="p-4 space-y-2.5">
               {pendingSandbox.map((p: any) => (
-                <div key={p.id} className="rounded-xl border border-violet-200 bg-violet-50/60 p-3">
+                <div key={p.id} className="rounded-[10px] border border-violet-200 bg-violet-50/60 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-900">{inr(p.amount_paise)} · {METHOD_LABEL[p.method] ?? p.method}</span>
+                    <span className="text-sm font-semibold text-ink-900">{inr(p.amount_paise)} · {METHOD_LABEL[p.method] ?? p.method}</span>
                     <ModeBadge mode={p.mode} />
                   </div>
-                  <p className="mt-0.5 text-[11px] text-slate-500">{p.payment_number} · {fmtDateTime(p.created_at)}{p.gateway_order_id ? ` · ${p.gateway_order_id}` : ""}</p>
+                  <p className="mt-0.5 text-[11px] text-muted">{p.payment_number} · {fmtDateTime(p.created_at)}{p.gateway_order_id ? ` · ${p.gateway_order_id}` : ""}</p>
                   {can("payments.create") && (
                     <div className="mt-2 flex gap-2">
                       <Button size="sm" loading={busy === "sim-" + p.id + "SUCCESS"} onClick={() => simulate(p.id, "SUCCESS")}>Simulate success</Button>
@@ -450,31 +488,40 @@ export default function InvoiceDetailPage() {
 
           <SectionCard title="Payments on this invoice" bodyClassName="p-0 sm:p-0">
             {(invoice.payments ?? []).length === 0 ? (
-              <p className="px-4 py-5 text-center text-xs text-slate-500">No payments recorded yet.</p>
+              <p className="px-4 py-5 text-center text-xs text-muted">No payments recorded yet.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line">
                 {invoice.payments.map((p: any) => {
-                  const refunded = refundedByPayment[p.id] ?? 0;
+                  const refunded = p.refunded_paise ?? refundedByPayment[p.id] ?? 0;
+                  const pendingRefund = p.pending_refund_paise ?? pendingRefundByPayment[p.id] ?? 0;
                   const refundable = Math.max(0, p.amount_paise - refunded);
-                  const canRefund = can("payments.refund") && ["SUCCESS", "PARTIALLY_REFUNDED"].includes(p.status) && refundable > 0 && !isCancelled;
+                  const available = Math.max(0, refundable - pendingRefund);
+                  const refundableState = ["SUCCESS", "PARTIALLY_REFUNDED"].includes(p.status) && !isCancelled;
+                  const refundTracked = ["SUCCESS", "PARTIALLY_REFUNDED", "REFUNDED"].includes(p.status) && !isCancelled;
+                  const canRefund = can("payments.refund") && refundableState && refundable > 0 && available > 0;
                   return (
                     <li key={p.id} className="px-4 py-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-800">{inr(p.amount_paise)} <span className="text-xs font-normal text-slate-500">· {METHOD_LABEL[p.method] ?? p.method}</span></p>
-                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">{p.payment_number} <ModeBadge mode={p.mode} /> {p.provider !== "SANDBOX" && p.provider !== "COUNTER" ? <Badge tone="slate">{p.provider}</Badge> : null}</p>
-                          <p className="text-[10px] text-slate-400">{fmtDateTime(p.created_at)}{p.reference ? ` · ${p.reference}` : ""}</p>
-                          {refunded > 0 && <p className="text-[10px] text-red-600">Refunded {inr(refunded)}</p>}
+                          <p className="text-sm font-medium text-ink-800">{inr(p.amount_paise)} <span className="text-xs font-normal text-muted">· {METHOD_LABEL[p.method] ?? p.method}</span></p>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted">{p.payment_number} <ModeBadge mode={p.mode} /> {p.provider !== "SANDBOX" && p.provider !== "COUNTER" ? <Badge tone="slate">{p.provider}</Badge> : null}</p>
+                          <p className="text-[10px] text-muted">{fmtDateTime(p.created_at)}{p.reference ? ` · ${p.reference}` : ""}</p>
+                          <p className="text-[10px] text-ink-600">Original payment {inr(p.amount_paise)} · Refunded {inr(refunded)}</p>
+                          {refundTracked && <p className="text-[10px] font-medium text-ink-700">Remaining refundable {inr(refundable)}</p>}
+                          {pendingRefund > 0 && <p className="text-[10px] text-amber-700">Pending approval {inr(pendingRefund)} · available now {inr(available)}</p>}
                         </div>
                         <Badge tone={toneForStatus(p.status)} dot>{humanize(p.status)}</Badge>
                       </div>
                       {canRefund && (
                         <div className="mt-2 flex flex-wrap gap-2">
-                          <Button size="sm" variant="secondary" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => openRefund(p)}>Refund</Button>
-                          {can("payments.create") && p.status === "PENDING" && p.mode === "SANDBOX" && (
-                            <Button size="sm" variant="ghost" onClick={() => simulate(p.id, "SUCCESS")}>Simulate</Button>
-                          )}
+                          <Button size="sm" variant="secondary" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => openRefund(p)}>Refund{refunded > 0 ? " remaining" : ""}</Button>
                         </div>
+                      )}
+                      {can("payments.refund") && refundTracked && refundable === 0 && (
+                        <div className="mt-2"><Button size="sm" variant="secondary" disabled icon={<RotateCcw className="h-3.5 w-3.5" />}>Fully refunded</Button></div>
+                      )}
+                      {can("payments.refund") && refundableState && refundable > 0 && available === 0 && (
+                        <div className="mt-2"><Button size="sm" variant="secondary" disabled icon={<RotateCcw className="h-3.5 w-3.5" />}>Refund pending approval</Button></div>
                       )}
                       {p.status === "FAILED" && p.failure_reason && <p className="mt-1 text-[11px] text-red-600">{p.failure_reason}</p>}
                     </li>
@@ -486,13 +533,13 @@ export default function InvoiceDetailPage() {
 
           {(invoice.refunds ?? []).length > 0 && (
             <SectionCard title="Refunds" bodyClassName="p-0 sm:p-0">
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line">
                 {invoice.refunds.map((r: any) => (
                   <li key={r.id} className="flex items-start justify-between gap-2 px-4 py-2.5 text-xs">
                     <div className="min-w-0">
-                      <p className="font-medium text-slate-800">{r.refund_number} · {inr(r.amount_paise)}</p>
-                      <p className="text-[10px] text-slate-500">{r.reason}</p>
-                      <p className="text-[10px] text-slate-400">{fmtDateTime(r.created_at)}{r.processed_at ? ` · processed ${fmtDateTime(r.processed_at)}` : ""} · {r.mode === "SANDBOX" ? "sandbox (simulated)" : "counter"}</p>
+                      <p className="font-medium text-ink-800">{r.refund_number} · {inr(r.amount_paise)}</p>
+                      <p className="text-[10px] text-muted">{r.reason}</p>
+                      <p className="text-[10px] text-muted">{fmtDateTime(r.created_at)}{r.processed_at ? ` · processed ${fmtDateTime(r.processed_at)}` : ""} · {r.mode === "SANDBOX" ? "sandbox (simulated)" : "counter"}</p>
                     </div>
                     <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
                   </li>
@@ -523,18 +570,28 @@ export default function InvoiceDetailPage() {
       {/* Refund modal */}
       <Modal
         open={!!refundPayment}
-        onClose={() => setRefundPayment(null)}
+        onClose={closeRefund}
         title="Request refund"
-        subtitle={refundPayment ? `${refundPayment.payment_number} · ${METHOD_LABEL[refundPayment.method] ?? refundPayment.method} · refundable up to ${inr(refundPayment.refundable)}${refundPayment.mode === "SANDBOX" ? " · sandbox (simulated)" : ""}` : undefined}
+        subtitle={refundPayment ? `${refundPayment.payment_number} · ${METHOD_LABEL[refundPayment.method] ?? refundPayment.method}${refundPayment.mode === "SANDBOX" ? " · sandbox (simulated)" : ""}` : undefined}
         size="sm"
-        footer={<><Button variant="secondary" onClick={() => setRefundPayment(null)}>Close</Button><Button variant="danger" loading={busy === "refund"} onClick={submitRefund}>{can("payments.refund.approve") ? "Process refund" : "Send for approval"}</Button></>}
+        footer={<><Button variant="secondary" onClick={closeRefund}>Close</Button><Button variant="danger" loading={busy === "refund"} disabled={!refundPayment || refundPayment.available <= 0} onClick={submitRefund}>{can("payments.refund.approve") ? "Process refund" : "Send for approval"}</Button></>}
       >
-        <div className="space-y-3">
-          <Field label="Refund amount (₹)" required><Input type="number" min={0.01} step="0.01" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} /></Field>
-          <Field label="Reason" required><Textarea value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="e.g. Cold food returned by the customer" /></Field>
-          {!can("payments.refund.approve") && <InfoNote>A manager must approve this refund. A credit note and stock reversal are created when it is processed.</InfoNote>}
-          {can("payments.refund.approve") && <InfoNote tone="warning">You have refund approval rights, so this refund is processed immediately with a credit note and stock reversal.</InfoNote>}
-        </div>
+        {refundPayment && (
+          <div className="space-y-3">
+            <div className="rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-xs">
+              <div className="flex justify-between"><span className="text-muted">Original payment</span><span className="font-medium text-ink-900">{inr(refundPayment.amount_paise)}</span></div>
+              <div className="mt-1 flex justify-between"><span className="text-muted">Total refunded</span><span className="font-medium text-ink-900">{inr(refundPayment.refunded)}</span></div>
+              <div className="mt-1 flex justify-between"><span className="text-muted">Remaining refundable</span><span className="font-semibold text-ink-900">{inr(refundPayment.refundable)}</span></div>
+              {refundPayment.pending > 0 && <div className="mt-1 flex justify-between"><span className="text-muted">Pending approval</span><span className="font-medium text-amber-700">{inr(refundPayment.pending)}</span></div>}
+              <div className="mt-1 flex justify-between border-t border-line pt-1"><span className="text-muted">Available now</span><span className="font-semibold text-ink-900">{inr(refundPayment.available)}</span></div>
+            </div>
+            {refundError && <div role="alert" className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">{refundError}</div>}
+            <Field label="Refund amount (₹)" required hint={`Up to ${inr(refundPayment.available)}`}><Input type="number" min={0.01} step="0.01" max={refundPayment.available / 100} value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} /></Field>
+            <Field label="Reason" required><Textarea value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="e.g. Cold food returned by the customer" /></Field>
+            {!can("payments.refund.approve") && <InfoNote>A manager must approve this refund. A credit note and stock reversal are created when it is processed.</InfoNote>}
+            {can("payments.refund.approve") && <InfoNote tone="warning">You have refund approval rights, so this refund is processed immediately with a credit note and stock reversal.</InfoNote>}
+          </div>
+        )}
       </Modal>
     </div>
   );

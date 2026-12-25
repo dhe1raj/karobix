@@ -98,7 +98,7 @@ export default function GoOrdersPage() {
     setSyncMessage(null);
     const r = await syncNow();
     if (r.synced > 0) setSyncMessage(`${r.synced} order${r.synced === 1 ? "" : "s"} sent to the kitchen and removed from the queue.`);
-    else if (r.failed > 0) setSyncMessage(`${r.failed} order${r.failed === 1 ? "" : "s"} could not sync — read the message below.`);
+    else if (r.failed > 0) setSyncMessage(`${r.failed} order${r.failed === 1 ? "" : "s"} could not sync - read the message below.`);
     else if (!navigator.onLine) setSyncMessage("Still offline. The queue will sync when internet returns.");
     else setSyncMessage("Nothing new synced.");
   };
@@ -128,13 +128,13 @@ export default function GoOrdersPage() {
 
     return (
       <div className="min-h-full bg-canvas pb-8">
-        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-white/95 px-4 py-3 backdrop-blur">
-          <button onClick={() => navigate("/go/orders")} className="-ml-1.5 flex h-9 w-9 items-center justify-center rounded-xl text-muted active:bg-brand-50" aria-label="Back to orders"><ArrowLeft className="h-5 w-5" /></button>
+        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-white px-4 py-3">
+          <button onClick={() => navigate("/go/orders")} className="-ml-1.5 flex h-9 w-9 items-center justify-center rounded-[10px] text-muted active:bg-brand-50" aria-label="Back to orders"><ArrowLeft className="h-5 w-5" /></button>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[15px] font-bold tracking-tight text-ink-900">{detail ? detail.order_number : "Order"}</h1>
             <p className="truncate text-[11px] text-muted">{detail ? `${detail.table_number ? `Table ${detail.table_number} · ` : ""}${humanize(detail.order_type)} · placed ${fmtTime(detail.created_at)}` : "Loading…"}</p>
           </div>
-          <button onClick={() => loadDetail(orderId)} className="flex h-9 w-9 items-center justify-center rounded-xl text-muted active:bg-brand-50" aria-label="Refresh order">{detailLoading ? <Spinner className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}</button>
+          <button onClick={() => loadDetail(orderId)} className="flex h-9 w-9 items-center justify-center rounded-[10px] text-muted active:bg-brand-50" aria-label="Refresh order">{detailLoading ? <Spinner className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}</button>
         </div>
 
         {detailError && <KAROBIXNotification tone="error" className="mx-4 mt-4"> {detailError} <button onClick={() => loadDetail(orderId)} className="ml-1 font-bold underline">Try again</button></KAROBIXNotification>}
@@ -144,7 +144,7 @@ export default function GoOrdersPage() {
           <div className="space-y-3 px-4 pt-4">
             {/* Status card */}
             <div className={cx(
-              "rounded-2xl border p-4 shadow-[0_1px_3px_rgba(41,37,33,0.05)]",
+              "rounded-[10px] border p-4 shadow-[0_1px_3px_rgba(41,37,33,0.05)]",
               detail.status === "BILL_REQUESTED" ? "border-amber-200 bg-amber-50" : detail.status === "OPEN" ? "border-brand-200 bg-white" : "border-line bg-white",
             )}>
               <div className="flex items-center justify-between gap-2">
@@ -170,7 +170,7 @@ export default function GoOrdersPage() {
             </div>
 
             {invoice && (
-              <button onClick={() => navigate("/go/orders")} className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-white px-4 py-3 text-left active:bg-brand-50/60">
+              <button onClick={() => navigate("/go/orders")} className="flex w-full items-center justify-between gap-2 rounded-[10px] border border-line bg-white px-4 py-3 text-left active:bg-brand-50/60">
                 <span className="flex min-w-0 items-center gap-2.5 text-sm"><ReceiptText className="h-4 w-4 shrink-0 text-brand-500" /><span className="min-w-0"><span className="block truncate font-bold text-ink-900">Invoice {invoice.invoice_number}</span><span className="text-[11px] text-muted">{inr(invoice.total_paise)} · paid {inr(invoice.paid_paise)}</span></span></span>
                 <KAROBIXStatusBadge status={invoice.status} />
               </button>
@@ -178,11 +178,11 @@ export default function GoOrdersPage() {
 
             {/* Kitchen / ticket progress */}
             {tickets.length > 0 && (
-              <div className="rounded-2xl border border-line bg-white p-4">
+              <div className="rounded-[10px] border border-line bg-white p-4">
                 <h2 className="flex items-center gap-2 text-sm font-bold text-ink-900"><UtensilsCrossed className="h-4 w-4 text-brand-500" /> Kitchen tickets</h2>
                 <div className="mt-2.5 space-y-2">
                   {tickets.map((t) => (
-                    <div key={t.id} className="flex items-center justify-between gap-2 rounded-xl bg-canvas px-3 py-2.5 ring-1 ring-line">
+                    <div key={t.id} className="flex items-center justify-between gap-2 rounded-[10px] bg-canvas px-3 py-2.5 ring-1 ring-line">
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-ink-900">KOT #{t.kot_no}{t.ticket_type !== "NEW" ? ` · ${humanize(t.ticket_type)}` : ""}</p>
                         <p className="truncate text-[11px] text-muted">{t.station_name ?? "Kitchen"}{(t.items ?? []).length ? ` · ${t.items.map((i: any) => `${i.product_name ?? i.name} ×${i.quantity}`).join(", ")}` : ""}</p>
@@ -195,7 +195,7 @@ export default function GoOrdersPage() {
             )}
 
             {/* Items by round */}
-            <div className="rounded-2xl border border-line bg-white p-4">
+            <div className="rounded-[10px] border border-line bg-white p-4">
               <h2 className="text-sm font-bold text-ink-900">Items <span className="ml-1 text-xs font-normal text-muted">{detail.round_count ?? rounds.length} round{(detail.round_count ?? rounds.length) === 1 ? "" : "s"}</span></h2>
               {rounds.map((rn) => (
                 <div key={rn} className="mt-3">
@@ -222,7 +222,7 @@ export default function GoOrdersPage() {
 
             {/* Actions */}
             {isOpen && (
-              <div className="sticky bottom-0 z-20 grid grid-cols-2 gap-2 bg-gradient-to-t from-canvas via-canvas to-transparent pb-2 pt-4">
+              <div className="sticky bottom-0 z-20 grid grid-cols-2 gap-2 border-t border-line bg-canvas pb-2 pt-3">
                 <Button variant="secondary" size="lg" onClick={() => navigate(`/go/menu?orderId=${detail.id}&tableId=${detail.table_id ?? ""}&table=${encodeURIComponent(detail.table_number ?? "")}`)} icon={<Plus className="h-4 w-4" />}>Add items</Button>
                 {detail.status === "OPEN" ? (
                   <Button size="lg" loading={busy === "bill"} onClick={requestBill} icon={<BellRing className="h-4 w-4" />}>Request bill</Button>
@@ -249,14 +249,14 @@ export default function GoOrdersPage() {
           <h1 className="text-base font-bold tracking-tight text-ink-900">Orders</h1>
           <p className="text-[11px] text-muted">Your active orders and unsynced orders on this phone</p>
         </div>
-        <button onClick={() => { loadList(); }} className="flex min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[11px] font-bold text-ink-700 active:bg-brand-50" aria-label="Refresh orders">
+        <button type="button" onClick={() => { loadList(); }} className="flex min-h-[44px] items-center gap-1.5 rounded-[7px] border border-line-strong bg-white px-3 text-[12px] font-semibold text-ink-800 active:bg-brand-50" aria-label="Refresh orders">
           {listLoading ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />} Refresh
         </button>
       </div>
 
       {/* Unsynced queue */}
       {queued.length > 0 && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+        <section className="rounded-[10px] border border-amber-300 bg-amber-50/70 p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="flex items-center gap-2 text-sm font-bold text-amber-900"><CloudOff className="h-4 w-4 shrink-0" /> Not yet in the kitchen · {queued.length}</h2>
@@ -264,11 +264,11 @@ export default function GoOrdersPage() {
             </div>
             <Button size="sm" variant={online ? "primary" : "secondary"} loading={syncing} disabled={!online} onClick={retrySync} icon={<RotateCw className="h-3.5 w-3.5" />}>Sync</Button>
           </div>
-          {syncMessage && <p className="mt-2 rounded-xl bg-white/80 px-3 py-2 text-[11px] font-semibold text-amber-900">{syncMessage}</p>}
+          {syncMessage && <p className="mt-2 rounded-[10px] bg-white/80 px-3 py-2 text-[11px] font-semibold text-amber-900">{syncMessage}</p>}
           {fromCache && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-amber-800"><WifiOff className="h-3.5 w-3.5" /> Active orders list is from {fmtTime(fromCache)}.</p>}
           <ul className="mt-3 space-y-2">
             {queued.map((p: PendingOrder) => (
-              <li key={p.clientUuid} className="rounded-xl border border-amber-200/80 bg-white px-3.5 py-3">
+              <li key={p.clientUuid} className="rounded-[10px] border border-amber-200/80 bg-white px-3.5 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[13px] font-bold text-ink-900">{p.tableNumber ? `Table ${p.tableNumber}` : humanize(p.orderType)} <span className="font-normal text-muted">· {p.items.length} line{p.items.length === 1 ? "" : "s"}</span></p>
@@ -278,7 +278,7 @@ export default function GoOrdersPage() {
                   <Badge tone={p.error ? "red" : "amber"}>{p.error ? "Needs attention" : "Waiting to sync"}</Badge>
                 </div>
                 {p.error && (
-                  <div className="mt-2 flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-[11px] text-red-800">
+                  <div className="mt-2 flex items-start gap-2 rounded-[10px] bg-red-50 px-3 py-2 text-[11px] text-red-800">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span className="flex-1"><strong>Not synced:</strong> {p.error}{p.errorCode === "TABLE_OCCUPIED" ? " Ask the cashier or manager, then remove this queued order." : ""}</span>
                   </div>
@@ -300,7 +300,7 @@ export default function GoOrdersPage() {
       {listLoading && !list ? (
         <KAROBIXLoadingState label="Loading orders…" />
       ) : active.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-white">
+        <div className="rounded-[10px] border border-dashed border-line bg-white">
           <KAROBIXEmptyState
             icon={<UtensilsCrossed className="h-5 w-5" />}
             title="No active orders"

@@ -8,15 +8,16 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 // ---------- Button ----------
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dark" | "outline" | "warning";
 const BTN_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-brand-500 text-white hover:bg-brand-600 shadow-sm shadow-brand-900/10",
-  secondary: "bg-white text-ink-800 border border-line hover:bg-brand-50",
-  ghost: "text-slate-600 hover:bg-brand-50 hover:text-ink-900",
-  danger: "bg-red-500 text-white hover:bg-red-600",
+  primary: "bg-brand-500 text-[#211e1b] hover:bg-brand-400 active:bg-brand-600",
+  secondary: "bg-white text-ink-800 border border-line-strong hover:bg-brand-50",
+  ghost: "text-ink-700 hover:bg-brand-50 hover:text-ink-900",
+  danger: "bg-red-600 text-white hover:bg-red-700",
   dark: "bg-ink-900 text-white hover:bg-ink-800",
-  outline: "border border-brand-500 text-brand-700 hover:bg-brand-50 bg-white",
-  warning: "bg-warning text-white hover:bg-amber-600",
+  outline: "border border-brand-700 text-brand-800 hover:bg-brand-50 bg-white",
+  warning: "bg-warning text-[#211e1b] hover:bg-amber-400",
 };
-const BTN_SIZES = { sm: "h-9 px-3 text-xs gap-1.5", md: "h-10 px-4 text-sm gap-2", lg: "h-12 px-5 text-[15px] gap-2 font-semibold" };
+// sm keeps a 44px touch height on phones and tightens to 36px on pointer screens.
+const BTN_SIZES = { sm: "min-h-[44px] px-3 text-[13px] gap-1.5 sm:min-h-0 sm:h-9 sm:text-xs", md: "min-h-[44px] px-4 text-sm gap-2 sm:h-11", lg: "min-h-[48px] px-5 text-[15px] gap-2 font-semibold" };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -31,7 +32,7 @@ export function Button({ variant = "primary", size = "md", loading, icon, block,
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex select-none items-center justify-center rounded-xl font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex select-none items-center justify-center rounded-[7px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50",
         BTN_VARIANTS[variant],
         BTN_SIZES[size],
         block && "w-full",
@@ -47,7 +48,7 @@ export function Button({ variant = "primary", size = "md", loading, icon, block,
 // ---------- Surfaces ----------
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...rest} className={cx("min-w-0 rounded-2xl border border-line bg-white shadow-[0_1px_3px_rgba(41,37,33,0.05)]", className)}>
+    <div {...rest} className={cx("kb-panel", className)}>
       {children}
     </div>
   );
@@ -71,10 +72,10 @@ export function SectionCard({
   return (
     <Card className={className}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+        <div className="kb-panel-head">
           <div className="min-w-0">
-            {title && <h2 className="text-sm font-semibold text-ink-900">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+            {title && <h2 className="text-[15px] font-semibold leading-snug text-ink-900">{title}</h2>}
+            {subtitle && <p className="mt-0.5 max-w-2xl text-[12.5px] leading-snug text-muted">{subtitle}</p>}
           </div>
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -86,7 +87,7 @@ export function SectionCard({
 
 type Tone = "slate" | "green" | "amber" | "red" | "blue" | "violet" | "teal" | "dark";
 const BADGE_TONES: Record<Tone, string> = {
-  slate: "bg-slate-100 text-slate-600 ring-slate-200",
+  slate: "bg-canvas text-ink-600 ring-line",
   green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   amber: "bg-amber-50 text-amber-700 ring-amber-200",
   red: "bg-red-50 text-red-700 ring-red-200",
@@ -96,12 +97,12 @@ const BADGE_TONES: Record<Tone, string> = {
   dark: "bg-ink-900 text-white ring-ink-900",
 };
 const BADGE_DOTS: Record<Tone, string> = {
-  slate: "bg-slate-400", green: "bg-emerald-500", amber: "bg-amber-500", red: "bg-red-500", blue: "bg-sky-500", violet: "bg-violet-500", teal: "bg-brand-500", dark: "bg-white",
+  slate: "bg-muted", green: "bg-emerald-500", amber: "bg-amber-500", red: "bg-red-500", blue: "bg-sky-500", violet: "bg-violet-500", teal: "bg-brand-500", dark: "bg-white",
 };
 
 export function Badge({ tone = "slate", children, dot, className }: { tone?: Tone; children: ReactNode; dot?: boolean; className?: string }) {
   return (
-    <span className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset", BADGE_TONES[tone], className)}>
+    <span className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold leading-tight ring-1 ring-inset", BADGE_TONES[tone], className)}>
       {dot && <span className={cx("h-1.5 w-1.5 rounded-full", BADGE_DOTS[tone])} />}
       {children}
     </span>
@@ -158,7 +159,9 @@ export function toneForStatus(status?: string | null): Tone {
   }
 }
 
-// ---------- Stat card ----------
+// ---------- Figures ----------
+// A figure is a typographic unit, not a decorative card: small label, aligned value, plain note.
+// Use MetricStrip to place several figures in one band.
 export function StatCard({
   label,
   value,
@@ -176,58 +179,66 @@ export function StatCard({
   tone?: Tone;
   className?: string;
 }) {
-  const iconBg: Record<Tone, string> = {
-    slate: "bg-slate-100 text-slate-600", green: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", red: "bg-red-50 text-red-600",
-    blue: "bg-sky-50 text-sky-600", violet: "bg-violet-50 text-violet-600", teal: "bg-brand-100 text-brand-700", dark: "bg-ink-900 text-white",
+  const toneText: Record<Tone, string> = {
+    slate: "text-ink-600", green: "text-emerald-700", amber: "text-amber-700", red: "text-red-700",
+    blue: "text-sky-700", violet: "text-violet-700", teal: "text-brand-800", dark: "text-ink-900",
   };
   return (
-    <Card className={cx("p-3.5 sm:p-4", className)}>
-      <div className="flex items-start justify-between gap-2 sm:gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-semibold text-muted sm:text-xs">{label}</p>
-          <p className="mt-1.5 truncate text-lg font-bold tracking-tight text-ink-900 sm:text-[22px]">{value}</p>
-          {(hint !== undefined || (delta !== undefined && delta !== null)) && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-              {delta !== undefined && delta !== null && (
-                <span className={cx("inline-flex items-center rounded-md px-1.5 py-0.5 font-medium", delta > 0 ? "bg-emerald-50 text-emerald-700" : delta < 0 ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-600")}>
-                  {delta > 0 ? "▲" : delta < 0 ? "▼" : "•"} {Math.abs(delta)}% vs yesterday
-                </span>
-              )}
-              {hint && <span className="text-muted">{hint}</span>}
-            </div>
-          )}
-        </div>
-        {icon && <div className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", iconBg[tone])}>{icon}</div>}
+    <div className={cx("min-w-0 bg-white px-4 py-3.5 sm:px-5", className)}>
+      <div className="flex items-center gap-1.5 text-[12px] font-medium leading-snug text-muted">
+        {icon && <span className={cx("shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5", toneText[tone])} aria-hidden="true">{icon}</span>}
+        <span className="truncate">{label}</span>
       </div>
-    </Card>
+      <p className="kb-num mt-1 truncate text-[clamp(19px,16px+0.55vw,26px)] font-bold leading-tight text-ink-900">{value}</p>
+      {(hint !== undefined || (delta !== undefined && delta !== null)) && (
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] leading-snug">
+          {delta !== undefined && delta !== null && (
+            <span className={cx("font-semibold", delta > 0 ? "text-emerald-700" : delta < 0 ? "text-red-700" : "text-muted")}>
+              {delta > 0 ? "Up" : delta < 0 ? "Down" : "Flat"} {Math.abs(delta)}% vs yesterday
+            </span>
+          )}
+          {hint && <span className="text-muted">{hint}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// One band with hairline dividers. Figures sit side by side and wrap into a 2-column grid on phones.
+export function MetricStrip({ children, className, columns = 4 }: { children: ReactNode; className?: string; columns?: 2 | 3 | 4 }) {
+  const cols = columns === 2 ? "sm:grid-cols-2" : columns === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4";
+  return (
+    <div className={cx("grid overflow-hidden rounded-[10px] border border-line bg-white [&>*]:border-b [&>*]:border-line sm:[&>*]:border-b-0 sm:[&>*]:border-l sm:[&>*:first-child]:border-l-0", cols, className)}>
+      {children}
+    </div>
   );
 }
 
 // ---------- Form controls ----------
 export const inputCls =
-  "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-slate-400 shadow-[0_1px_1px_rgba(41,37,33,0.03)] transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 disabled:text-slate-500";
+  "w-full min-h-[44px] rounded-lg border border-line-strong bg-white px-3 py-2.5 text-[15px] text-ink-900 placeholder:text-muted/80 transition-colors focus:border-brand-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-700 disabled:bg-canvas disabled:text-muted sm:min-h-0 sm:text-sm";
 
 export function Field({ label, hint, error, required, children, className }: { label?: ReactNode; hint?: ReactNode; error?: string | null; required?: boolean; children: ReactNode; className?: string }) {
   return (
     <label className={cx("block", className)}>
       {label && (
-        <span className="mb-1.5 block text-[13px] font-medium text-slate-600">
+        <span className="mb-1.5 block text-[13px] font-medium text-ink-800">
           {label} {required && <span className="text-red-500">*</span>}
         </span>
       )}
       {children}
-      {hint && !error && <span className="mt-1 block text-[11px] leading-snug text-muted">{hint}</span>}
-      {error && <span className="mt-1 block text-[11px] text-red-600">{error}</span>}
+      {hint && !error && <span className="mt-1 block text-xs leading-snug text-muted">{hint}</span>}
+      {error && <span className="mt-1 block text-xs font-medium text-red-700">{error}</span>}
     </label>
   );
 }
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...rest} className={cx(inputCls, "min-h-[44px] sm:min-h-0", className)} />;
+  return <input {...rest} className={cx(inputCls, className)} />;
 }
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...rest} className={cx(inputCls, "min-h-[44px] appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22 fill=%22%2379716b%22><path d=%22M5.25 7.5 10 12.25 14.75 7.5%22 stroke=%22%2379716b%22 stroke-width=%221.5%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>')] bg-[length:16px] bg-[right_0.7rem_center] bg-no-repeat pr-9 sm:min-h-0", className)}>
+    <select {...rest} className={cx(inputCls, "appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22 fill=%22%236B625C%22><path d=%22M5.25 7.5 10 12.25 14.75 7.5%22 stroke=%22%236B625C%22 stroke-width=%221.5%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>')] bg-[length:16px] bg-[right_0.7rem_center] bg-no-repeat pr-9", className)}>
       {children}
     </select>
   );
@@ -239,12 +250,12 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
 export function Toggle({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; hint?: ReactNode; disabled?: boolean }) {
   return (
     <button type="button" disabled={disabled} onClick={() => onChange(!checked)} className={cx("flex items-center gap-2.5 text-left", disabled && "opacity-50")} aria-pressed={checked}>
-      <span className={cx("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors", checked ? "bg-brand-500" : "bg-slate-300")}>
-        <span className={cx("inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+      <span className={cx("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 transition-colors", checked ? "border-brand-700 bg-brand-500" : "border-line-strong bg-canvas")}>
+        <span className={cx("inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform", checked ? "translate-x-[20px]" : "translate-x-0.5")} />
       </span>
       {(label || hint) && (
         <span className="min-w-0">
-          {label && <span className="block text-sm text-slate-700">{label}</span>}
+          {label && <span className="block text-sm text-ink-700">{label}</span>}
           {hint && <span className="block text-[11px] text-muted">{hint}</span>}
         </span>
       )}
@@ -255,8 +266,8 @@ export function Toggle({ checked, onChange, label, hint, disabled }: { checked: 
 export function SearchInput({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   return (
     <div className={cx("relative", className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? "Search…"} className={cx(inputCls, "min-h-[44px] pl-9 sm:min-h-0")} />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+      <input type="search" aria-label={placeholder ?? "Search"} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? "Search…"} className={cx(inputCls, "pl-9")} />
     </div>
   );
 }
@@ -298,20 +309,20 @@ export function Modal({
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="no-print fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto bg-ink-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" className={cx("kb-sheet-enter relative flex max-h-[92dvh] w-full flex-col rounded-t-[26px] bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl", MODAL_SIZES[size])}>
+    <div className="no-print fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto bg-ink-950/55 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : "Dialog"} className={cx("kb-sheet-enter relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-3xl", MODAL_SIZES[size])}>
         <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />
-        <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-2.5 sm:border-b sm:border-line sm:py-4">
+        <div className="flex items-start justify-between gap-4 px-4 pb-3 pt-2.5 sm:border-b sm:border-line sm:px-5 sm:py-4">
           <div className="min-w-0">
-            {title && <h3 className="truncate text-base font-bold text-ink-900">{title}</h3>}
-            {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+            {title && <h2 className="text-base font-bold text-ink-900">{title}</h2>}
+            {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="rounded-xl p-2 text-slate-400 hover:bg-brand-50 hover:text-ink-700" aria-label="Close">
-            <X className="h-4 w-4" />
+          <button type="button" onClick={onClose} className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-brand-50 hover:text-ink-900" aria-label="Close dialog">
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div className={cx("flex-1 overflow-y-auto px-5 pb-4 pt-1 sm:py-4 sm:pt-4", bodyClassName)}>{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-canvas/70 px-5 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-3.5 sm:rounded-b-2xl">{footer}</div>}
+        <div className={cx("flex-1 overflow-y-auto px-4 pb-4 pt-1 sm:px-5 sm:py-4 sm:pt-4", bodyClassName)}>{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-canvas px-4 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-3.5 sm:rounded-b-3xl sm:px-5">{footer}</div>}
       </div>
     </div>
   );
@@ -352,30 +363,31 @@ export function BottomSheet({
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="no-print fixed inset-0 z-[95] flex items-end justify-center bg-ink-950/45 backdrop-blur-[2px]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="no-print fixed inset-0 z-[95] flex items-end justify-center bg-ink-950/55" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         role="dialog"
         aria-modal="true"
+        aria-label={typeof title === "string" ? title : "Bottom sheet"}
         className={cx(
-          "kb-sheet-enter flex w-full max-w-lg flex-col rounded-t-[26px] bg-white shadow-2xl sm:mb-6 sm:rounded-[26px]",
+          "kb-sheet-enter flex w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-2xl sm:mb-6 sm:rounded-3xl",
           tall ? "h-[94dvh] sm:h-[min(860px,90dvh)]" : "max-h-[88dvh]",
           className,
         )}
       >
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line" />
         {(title || subtitle) && (
-          <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-2">
+          <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-2 sm:px-5">
             <div className="min-w-0">
-              {title && <h3 className="text-base font-bold tracking-tight text-ink-900">{title}</h3>}
-              {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+              {title && <h2 className="text-base font-bold text-ink-900">{title}</h2>}
+              {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
             </div>
-            <button onClick={onClose} className="rounded-xl p-2 text-slate-400 active:bg-brand-50" aria-label="Close">
-              <X className="h-5 w-5" />
+            <button type="button" onClick={onClose} className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted active:bg-brand-50" aria-label="Close sheet">
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         )}
-        <div className={cx("flex-1 overflow-y-auto px-5", title || subtitle ? "pb-3" : "pb-3 pt-3")}>{children}</div>
-        {footer && <div className="border-t border-line bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">{footer}</div>}
+        <div className={cx("flex-1 overflow-y-auto px-4 sm:px-5", title || subtitle ? "pb-3" : "pb-3 pt-3")}>{children}</div>
+        {footer && <div className="border-t border-line bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">{footer}</div>}
       </div>
     </div>
   );
@@ -396,7 +408,7 @@ export function LoadingBlock({ label = "Loading…" }: { label?: string }) {
 
 export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 shrink-0" /> {message}</span>
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry} icon={<RefreshCw className="h-3.5 w-3.5" />}>Retry</Button>
@@ -409,7 +421,7 @@ export function InfoNote({ children, tone = "info" }: { children: ReactNode; ton
   const cls = tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-900" : tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-line bg-brand-50 text-ink-800";
   const Icon = tone === "warning" ? AlertTriangle : tone === "success" ? CheckCircle2 : AlertCircle;
   return (
-    <div className={cx("flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed", cls)}>
+    <div className={cx("flex items-start gap-2 rounded-[10px] border px-3.5 py-2.5 text-xs leading-relaxed", cls)}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0">{children}</div>
     </div>
@@ -419,24 +431,25 @@ export function InfoNote({ children, tone = "info" }: { children: ReactNode; ton
 export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">{icon ?? <Inbox className="h-5 w-5" />}</div>
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[10px] border border-line bg-brand-50 text-brand-800">{icon ?? <Inbox className="h-5 w-5" aria-hidden="true" />}</div>
       <p className="text-sm font-semibold text-ink-900">{title}</p>
-      {description && <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted">{description}</p>}
+      {description && <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
 // ---------- Layout helpers ----------
-export function PageHeader({ title, subtitle, actions, badge }: { title: string; subtitle?: string; actions?: ReactNode; badge?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions, badge, kicker }: { title: string; subtitle?: string; actions?: ReactNode; badge?: ReactNode; kicker?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3 sm:mb-5">
-      <div className="min-w-0">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-6">
+      <div className="min-w-0 max-w-3xl">
+        {kicker && <div className="mb-1 text-[12px] font-semibold text-brand-800">{kicker}</div>}
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight text-ink-900 sm:text-2xl">{title}</h1>
+          <h1 className="font-bold text-ink-900">{title}</h1>
           {badge}
         </div>
-        {subtitle && <p className="mt-1 text-xs text-muted sm:text-sm">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-[13px] leading-snug text-muted sm:text-sm">{subtitle}</p>}
       </div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -445,18 +458,21 @@ export function PageHeader({ title, subtitle, actions, badge }: { title: string;
 
 export function Tabs({ tabs, active, onChange, className }: { tabs: { id: string; label: string; count?: number }[]; active: string; onChange: (id: string) => void; className?: string }) {
   return (
-    <div className={cx("no-scrollbar flex gap-1 overflow-x-auto border-b border-line", className)}>
+    <div className={cx("no-scrollbar flex gap-5 overflow-x-auto border-b border-line", className)} role="tablist">
       {tabs.map((t) => (
         <button
           key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={active === t.id}
           onClick={() => onChange(t.id)}
           className={cx(
-            "relative shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors",
-            active === t.id ? "text-brand-700 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand-500" : "text-slate-500 hover:text-ink-800",
+            "relative min-h-[46px] shrink-0 whitespace-nowrap text-sm transition-colors",
+            active === t.id ? "-mb-px border-b-2 border-ink-900 font-bold text-ink-900" : "font-medium text-muted hover:text-ink-900",
           )}
         >
           {t.label}
-          {t.count !== undefined && <span className={cx("ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold", active === t.id ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-500")}>{t.count}</span>}
+          {t.count !== undefined && <span className={cx("kb-num ml-1.5 text-[12px]", active === t.id ? "font-semibold text-brand-800" : "text-muted")}>{t.count}</span>}
         </button>
       ))}
     </div>
@@ -465,26 +481,28 @@ export function Tabs({ tabs, active, onChange, className }: { tabs: { id: string
 
 export function SegmentedPills({ options, value, onChange, className }: { options: { id: string; label: string; count?: number }[]; value: string; onChange: (id: string) => void; className?: string }) {
   return (
-    <div className={cx("no-scrollbar flex gap-1.5 overflow-x-auto", className)}>
+    <div className={cx("no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[8px] border border-line bg-white p-0.5", className)} role="group">
       {options.map((o) => (
         <button
           key={o.id}
+          type="button"
+          aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
           className={cx(
-            "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
-            value === o.id ? "border-brand-200 bg-primary-soft text-brand-800" : "border-line bg-white text-slate-600 hover:border-brand-200 hover:text-ink-900",
+            "min-h-[40px] shrink-0 rounded-[6px] px-3 text-[13px] transition-colors sm:min-h-[32px]",
+            value === o.id ? "bg-ink-900 font-semibold text-white" : "font-medium text-muted hover:bg-brand-50 hover:text-ink-900",
           )}
         >
           {o.label}
-          {o.count !== undefined && <span className={cx("ml-1.5", value === o.id ? "text-brand-700" : "text-slate-400")}>{o.count}</span>}
+          {o.count !== undefined && <span className="kb-num ml-1.5 opacity-80">{o.count}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-export const thCls = "whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-muted first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5";
-export const tdCls = "px-3 py-3 align-middle text-sm text-slate-700 first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5";
+export const thCls = "whitespace-nowrap px-[var(--kb-cell-pad-x)] py-2.5 text-left text-[11.5px] font-semibold text-muted";
+export const tdCls = "px-[var(--kb-cell-pad-x)] py-[var(--kb-row-pad-y)] align-middle text-[13.5px] text-ink-800";
 
 export function Th({ children, className, ...rest }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return <th {...rest} className={cx(thCls, className)}>{children}</th>;
@@ -496,7 +514,7 @@ export function Td({ children, className, ...rest }: React.TdHTMLAttributes<HTML
 
 export function TableWrap({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cx("max-w-full overflow-x-auto", className)}>
+    <div className={cx("max-w-full overflow-x-auto [contain:paint] [-webkit-overflow-scrolling:touch]", className)}>
       <table className="w-full border-collapse">{children}</table>
     </div>
   );
@@ -512,7 +530,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
       </span>
       <div className="flex items-center gap-1">
         <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} icon={<ChevronLeft className="h-4 w-4" />}>Prev</Button>
-        <span className="px-2 font-medium text-slate-700">{page} / {pages}</span>
+        <span className="px-2 font-medium text-ink-700">{page} / {pages}</span>
         <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next <ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
@@ -523,7 +541,7 @@ export function KeyValue({ label, children }: { label: string; children: ReactNo
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
       <span className="shrink-0 text-muted">{label}</span>
-      <span className="min-w-0 text-right font-medium text-ink-900">{children}</span>
+      <span className="kb-num min-w-0 text-right font-medium text-ink-900">{children}</span>
     </div>
   );
 }

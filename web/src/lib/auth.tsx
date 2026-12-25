@@ -106,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const landingPath = useCallback(() => {
     if (!me) return "/login";
+    if (me.permissions.includes("implementation.access")) return "/implementation";
     if (me.isPlatformAdmin && !me.tenant) return "/platform";
     if (!me.tenant) return "/onboarding";
     const code = me.role?.code;

@@ -1,9 +1,36 @@
+# Dependencies, builds and local runtime data
 node_modules/
 dist/
 data/
-.env
-*.log
-.DS_Store
 tmp/
 backup/
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.dump
+*.bak
+*.log
+.DS_Store
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local archives, browser and tooling output
+*.zip
+*.tar
+*.tar.gz
+*.tgz
 .freebuff/
+playwright-report/
+test-results/
+package-lock.json

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Banknote, CheckCircle2, Clock3, CreditCard, RefreshCw, RotateCcw, Scale, XCircle, Zap } from "lucide-react";
-import { errorMessage, get, post } from "../lib/api";
+import { ApiError, errorMessage, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { fmtDateTime, humanize, inr, paiseToRupeeString, rupeesToPaise } from "../lib/format";
@@ -11,6 +11,10 @@ import {
 
 const METHOD_LABEL: Record<string, string> = { CASH: "Cash", UPI: "UPI", CARD: "Card", OTHER: "Other" };
 const PROVIDERS = ["CASH", "COUNTER", "SANDBOX"];
+
+function refundKey(): string {
+  try { return crypto.randomUUID(); } catch { return `refund-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`; }
+}
 
 export default function PaymentsPage() {
   const { branchId, can } = useAuth();
@@ -40,6 +44,8 @@ export default function PaymentsPage() {
   const [refundFor, setRefundFor] = useState<any | null>(null);
   const [refundAmount, setRefundAmount] = useState("");
   const [refundReason, setRefundReason] = useState("");
+  const [refundIdemKey, setRefundIdemKey] = useState(refundKey());
+  const [refundError, setRefundError] = useState<string | null>(null);
 
   // Refunds tab
   const [pendingRefunds, setPendingRefunds] = useState<any[]>([]);
@@ -144,28 +150,48 @@ export default function PaymentsPage() {
   };
 
   const openRefund = (p: any) => {
-    const refundable = Math.max(0, p.amount_paise - (p.refunded_paise ?? 0));
-    setRefundFor({ ...p, refundable });
-    setRefundAmount(paiseToRupeeString(refundable));
+    const refunded = p.refunded_paise ?? 0;
+    const pending = p.pending_refund_paise ?? 0;
+    const refundable = Math.max(0, p.amount_paise - refunded);
+    const available = p.available_refund_paise ?? Math.max(0, refundable - pending);
+    setRefundFor({ ...p, refunded, pending, refundable, available });
+    setRefundAmount(paiseToRupeeString(available));
     setRefundReason("");
+    setRefundIdemKey(refundKey());
+    setRefundError(null);
+  };
+
+  const closeRefund = () => {
+    setRefundFor(null);
+    setRefundError(null);
   };
 
   const submitRefund = async () => {
     if (!refundFor) return;
     const paise = rupeesToPaise(refundAmount);
     if (!Number.isFinite(paise) || paise <= 0) return toast.warning("Enter a refund amount greater than zero.");
-    if (paise > refundFor.refundable) return toast.warning(`Refund cannot be more than ${inr(refundFor.refundable)}.`);
+    if (paise > refundFor.available) return toast.warning(`Refund cannot be more than ${inr(refundFor.available)}.`);
     if (refundReason.trim().length < 3) return toast.warning("Enter a refund reason.");
     setBusy("refund");
+    setRefundError(null);
     try {
-      const res = await post(`/api/payments/${refundFor.id}/refunds`, { amountPaise: paise, reason: refundReason.trim() });
+      const res = await post(`/api/payments/${refundFor.id}/refunds`, { amountPaise: paise, reason: refundReason.trim(), idempotencyKey: refundIdemKey });
       if (res.refund.status === "PROCESSED") toast.success(`Refund ${res.refund.refund_number} processed. Credit note created.`);
-      else toast.info(`Refund ${res.refund.refund_number} requested — a manager must approve it.`);
+      else if (res.refund.status === "FAILED") toast.error(`Refund ${res.refund.refund_number} failed: ${res.refund.failure_reason ?? "No money was refunded."}`);
+      else toast.info(`Refund ${res.refund.refund_number} requested - a manager must approve it.`);
       setRefundFor(null);
+      setRefundError(null);
       await refreshAll();
       if (tab === "refunds") loadRefunds();
     } catch (e) {
-      toast.error(errorMessage(e));
+      const msg = errorMessage(e);
+      setRefundError(msg);
+      toast.error(msg);
+      if (e instanceof ApiError && e.code === "REFUND_FAILED") {
+        setRefundFor(null);
+        await refreshAll();
+        if (tab === "refunds") loadRefunds();
+      }
     } finally {
       setBusy(null);
     }
@@ -174,13 +200,18 @@ export default function PaymentsPage() {
   const decideRefund = async (id: string, action: "approve" | "reject", reason?: string) => {
     setBusy("ref-" + id);
     try {
-      await post(`/api/refunds/${id}/${action}`, reason ? { reason } : {});
-      toast.success(action === "approve" ? "Refund processed — credit note and stock reversal recorded" : "Refund request rejected");
+      const res = await post(`/api/refunds/${id}/${action}`, reason ? { reason } : {});
+      if (action === "approve" && res.refund?.status === "FAILED") {
+        toast.error(`Refund failed: ${res.refund.failure_reason ?? "No money was refunded."}`);
+      } else {
+        toast.success(action === "approve" ? "Refund processed - credit note and stock reversal recorded" : "Refund request rejected");
+      }
       setRejectRefund(null);
       setRejectReason("");
       await Promise.all([loadRefunds(), load()]);
     } catch (e) {
       toast.error(errorMessage(e));
+      await Promise.all([loadRefunds(), load()]);
     } finally {
       setBusy(null);
     }
@@ -217,7 +248,7 @@ export default function PaymentsPage() {
         subtitle="Counter payments, clearly labelled sandbox simulations, refunds and settlement reconciliation."
         actions={<Button variant="secondary" size="sm" onClick={() => { load(); if (tab === "refunds") loadRefunds(); if (tab === "recon") loadRecon(); }} icon={<RefreshCw className="h-3.5 w-3.5" />}>Refresh</Button>}
       />
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-2 pt-1 sm:px-3">
+      <div className="kb-panel px-2 pt-1 sm:px-3">
         <Tabs
           tabs={[{ id: "payments", label: "Payments" }, { id: "refunds", label: "Refunds & approvals", count: pendingRefunds.length || undefined }, { id: "recon", label: "Reconciliation & settlements" }]}
           active={tab}
@@ -236,7 +267,7 @@ export default function PaymentsPage() {
               <StatCard label="Transactions" value={sum.count} icon={<CreditCard className="h-4 w-4" />} tone="slate" />
             </div>
           )}
-          <div className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 sm:px-4">
+          <div className="flex flex-wrap items-end gap-2.5 kb-panel px-3 py-3 sm:px-4">
             <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Payment no., invoice, reference, gateway ID…" className="w-full sm:w-72" />
             <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="w-36">
               <option value="ALL">All statuses</option>
@@ -252,10 +283,10 @@ export default function PaymentsPage() {
               <option value="SANDBOX">Sandbox (simulated)</option>
               <option value="LIVE">Live gateway</option>
             </Select>
-            <div className="flex items-center gap-1.5 text-xs text-slate-500">
-              <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" aria-label="From date" />
+            <div className="flex items-center gap-1.5 text-xs text-muted">
+              <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" aria-label="From date" />
               <span>to</span>
-              <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" aria-label="To date" />
+              <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" aria-label="To date" />
             </div>
           </div>
           <SectionCard bodyClassName="p-0 sm:p-0">
@@ -263,21 +294,22 @@ export default function PaymentsPage() {
               <EmptyState icon={<CreditCard className="h-5 w-5" />} title="No payments match these filters" description="Payments appear here as soon as they are recorded against invoices." />
             ) : (
               <TableWrap>
-                <thead className="bg-slate-50/70">
-                  <tr><Th>Payment</Th><Th>Invoice</Th><Th>Method</Th><Th>Mode</Th><Th className="text-right">Amount</Th><Th className="text-right">Refunded</Th><Th>Status</Th><Th>Collected by</Th><Th>Time</Th></tr>
+                <thead className="bg-canvas">
+                  <tr><Th>Payment</Th><Th>Invoice</Th><Th>Method</Th><Th>Mode</Th><Th className="text-right">Amount</Th><Th className="text-right">Refunded</Th><Th className="text-right">Remaining</Th><Th>Status</Th><Th>Collected by</Th><Th>Time</Th></tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {items.map((p: any) => (
-                    <tr key={p.id} onClick={() => openDetail(p.id)} className="cursor-pointer hover:bg-slate-50/70">
-                      <Td className="font-medium text-slate-900">{p.payment_number}<div className="text-[10px] font-normal text-slate-400">{p.gateway_order_id ?? p.reference ?? ""}</div></Td>
-                      <Td><Link to={`/invoices/${p.invoice_id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-brand-700 hover:underline">{p.invoice_number}</Link><div className="text-[10px] text-slate-400">{p.customer_name ?? "Walk-in"}</div></Td>
+                    <tr key={p.id} onClick={() => openDetail(p.id)} className="cursor-pointer hover:bg-canvas">
+                      <Td className="font-medium text-ink-900">{p.payment_number}<div className="text-[10px] font-normal text-muted">{p.gateway_order_id ?? p.reference ?? ""}</div></Td>
+                      <Td><Link to={`/invoices/${p.invoice_id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-brand-700 hover:underline">{p.invoice_number}</Link><div className="text-[10px] text-muted">{p.customer_name ?? "Walk-in"}</div></Td>
                       <Td>{METHOD_LABEL[p.method] ?? p.method}</Td>
                       <Td><ModeBadge mode={p.mode} />{p.provider && p.provider !== "SANDBOX" && p.provider !== "COUNTER" && <Badge tone="slate" className="ml-1">{p.provider}</Badge>}</Td>
-                      <Td className="text-right font-semibold text-slate-900">{inr(p.amount_paise)}</Td>
-                      <Td className="text-right text-slate-500">{p.refunded_paise > 0 ? `−${inr(p.refunded_paise)}` : "—"}</Td>
+                      <Td className="text-right font-semibold text-ink-900">{inr(p.amount_paise)}</Td>
+                      <Td className="text-right text-muted">{p.refunded_paise > 0 ? `−${inr(p.refunded_paise)}` : "-"}</Td>
+                      <Td className="text-right text-muted">{["SUCCESS", "PARTIALLY_REFUNDED", "REFUNDED"].includes(p.status) ? inr(p.refundable_paise ?? 0) : "-"}</Td>
                       <Td><Badge tone={toneForStatus(p.status)} dot>{humanize(p.status)}</Badge></Td>
-                      <Td className="text-xs text-slate-500">{p.collected_by_name ?? "—"}</Td>
-                      <Td className="text-xs text-slate-500">{fmtDateTime(p.created_at)}</Td>
+                      <Td className="text-xs text-muted">{p.collected_by_name ?? "-"}</Td>
+                      <Td className="text-xs text-muted">{fmtDateTime(p.created_at)}</Td>
                     </tr>
                   ))}
                 </tbody>
@@ -297,12 +329,12 @@ export default function PaymentsPage() {
             {refundsLoading && !pendingRefunds.length && !allRefunds.length ? <LoadingBlock /> : pendingRefunds.length === 0 ? (
               <EmptyState icon={<RotateCcw className="h-5 w-5" />} title="No refunds waiting for approval" />
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line">
                 {pendingRefunds.map((r: any) => (
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800">{r.refund_number} · {inr(r.amount_paise)} <span className="text-xs font-normal text-slate-500">· {METHOD_LABEL[r.method] ?? r.method} · invoice {r.invoice_number}</span></p>
-                      <p className="text-[11px] text-slate-500">{r.reason} · requested by {r.created_by_name ?? "—"} · {fmtDateTime(r.created_at)}</p>
+                      <p className="text-sm font-medium text-ink-800">{r.refund_number} · {inr(r.amount_paise)} <span className="text-xs font-normal text-muted">· {METHOD_LABEL[r.method] ?? r.method} · invoice {r.invoice_number}</span></p>
+                      <p className="text-[11px] text-muted">{r.reason} · requested by {r.created_by_name ?? "-"} · {fmtDateTime(r.created_at)}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="amber">Pending</Badge>
@@ -311,7 +343,7 @@ export default function PaymentsPage() {
                           <Button size="sm" loading={busy === "ref-" + r.id} onClick={() => decideRefund(r.id, "approve")}>Approve &amp; process</Button>
                           <Button size="sm" variant="secondary" onClick={() => { setRejectRefund(r); setRejectReason(""); }}>Reject</Button>
                         </>
-                      ) : <span className="text-[11px] text-slate-400">Manager approval required</span>}
+                      ) : <span className="text-[11px] text-muted">Manager approval required</span>}
                     </div>
                   </li>
                 ))}
@@ -322,19 +354,19 @@ export default function PaymentsPage() {
           <SectionCard title="All refunds" subtitle="Processed, pending and rejected refund records" bodyClassName="p-0 sm:p-0">
             {allRefunds.length === 0 ? <EmptyState title="No refunds recorded yet" /> : (
               <TableWrap>
-                <thead className="bg-slate-50/70"><tr><Th>Refund</Th><Th>Invoice</Th><Th>Payment</Th><Th>Mode</Th><Th>Reason</Th><Th>Status</Th><Th className="text-right">Amount</Th><Th>Requested</Th><Th>Processed</Th></tr></thead>
-                <tbody className="divide-y divide-slate-100">
+                <thead className="bg-canvas"><tr><Th>Refund</Th><Th>Invoice</Th><Th>Payment</Th><Th>Mode</Th><Th>Reason</Th><Th>Status</Th><Th className="text-right">Amount</Th><Th>Requested</Th><Th>Processed</Th></tr></thead>
+                <tbody className="divide-y divide-line">
                   {allRefunds.map((r: any) => (
                     <tr key={r.id}>
-                      <Td className="font-medium text-slate-900">{r.refund_number}</Td>
+                      <Td className="font-medium text-ink-900">{r.refund_number}</Td>
                       <Td><Link to={`/invoices/${r.invoice_id}`} className="font-medium text-brand-700 hover:underline">{r.invoice_number}</Link></Td>
-                      <Td className="text-xs text-slate-500">{r.payment_number} · {METHOD_LABEL[r.method] ?? r.method}</Td>
+                      <Td className="text-xs text-muted">{r.payment_number} · {METHOD_LABEL[r.method] ?? r.method}</Td>
                       <Td><ModeBadge mode={r.mode} /></Td>
-                      <Td className="max-w-[220px]"><div className="truncate text-xs text-slate-600" title={r.reason}>{r.reason}</div><div className="text-[10px] text-slate-400">by {r.created_by_name ?? "—"}{r.approved_by_name ? ` · approved by ${r.approved_by_name}` : ""}</div></Td>
+                      <Td className="max-w-[220px]"><div className="truncate text-xs text-ink-600" title={r.reason}>{r.reason}</div><div className="text-[10px] text-muted">by {r.created_by_name ?? "-"}{r.approved_by_name ? ` · approved by ${r.approved_by_name}` : ""}</div></Td>
                       <Td><Badge tone={toneForStatus(r.status)} dot>{humanize(r.status)}</Badge></Td>
-                      <Td className="text-right font-semibold text-slate-900">{inr(r.amount_paise)}</Td>
-                      <Td className="text-xs text-slate-500">{fmtDateTime(r.created_at)}</Td>
-                      <Td className="text-xs text-slate-500">{r.processed_at ? fmtDateTime(r.processed_at) : "—"}</Td>
+                      <Td className="text-right font-semibold text-ink-900">{inr(r.amount_paise)}</Td>
+                      <Td className="text-xs text-muted">{fmtDateTime(r.created_at)}</Td>
+                      <Td className="text-xs text-muted">{r.processed_at ? fmtDateTime(r.processed_at) : "-"}</Td>
                     </tr>
                   ))}
                 </tbody>
@@ -346,7 +378,7 @@ export default function PaymentsPage() {
 
       {tab === "recon" && (
         <>
-          <div className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 sm:px-4">
+          <div className="flex flex-wrap items-end gap-2.5 kb-panel px-3 py-3 sm:px-4">
             <Field label="From"><Input type="date" value={reconFrom} onChange={(e) => setReconFrom(e.target.value)} className="w-40" /></Field>
             <Field label="To"><Input type="date" value={reconTo} onChange={(e) => setReconTo(e.target.value)} className="w-40" /></Field>
             <Button variant="secondary" onClick={loadRecon} loading={reconLoading} icon={<RefreshCw className="h-3.5 w-3.5" />}>Run reconciliation</Button>
@@ -358,11 +390,11 @@ export default function PaymentsPage() {
                 <SectionCard title="Provider totals" subtitle={`${recon.from} to ${recon.to}`} bodyClassName="p-0 sm:p-0">
                   {(recon.providers ?? []).length === 0 ? <EmptyState title="No transactions in this period" /> : (
                     <TableWrap>
-                      <thead className="bg-slate-50/70"><tr><Th>Provider</Th><Th>Mode</Th><Th className="text-right">Txn</Th><Th className="text-right">Collected</Th><Th className="text-right">Pending</Th><Th className="text-right">Failed</Th><Th className="text-right">Refunded</Th></tr></thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <thead className="bg-canvas"><tr><Th>Provider</Th><Th>Mode</Th><Th className="text-right">Txn</Th><Th className="text-right">Collected</Th><Th className="text-right">Pending</Th><Th className="text-right">Failed</Th><Th className="text-right">Refunded</Th></tr></thead>
+                      <tbody className="divide-y divide-line">
                         {recon.providers.map((p: any) => (
                           <tr key={p.provider + p.mode}>
-                            <Td className="font-medium text-slate-900">{p.provider}</Td><Td><ModeBadge mode={p.mode} /></Td>
+                            <Td className="font-medium text-ink-900">{p.provider}</Td><Td><ModeBadge mode={p.mode} /></Td>
                             <Td className="text-right">{p.count}</Td><Td className="text-right font-medium">{inr(p.collectedPaise)}</Td>
                             <Td className="text-right">{inr(p.pendingPaise)}</Td><Td className="text-right">{inr(p.failedPaise)}</Td><Td className="text-right text-red-700">{inr(p.refundedPaise)}</Td>
                           </tr>
@@ -392,15 +424,15 @@ export default function PaymentsPage() {
               <SectionCard title="Settlement records" bodyClassName="p-0 sm:p-0">
                 {(recon.settlements ?? []).length === 0 ? <EmptyState title="No settlements recorded yet" description="Record a bank deposit or gateway settlement to reconcile it against system totals." /> : (
                   <TableWrap>
-                    <thead className="bg-slate-50/70"><tr><Th>Provider</Th><Th>Settlement ref</Th><Th>Period</Th><Th className="text-right">System</Th><Th className="text-right">Settled</Th><Th className="text-right">Txn</Th><Th>Status</Th><Th>Recorded</Th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <thead className="bg-canvas"><tr><Th>Provider</Th><Th>Settlement ref</Th><Th>Period</Th><Th className="text-right">System</Th><Th className="text-right">Settled</Th><Th className="text-right">Txn</Th><Th>Status</Th><Th>Recorded</Th></tr></thead>
+                    <tbody className="divide-y divide-line">
                       {recon.settlements.map((s: any) => (
                         <tr key={s.id}>
-                          <Td className="font-medium text-slate-900">{s.provider}</Td><Td>{s.settlement_ref}</Td>
-                          <Td className="text-xs text-slate-500">{fmtDateTime(s.period_start)} – {fmtDateTime(s.period_end)}</Td>
+                          <Td className="font-medium text-ink-900">{s.provider}</Td><Td>{s.settlement_ref}</Td>
+                          <Td className="text-xs text-muted">{fmtDateTime(s.period_start)} – {fmtDateTime(s.period_end)}</Td>
                           <Td className="text-right">{inr(s.system_amount_paise)}</Td><Td className="text-right">{inr(s.settled_amount_paise)}</Td><Td className="text-right">{s.transaction_count}</Td>
                           <Td><Badge tone={toneForStatus(s.status)} dot>{humanize(s.status)}</Badge></Td>
-                          <Td className="text-xs text-slate-500">{fmtDateTime(s.created_at)}</Td>
+                          <Td className="text-xs text-muted">{fmtDateTime(s.created_at)}</Td>
                         </tr>
                       ))}
                     </tbody>
@@ -412,9 +444,9 @@ export default function PaymentsPage() {
                 <SectionCard title="Refunds by mode" subtitle="Processed refunds in this period" bodyClassName="p-4">
                   <div className="flex flex-wrap gap-3">
                     {recon.refunds.map((r: any) => (
-                      <div key={r.mode} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs">
-                        <RotateCcw className="h-3.5 w-3.5 text-red-500" /> <span className="font-medium text-slate-700">{r.mode === "SANDBOX" ? "Sandbox (simulated)" : "Counter"}</span>
-                        <span className="text-slate-500">· {r.count} refund{r.count === 1 ? "" : "s"}</span><span className="font-semibold text-slate-900">{inr(r.amount_paise)}</span>
+                      <div key={r.mode} className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2 text-xs">
+                        <RotateCcw className="h-3.5 w-3.5 text-red-500" /> <span className="font-medium text-ink-700">{r.mode === "SANDBOX" ? "Sandbox (simulated)" : "Counter"}</span>
+                        <span className="text-muted">· {r.count} refund{r.count === 1 ? "" : "s"}</span><span className="font-semibold text-ink-900">{inr(r.amount_paise)}</span>
                       </div>
                     ))}
                   </div>
@@ -442,8 +474,11 @@ export default function PaymentsPage() {
                   <Button variant="secondary" className="text-red-700" loading={busy === "sim-" + detail.id + "FAILURE"} onClick={() => simulate(detail.id, "FAILURE")}>Simulate failure</Button>
                 </>
               )}
-              {can("payments.refund") && ["SUCCESS", "PARTIALLY_REFUNDED"].includes(detail.status) && detail.amount_paise - (detail.refunded_paise ?? 0) > 0 && (
-                <Button variant="secondary" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => openRefund({ ...detail, refunded_paise: detail.refunds.filter((r: any) => r.status === "PROCESSED").reduce((s: number, r: any) => s + r.amount_paise, 0) })}>Request refund</Button>
+              {can("payments.refund") && ["SUCCESS", "PARTIALLY_REFUNDED"].includes(detail.status) && (detail.available_refund_paise ?? 0) > 0 && (
+                <Button variant="secondary" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => openRefund(detail)}>Request refund</Button>
+              )}
+              {can("payments.refund") && detail.status === "REFUNDED" && (
+                <Button variant="secondary" disabled icon={<RotateCcw className="h-3.5 w-3.5" />}>Fully refunded</Button>
               )}
               <Link to={`/invoices/${detail.invoice_id}`} onClick={() => setDetailId(null)}><Button variant="ghost">Open invoice</Button></Link>
             </>
@@ -454,33 +489,40 @@ export default function PaymentsPage() {
         {detail && (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Amount</p><p className="mt-1 text-lg font-semibold text-slate-900">{inr(detail.amount_paise)}</p></div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Status</p><div className="mt-1.5"><Badge tone={toneForStatus(detail.status)} dot>{humanize(detail.status)}</Badge></div></div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Mode</p><div className="mt-1.5"><ModeBadge mode={detail.mode} /></div></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Original payment</p><p className="mt-1 text-lg font-semibold text-ink-900">{inr(detail.amount_paise)}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Total refunded</p><p className="mt-1 text-lg font-semibold text-ink-900">{inr(detail.refunded_paise ?? 0)}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Remaining refundable</p><p className="mt-1 text-lg font-semibold text-ink-900">{["SUCCESS", "PARTIALLY_REFUNDED", "REFUNDED"].includes(detail.status) ? inr(detail.refundable_paise ?? 0) : "-"}</p></div>
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Status</p><div className="mt-1.5"><Badge tone={toneForStatus(detail.status)} dot>{humanize(detail.status)}</Badge></div></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Mode</p><div className="mt-1.5"><ModeBadge mode={detail.mode} /></div></div>
+            </div>
+            {(detail.pending_refund_paise ?? 0) > 0 && (
+              <InfoNote tone="warning">Refunds pending approval: <strong>{inr(detail.pending_refund_paise)}</strong>. Available to request now: <strong>{inr(detail.available_refund_paise ?? 0)}</strong>.</InfoNote>
+            )}
             {(detail.mode === "SANDBOX" || detail.status === "PENDING") && (
               <InfoNote tone="warning"><strong>Simulated transaction.</strong> This payment was created by the sandbox simulator. It is not verified by any payment provider and no real money moved. Only a manual simulation (or a verified live webhook for LIVE payments) can change its status.</InfoNote>
             )}
             {detail.failure_reason && <InfoNote tone="warning"><strong>Failure reason:</strong> {detail.failure_reason}</InfoNote>}
             <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Invoice</span><span className="font-medium text-slate-900">{detail.invoice_number}</span></div>
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Method</span><span className="font-medium text-slate-900">{METHOD_LABEL[detail.method] ?? detail.method}</span></div>
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Provider</span><span className="font-medium text-slate-900">{detail.provider}</span></div>
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Reference</span><span className="font-medium text-slate-900">{detail.reference || "—"}</span></div>
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Gateway order ID</span><span className="font-mono text-xs text-slate-800">{detail.gateway_order_id || "—"}</span></div>
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Gateway payment ID</span><span className="font-mono text-xs text-slate-800">{detail.gateway_payment_id || "—"}</span></div>
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Idempotency key</span><span className="max-w-[160px] truncate font-mono text-xs text-slate-800" title={detail.idempotency_key ?? ""}>{detail.idempotency_key || "—"}</span></div>
-              <div className="flex justify-between border-b border-slate-100 py-1.5"><span className="text-slate-500">Recorded</span><span className="font-medium text-slate-900">{fmtDateTime(detail.created_at)}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Invoice</span><span className="font-medium text-ink-900">{detail.invoice_number}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Method</span><span className="font-medium text-ink-900">{METHOD_LABEL[detail.method] ?? detail.method}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Provider</span><span className="font-medium text-ink-900">{detail.provider}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Reference</span><span className="font-medium text-ink-900">{detail.reference || "-"}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Gateway order ID</span><span className="font-mono text-xs text-ink-800">{detail.gateway_order_id || "-"}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Gateway payment ID</span><span className="font-mono text-xs text-ink-800">{detail.gateway_payment_id || "-"}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Idempotency key</span><span className="max-w-[160px] truncate font-mono text-xs text-ink-800" title={detail.idempotency_key ?? ""}>{detail.idempotency_key || "-"}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-muted">Recorded</span><span className="font-medium text-ink-900">{fmtDateTime(detail.created_at)}</span></div>
             </div>
 
             <div>
-              <h4 className="mb-1.5 text-sm font-semibold text-slate-900">Attempts</h4>
-              {(detail.attempts ?? []).length === 0 ? <p className="text-xs text-slate-500">No attempts recorded.</p> : (
-                <TableWrap className="rounded-xl border border-slate-200">
-                  <thead className="bg-slate-50/70"><tr><Th>Time</Th><Th>Provider</Th><Th>Status</Th><Th>Error</Th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
+              <h4 className="mb-1.5 text-sm font-semibold text-ink-900">Attempts</h4>
+              {(detail.attempts ?? []).length === 0 ? <p className="text-xs text-muted">No attempts recorded.</p> : (
+                <TableWrap className="rounded-[10px] border border-line">
+                  <thead className="bg-canvas"><tr><Th>Time</Th><Th>Provider</Th><Th>Status</Th><Th>Error</Th></tr></thead>
+                  <tbody className="divide-y divide-line">
                     {detail.attempts.map((a: any) => (
-                      <tr key={a.id}><Td className="text-xs text-slate-500">{fmtDateTime(a.created_at)}</Td><Td className="text-xs">{a.provider}</Td><Td><Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge></Td><Td className="text-xs text-slate-500">{a.error ?? "—"}</Td></tr>
+                      <tr key={a.id}><Td className="text-xs text-muted">{fmtDateTime(a.created_at)}</Td><Td className="text-xs">{a.provider}</Td><Td><Badge tone={toneForStatus(a.status)}>{humanize(a.status)}</Badge></Td><Td className="text-xs text-muted">{a.error ?? "-"}</Td></tr>
                     ))}
                   </tbody>
                 </TableWrap>
@@ -488,12 +530,12 @@ export default function PaymentsPage() {
             </div>
 
             <div>
-              <h4 className="mb-1.5 text-sm font-semibold text-slate-900">Refunds on this payment</h4>
-              {(detail.refunds ?? []).length === 0 ? <p className="text-xs text-slate-500">No refunds.</p> : (
-                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              <h4 className="mb-1.5 text-sm font-semibold text-ink-900">Refunds on this payment</h4>
+              {(detail.refunds ?? []).length === 0 ? <p className="text-xs text-muted">No refunds.</p> : (
+                <ul className="divide-y divide-line rounded-[10px] border border-line">
                   {detail.refunds.map((r: any) => (
                     <li key={r.id} className="flex items-start justify-between gap-2 px-3 py-2.5 text-xs">
-                      <div><p className="font-medium text-slate-800">{r.refund_number} · {inr(r.amount_paise)}</p><p className="text-slate-500">{r.reason}</p><p className="text-[10px] text-slate-400">{fmtDateTime(r.created_at)} · {r.mode === "SANDBOX" ? "simulated" : "counter"}</p></div>
+                      <div><p className="font-medium text-ink-800">{r.refund_number} · {inr(r.amount_paise)}</p><p className="text-muted">{r.reason}</p>{r.failure_reason && <p className="text-red-600">{r.failure_reason}</p>}<p className="text-[10px] text-muted">{fmtDateTime(r.created_at)} · {r.mode === "SANDBOX" ? "simulated" : "counter"}</p></div>
                       <Badge tone={toneForStatus(r.status)}>{humanize(r.status)}</Badge>
                     </li>
                   ))}
@@ -507,17 +549,27 @@ export default function PaymentsPage() {
       {/* Refund request modal */}
       <Modal
         open={!!refundFor}
-        onClose={() => setRefundFor(null)}
+        onClose={closeRefund}
         title="Request refund"
-        subtitle={refundFor ? `${refundFor.payment_number} · refundable up to ${inr(refundFor.refundable)}${refundFor.mode === "SANDBOX" ? " · sandbox (simulated)" : ""}` : undefined}
+        subtitle={refundFor ? `${refundFor.payment_number}${refundFor.mode === "SANDBOX" ? " · sandbox (simulated)" : ""}` : undefined}
         size="sm"
-        footer={<><Button variant="secondary" onClick={() => setRefundFor(null)}>Close</Button><Button variant="danger" loading={busy === "refund"} onClick={submitRefund}>{can("payments.refund.approve") ? "Process refund" : "Send for approval"}</Button></>}
+        footer={<><Button variant="secondary" onClick={closeRefund}>Close</Button><Button variant="danger" loading={busy === "refund"} disabled={!refundFor || refundFor.available <= 0} onClick={submitRefund}>{can("payments.refund.approve") ? "Process refund" : "Send for approval"}</Button></>}
       >
-        <div className="space-y-3">
-          <Field label="Refund amount (₹)" required><Input type="number" min={0.01} step="0.01" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} /></Field>
-          <Field label="Reason" required><Textarea value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="e.g. Order cancelled after payment" /></Field>
-          <InfoNote>{can("payments.refund.approve") ? "You can approve refunds, so this is processed immediately: a credit note, stock reversal and audit entry are created." : "A manager must approve this refund before it is processed. You can track it under Refunds."}</InfoNote>
-        </div>
+        {refundFor && (
+          <div className="space-y-3">
+            <div className="rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-xs">
+              <div className="flex justify-between"><span className="text-muted">Original payment</span><span className="font-medium text-ink-900">{inr(refundFor.amount_paise)}</span></div>
+              <div className="mt-1 flex justify-between"><span className="text-muted">Total refunded</span><span className="font-medium text-ink-900">{inr(refundFor.refunded)}</span></div>
+              <div className="mt-1 flex justify-between"><span className="text-muted">Remaining refundable</span><span className="font-semibold text-ink-900">{inr(refundFor.refundable)}</span></div>
+              {refundFor.pending > 0 && <div className="mt-1 flex justify-between"><span className="text-muted">Pending approval</span><span className="font-medium text-amber-700">{inr(refundFor.pending)}</span></div>}
+              <div className="mt-1 flex justify-between border-t border-line pt-1"><span className="text-muted">Available now</span><span className="font-semibold text-ink-900">{inr(refundFor.available)}</span></div>
+            </div>
+            {refundError && <div role="alert" className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">{refundError}</div>}
+            <Field label="Refund amount (₹)" required hint={`Up to ${inr(refundFor.available)}`}><Input type="number" min={0.01} step="0.01" max={refundFor.available / 100} value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} /></Field>
+            <Field label="Reason" required><Textarea value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="e.g. Order cancelled after payment" /></Field>
+            <InfoNote>{can("payments.refund.approve") ? "You can approve refunds, so this is processed immediately: a credit note, stock reversal and audit entry are created." : "A manager must approve this refund before it is processed. You can track it under Refunds."}</InfoNote>
+          </div>
+        )}
       </Modal>
 
       {/* Reject refund modal */}

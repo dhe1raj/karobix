@@ -82,7 +82,7 @@ export default function ExpensesPage() {
     setBusy("delete");
     try {
       await del(`/api/expenses/${deleteTarget.id}`);
-      toast.success("Expense deleted — the change is audit-logged");
+      toast.success("Expense deleted - the change is audit-logged");
       setDeleteTarget(null);
       load(true);
     } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(null); }
@@ -107,20 +107,20 @@ export default function ExpensesPage() {
       {error && <ErrorBanner message={error} onRetry={() => load()} />}
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Total expenses in view" value={inr(summary.totalPaise)} hint={`${summary.count} entries`} icon={<Wallet className="h-4 w-4" />} tone="slate" />
-        <StatCard label="Largest category" value={summary.byCategory?.[0]?.category ?? "—"} hint={summary.byCategory?.[0] ? inr(summary.byCategory[0].amount_paise) : "No expenses"} tone="amber" />
+        <StatCard label="Largest category" value={summary.byCategory?.[0]?.category ?? "-"} hint={summary.byCategory?.[0] ? inr(summary.byCategory[0].amount_paise) : "No expenses"} tone="amber" />
         <StatCard label="Categories used" value={summary.byCategory?.length ?? 0} tone="teal" />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 sm:px-4">
+      <div className="flex flex-wrap items-center gap-2.5 kb-panel px-3 py-3 sm:px-4">
         <SearchInput value={q} onChange={setQ} placeholder="Search description, vendor, category…" className="w-full sm:w-64" />
         <Select value={category} onChange={(e) => setCategory(e.target.value)} className="w-44">
           <option value="">All categories</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" aria-label="From date" />
+        <div className="flex items-center gap-1.5 text-xs text-muted">
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" aria-label="From date" />
           <span>to</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-700" aria-label="To date" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-[8px] border border-line px-2 py-1.5 text-xs text-ink-700" aria-label="To date" />
           {(from || to) && <button onClick={() => { setFrom(""); setTo(""); }} className="text-xs font-medium text-brand-700 hover:underline">Clear</button>}
         </div>
       </div>
@@ -130,23 +130,23 @@ export default function ExpensesPage() {
           <EmptyState icon={<Wallet className="h-5 w-5" />} title="No expenses found" description="Record rent, salaries, utilities and other costs to see true profit on the dashboard." action={canManage ? <Button size="sm" onClick={openAdd}>Add expense</Button> : undefined} />
         ) : (
           <TableWrap>
-            <thead className="bg-slate-50/70"><tr><Th>Date</Th><Th>Category</Th><Th>Description</Th><Th>Vendor</Th><Th>Branch</Th><Th>Method</Th><Th className="text-right">Amount</Th><Th>Recorded by</Th>{canManage && <Th />}</tr></thead>
-            <tbody className="divide-y divide-slate-100">
+            <thead className="bg-canvas"><tr><Th>Date</Th><Th>Category</Th><Th>Description</Th><Th>Vendor</Th><Th>Branch</Th><Th>Method</Th><Th className="text-right">Amount</Th><Th>Recorded by</Th>{canManage && <Th />}</tr></thead>
+            <tbody className="divide-y divide-line">
               {items.map((e: any) => (
-                <tr key={e.id} className="hover:bg-slate-50/60">
-                  <Td className="text-xs text-slate-500">{fmtDate(istDateOf(e.paid_at))}</Td>
+                <tr key={e.id} className="hover:bg-canvas">
+                  <Td className="text-xs text-muted">{fmtDate(istDateOf(e.paid_at))}</Td>
                   <Td><Badge tone="slate">{e.category}</Badge></Td>
-                  <Td className="max-w-[240px]"><div className="truncate text-slate-700" title={e.description ?? ""}>{e.description ?? "—"}</div></Td>
-                  <Td className="text-xs text-slate-500">{e.vendor ?? "—"}</Td>
-                  <Td className="text-xs text-slate-500">{e.branch_name ?? "—"}</Td>
-                  <Td className="text-xs text-slate-600">{e.payment_method}</Td>
-                  <Td className="text-right font-semibold text-slate-900">{inr(e.amount_paise)}</Td>
-                  <Td className="text-xs text-slate-500">{e.created_by_name ?? "—"}</Td>
+                  <Td className="max-w-[240px]"><div className="truncate text-ink-700" title={e.description ?? ""}>{e.description ?? "-"}</div></Td>
+                  <Td className="text-xs text-muted">{e.vendor ?? "-"}</Td>
+                  <Td className="text-xs text-muted">{e.branch_name ?? "-"}</Td>
+                  <Td className="text-xs text-ink-600">{e.payment_method}</Td>
+                  <Td className="text-right font-semibold text-ink-900">{inr(e.amount_paise)}</Td>
+                  <Td className="text-xs text-muted">{e.created_by_name ?? "-"}</Td>
                   {canManage && (
                     <Td>
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openEdit(e)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Edit expense"><Pencil className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => setDeleteTarget(e)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Delete expense"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button onClick={() => openEdit(e)} className="rounded-lg p-2 text-muted hover:bg-canvas hover:text-ink-700" aria-label="Edit expense"><Pencil className="h-3.5 w-3.5" /></button>
+                        <button onClick={() => setDeleteTarget(e)} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Delete expense"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </Td>
                   )}
@@ -190,7 +190,7 @@ export default function ExpensesPage() {
         size="sm"
         footer={<><Button variant="secondary" onClick={() => setDeleteTarget(null)}>Keep it</Button><Button variant="danger" loading={busy === "delete"} onClick={confirmDelete}>Delete expense</Button></>}
       >
-        <p className="text-sm text-slate-600">The expense is removed from reports and dashboard totals. The deletion is written to the audit log.</p>
+        <p className="text-sm text-ink-600">The expense is removed from reports and dashboard totals. The deletion is written to the audit log.</p>
       </Modal>
     </div>
   );

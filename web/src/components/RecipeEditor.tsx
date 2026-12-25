@@ -90,11 +90,11 @@ export default function RecipeEditor({ productId, productName, open, onClose, ca
         <div className="space-y-4">
           {!canEdit && <InfoNote>You can view this recipe but your role cannot change it.</InfoNote>}
           <div className="space-y-2">
-            {rows.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 px-3 py-5 text-center text-xs text-slate-500">No ingredients mapped yet. Stock will not be deducted for this product until you add a recipe.</p>}
+            {rows.length === 0 && <p className="rounded-[10px] border border-dashed border-line px-3 py-5 text-center text-xs text-muted">No ingredients mapped yet. Stock will not be deducted for this product until you add a recipe.</p>}
             {rows.map((r, i) => {
               const ing = ingById.get(r.ingredientId);
               return (
-                <div key={i} className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 p-2.5">
+                <div key={i} className="flex flex-wrap items-end gap-2 rounded-[10px] border border-line p-2.5">
                   <div className="min-w-[160px] flex-1">
                     <Select value={r.ingredientId} disabled={!canEdit} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, ingredientId: e.target.value } : x)))}>
                       <option value="">Select ingredient…</option>
@@ -104,10 +104,10 @@ export default function RecipeEditor({ productId, productName, open, onClose, ca
                   <div className="w-28">
                     <Input type="number" min={0} step="0.001" disabled={!canEdit} value={r.quantity} onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} placeholder="Qty" />
                   </div>
-                  <span className="mb-2 w-8 text-xs text-slate-500">{ing?.unit ?? ""}</span>
-                  <span className="mb-2 w-24 text-right text-xs text-slate-500">{ing && Number(r.quantity) > 0 ? inr(Math.round(Number(r.quantity) * ing.cost_per_unit_paise)) : "—"}</span>
+                  <span className="mb-2 w-8 text-xs text-muted">{ing?.unit ?? ""}</span>
+                  <span className="mb-2 w-24 text-right text-xs text-muted">{ing && Number(r.quantity) > 0 ? inr(Math.round(Number(r.quantity) * ing.cost_per_unit_paise)) : "-"}</span>
                   {canEdit && (
-                    <button type="button" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} className="mb-1 rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove ingredient"><Trash2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} className="mb-1 rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove ingredient"><Trash2 className="h-4 w-4" /></button>
                   )}
                 </div>
               );
@@ -124,12 +124,12 @@ export default function RecipeEditor({ productId, productName, open, onClose, ca
             <Field label="Notes"><Input disabled={!canEdit} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Garnish with fried onions" /></Field>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 rounded-xl bg-slate-50 p-3.5 text-center">
-            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Plate cost</p><p className="mt-1 text-base font-semibold text-slate-900">{inr(costPaise)}</p></div>
-            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Selling price</p><p className="mt-1 text-base font-semibold text-slate-900">{inr(pricePaise)}</p></div>
-            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Gross margin</p><p className={`mt-1 text-base font-semibold ${marginPaise >= 0 ? "text-emerald-700" : "text-red-700"}`}>{inr(marginPaise)} <span className="text-xs font-normal">({marginPct}%)</span></p></div>
+          <div className="grid grid-cols-3 gap-3 rounded-[10px] bg-canvas p-3.5 text-center">
+            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Plate cost</p><p className="mt-1 text-base font-semibold text-ink-900">{inr(costPaise)}</p></div>
+            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Selling price</p><p className="mt-1 text-base font-semibold text-ink-900">{inr(pricePaise)}</p></div>
+            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Gross margin</p><p className={`mt-1 text-base font-semibold ${marginPaise >= 0 ? "text-emerald-700" : "text-red-700"}`}>{inr(marginPaise)} <span className="text-xs font-normal">({marginPct}%)</span></p></div>
           </div>
-          <p className="text-[11px] leading-relaxed text-slate-500">
+          <p className="text-[11px] leading-relaxed text-muted">
             Cost is based on each ingredient's current cost per unit. When a bill's first payment is confirmed, these quantities are deducted from the branch's stock. Refunds and cancellations reverse the deduction proportionally in the stock ledger.
           </p>
         </div>

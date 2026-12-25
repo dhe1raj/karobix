@@ -116,12 +116,12 @@ export default function BranchesPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-semibold tracking-tight text-slate-900">{b.name}</h2>
+                    <h2 className="text-base font-semibold tracking-tight text-ink-900">{b.name}</h2>
                     <span className="rounded-md bg-ink-900 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">{b.code}</span>
                     <Badge tone={b.is_active ? "green" : "slate"}>{b.is_active ? "Active" : "Inactive"}</Badge>
                     {branchId === b.id && <Badge tone="teal">Selected in top bar</Badge>}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">{b.address ?? "No address"}{b.city ? `, ${b.city}` : ""}{b.state_code ? ` · State code ${b.state_code}` : ""}</p>
+                  <p className="mt-1 text-xs text-muted">{b.address ?? "No address"}{b.city ? `, ${b.city}` : ""}{b.state_code ? ` · State code ${b.state_code}` : ""}</p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
                   {canManage && <Button size="sm" variant="secondary" onClick={() => openEdit(b)}>Edit</Button>}
@@ -129,16 +129,16 @@ export default function BranchesPage() {
                 </div>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                <div className="flex justify-between gap-2"><dt className="text-slate-500">Timings</dt><dd className="font-medium text-slate-800">{b.open_time}–{b.close_time}</dd></div>
-                <div className="flex justify-between gap-2"><dt className="text-slate-500">Invoice prefix</dt><dd className="font-mono font-medium text-slate-800">{b.invoice_prefix ?? "INV"}</dd></div>
-                <div className="flex justify-between gap-2"><dt className="text-slate-500">Phone</dt><dd className="truncate font-medium text-slate-800">{b.phone ?? "—"}</dd></div>
-                <div className="flex justify-between gap-2"><dt className="text-slate-500">GSTIN</dt><dd className="truncate font-mono text-[11px] font-medium text-slate-800">{b.gstin ?? "—"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Timings</dt><dd className="font-medium text-ink-800">{b.open_time}–{b.close_time}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Invoice prefix</dt><dd className="font-mono font-medium text-ink-800">{b.invoice_prefix ?? "INV"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">Phone</dt><dd className="truncate font-medium text-ink-800">{b.phone ?? "-"}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted">GSTIN</dt><dd className="truncate font-mono text-[11px] font-medium text-ink-800">{b.gstin ?? "-"}</dd></div>
               </dl>
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-4">
                 {[
                   { l: "Staff", v: b.employee_count }, { l: "Tables", v: b.table_count }, { l: "Invoices", v: b.invoice_count }, { l: "Revenue", v: inr(b.revenue_paise) },
                 ].map((x) => (
-                  <div key={x.l} className="rounded-lg bg-slate-50 px-2.5 py-1.5"><p className="text-[10px] font-medium text-slate-400">{x.l}</p><p className="truncate text-sm font-semibold text-slate-900">{x.v}</p></div>
+                  <div key={x.l} className="rounded-lg bg-canvas px-2.5 py-1.5"><p className="text-[10px] font-medium text-muted">{x.l}</p><p className="truncate text-sm font-semibold text-ink-900">{x.v}</p></div>
                 ))}
               </div>
             </Card>
@@ -160,22 +160,22 @@ export default function BranchesPage() {
           <EmptyState icon={<MonitorSmartphone className="h-5 w-5" />} title="No devices registered for this branch" description="Register each billing counter, kitchen screen or waiter tablet so you can identify where actions came from." />
         ) : (
           <TableWrap>
-            <thead className="bg-slate-50/70"><tr><Th>Device</Th><Th>Type</Th><Th>Code</Th><Th>Registered</Th>{canManage && <Th />}</tr></thead>
-            <tbody className="divide-y divide-slate-100">
+            <thead className="bg-canvas"><tr><Th>Device</Th><Th>Type</Th><Th>Code</Th><Th>Registered</Th>{canManage && <Th />}</tr></thead>
+            <tbody className="divide-y divide-line">
               {devices.map((d) => (
                 <tr key={d.id}>
-                  <Td className="font-medium text-slate-800">{d.name}</Td>
+                  <Td className="font-medium text-ink-800">{d.name}</Td>
                   <Td><Badge tone="slate">{d.device_type.replace("_", " ")}</Badge></Td>
-                  <Td className="font-mono text-xs text-slate-600">{d.code}</Td>
-                  <Td className="text-xs text-slate-500">{fmtDateTime(d.created_at)}</Td>
-                  {canManage && <Td className="text-right"><button onClick={() => removeDevice(d)} disabled={busy === "device-" + d.id} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove device"><Trash2 className="h-3.5 w-3.5" /></button></Td>}
+                  <Td className="font-mono text-xs text-ink-600">{d.code}</Td>
+                  <Td className="text-xs text-muted">{fmtDateTime(d.created_at)}</Td>
+                  {canManage && <Td className="text-right"><button onClick={() => removeDevice(d)} disabled={busy === "device-" + d.id} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove device"><Trash2 className="h-3.5 w-3.5" /></button></Td>}
                 </tr>
               ))}
             </tbody>
           </TableWrap>
         )}
         {canManage && (
-          <div className="grid gap-2.5 border-t border-slate-100 bg-slate-50/50 px-4 py-4 sm:grid-cols-[1fr_170px_160px_auto] sm:px-5">
+          <div className="grid gap-2.5 border-t border-line bg-canvas/50 px-4 py-4 sm:grid-cols-[1fr_170px_160px_auto] sm:px-5">
             <Field label="Device name"><Input value={deviceForm.name} onChange={(e) => setDeviceForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. Billing Counter POS-2" /></Field>
             <Field label="Type">
               <Select value={deviceForm.deviceType} onChange={(e) => setDeviceForm((f) => ({ ...f, deviceType: e.target.value }))}>
@@ -188,8 +188,8 @@ export default function BranchesPage() {
         )}
       </SectionCard>
 
-      <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[11px] leading-relaxed text-slate-500">
-        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+      <div className="flex items-start gap-2 rounded-[10px] border border-line bg-white px-4 py-3 text-[11px] leading-relaxed text-muted">
+        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
         <span>Each branch keeps its own tables, orders, invoices, stock balances, expenses and staff assignments. Owners and company administrators see consolidated reports across branches; branch roles only see their assigned branch. Branch-specific menu pricing is supported by the database (products can belong to a branch) but is not yet exposed in the menu editor.</span>
       </div>
 
@@ -216,7 +216,7 @@ export default function BranchesPage() {
           <Field label="Closes at"><Input type="time" value={form.closeTime} onChange={(e) => setForm((f) => ({ ...f, closeTime: e.target.value }))} /></Field>
           <Field label="Invoice number prefix" hint="Joins the branch code on invoices, e.g. JUB → JUB-JUB-00001."><Input value={form.invoicePrefix} onChange={(e) => setForm((f) => ({ ...f, invoicePrefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) }))} /></Field>
           {modal.editing && (
-            <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3">
+            <div className="flex items-center rounded-[10px] border border-line bg-canvas px-3.5 py-3">
               <Toggle checked={form.isActive} onChange={(v) => setForm((f) => ({ ...f, isActive: v }))} label="Branch is active" hint="Inactive branches are hidden from the branch selector." />
             </div>
           )}

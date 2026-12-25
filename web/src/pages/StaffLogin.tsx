@@ -67,7 +67,7 @@ export default function StaffLogin({ mode }: { mode: "go" | "kitchen" }) {
   const Icon = isGo ? UtensilsCrossed : ChefHat;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-gradient-to-b from-canvas to-primary-soft/70 px-4 py-8">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-canvas px-4 py-8">
       <div className="w-full max-w-sm">
         <div className="mb-5 flex flex-col items-center text-center">
           <img src="/logo.svg" alt="" className="h-16 w-16 rounded-[20px] shadow-lg shadow-brand-900/15" />
@@ -80,7 +80,7 @@ export default function StaffLogin({ mode }: { mode: "go" | "kitchen" }) {
 
         <div className="rounded-[26px] border border-line bg-white p-5 shadow-xl shadow-ink-900/5 sm:p-6">
           <div className="mb-4 flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-brand-700"><Icon className="h-[19px] w-[19px]" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary-soft text-brand-700"><Icon className="h-[19px] w-[19px]" /></span>
             <div>
               <h1 className="text-base font-bold text-ink-900">{isGo ? "Waiter sign in" : "Kitchen sign in"}</h1>
               <p className="text-[11px] text-muted">Use the login your restaurant manager gave you.</p>
@@ -104,7 +104,7 @@ export default function StaffLogin({ mode }: { mode: "go" | "kitchen" }) {
           </form>
 
           {accounts.length > 0 && (
-            <div className="mt-5 rounded-2xl border border-line bg-canvas p-3.5">
+            <div className="mt-5 rounded-[10px] border border-line bg-canvas p-3.5">
               <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Demo {isGo ? "waiters" : "kitchen staff"} · password Demo@1234</div>
               <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {accounts.map((a) => (
@@ -113,7 +113,7 @@ export default function StaffLogin({ mode }: { mode: "go" | "kitchen" }) {
                     type="button"
                     disabled={busy !== null}
                     onClick={() => doLogin(a.email, a.password, a.email)}
-                    className="flex min-h-[42px] items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-2 text-left text-xs font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 disabled:opacity-50"
+                    className="flex min-h-[42px] items-center justify-between gap-2 rounded-[10px] border border-line bg-white px-3 py-2 text-left text-xs font-semibold text-ink-700 hover:border-brand-300 hover:bg-brand-50 disabled:opacity-50"
                   >
                     <span className="truncate">{a.name}</span>
                     {busy === a.email ? <Spinner className="h-3 w-3" /> : <span className="text-[10px] font-medium text-muted">Use</span>}

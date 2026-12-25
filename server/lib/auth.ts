@@ -35,18 +35,18 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export function createSession(input: {
+export async function createSession(input: {
   userId: string;
   tenantId: string | null;
   userRoleId: string | null;
   branchId: string | null;
   ip?: string | null;
   userAgent?: string | null;
-}): { token: string; sessionId: string } {
+}): Promise<{ token: string; sessionId: string }> {
   const token = randomBytes(32).toString("hex");
   const sessionId = uid();
   const expires = new Date(Date.now() + SESSION_TTL_MS).toISOString();
-  run(
+  await run(
     `INSERT INTO sessions (id, user_id, tenant_id, token_hash, user_role_id, active_branch_id, ip, user_agent, expires_at, created_at)
      VALUES (?,?,?,?,?,?,?,?,?,?)`,
     sessionId,
@@ -77,16 +77,16 @@ export function clearSessionCookie(c: Context): void {
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
 }
 
-export function permissionsForRole(roleId: string): string[] {
-  return all<{ code: string }>(
+export async function permissionsForRole(roleId: string): Promise<string[]> {
+  return (await all<{ code: string }>(
     `SELECT p.code FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = ?`,
     roleId,
-  ).map((r) => r.code);
+  )).map((r) => r.code);
 }
 
-export function loadAuthFromToken(token: string | undefined): Auth | null {
+export async function loadAuthFromToken(token: string | undefined): Promise<Auth | null> {
   if (!token) return null;
-  const row = get<any>(
+  const row = await get<any>(
     `SELECT s.id AS session_id, s.user_id, s.tenant_id, s.user_role_id, s.active_branch_id, s.expires_at, s.revoked_at,
             u.name AS user_name, u.email AS user_email, u.is_platform_admin, u.is_active
        FROM sessions s JOIN users u ON u.id = s.user_id
@@ -116,7 +116,7 @@ export function loadAuthFromToken(token: string | undefined): Auth | null {
   if (!row.tenant_id) return base;
 
   // Tenant membership must be active.
-  const member = get<any>(
+  const member = await get<any>(
     `SELECT tu.id, t.name AS tenant_name, t.status AS tenant_status
        FROM tenant_users tu JOIN tenants t ON t.id = tu.tenant_id
       WHERE tu.tenant_id = ? AND tu.user_id = ? AND tu.status = 'active'`,
@@ -127,7 +127,7 @@ export function loadAuthFromToken(token: string | undefined): Auth | null {
 
   // Pick the stored role, or the first assigned role of the user.
   let ur = row.user_role_id
-    ? get<any>(
+    ? await get<any>(
         `SELECT ur.id, ur.role_id, ur.branch_id, r.code AS role_code, r.name AS role_name, r.scope
            FROM user_roles ur JOIN roles r ON r.id = ur.role_id
           WHERE ur.id = ? AND ur.user_id = ? AND ur.tenant_id = ?`,
@@ -137,7 +137,7 @@ export function loadAuthFromToken(token: string | undefined): Auth | null {
       )
     : undefined;
   if (!ur) {
-    ur = get<any>(
+    ur = await get<any>(
       `SELECT ur.id, ur.role_id, ur.branch_id, r.code AS role_code, r.name AS role_name, r.scope
          FROM user_roles ur JOIN roles r ON r.id = ur.role_id
         WHERE ur.user_id = ? AND ur.tenant_id = ? ORDER BY (r.scope = 'tenant') DESC, ur.created_at LIMIT 1`,
@@ -149,9 +149,9 @@ export function loadAuthFromToken(token: string | undefined): Auth | null {
 
   // Branch-scoped roles are always pinned to their assigned branch.
   const branchId = ur.scope === "branch" ? ur.branch_id : row.active_branch_id ?? null;
-  const perms = permissionsForRole(ur.role_id);
-  const employee = get<{ id: string }>(
-    `SELECT id FROM employees WHERE tenant_id = ? AND user_id = ? AND is_active = 1 ORDER BY (branch_id = ?) DESC LIMIT 1`,
+  const perms = await permissionsForRole(ur.role_id);
+  const employee = await get<{ id: string }>(
+    `SELECT id FROM employees WHERE tenant_id = ? AND user_id = ? AND is_active = 1 ORDER BY CASE WHEN branch_id = ? THEN 0 ELSE 1 END LIMIT 1`,
     row.tenant_id,
     row.user_id,
     branchId ?? "",
@@ -174,7 +174,7 @@ export function loadAuthFromToken(token: string | undefined): Auth | null {
 export const attachAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, SESSION_COOKIE) ?? c.req.header("authorization")?.replace(/^Bearer\s+/i, "");
   try {
-    c.set("auth", loadAuthFromToken(token));
+    c.set("auth", await loadAuthFromToken(token));
   } catch {
     c.set("auth", null);
   }
@@ -216,36 +216,36 @@ export function perm(...codes: string[]): MiddlewareHandler<AppEnv> {
 }
 
 /** Returns a branch id to filter by, or null meaning "all branches". */
-export function resolveBranchFilter(auth: Auth, requested?: string | null): string | null {
+export async function resolveBranchFilter(auth: Auth, requested?: string | null): Promise<string | null> {
   if (!auth.tenantId) return null;
   if (auth.roleScope === "branch") return auth.branchId;
   if (!requested) return null;
-  const exists = get<{ id: string }>(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, requested, auth.tenantId);
+  const exists = await get<{ id: string }>(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, requested, auth.tenantId);
   if (!exists) fail(404, "Branch not found", "BRANCH_NOT_FOUND");
   return requested;
 }
 
 /** Resolve a concrete branch for a write operation. */
-export function requireBranch(auth: Auth, requested?: string | null): string {
+export async function requireBranch(auth: Auth, requested?: string | null): Promise<string> {
   if (!auth.tenantId) fail(403, "No organisation is linked to this account", "NO_TENANT");
   if (auth.roleScope === "branch") {
     if (!auth.branchId) fail(403, "No branch is assigned to your role", "NO_BRANCH");
     return auth.branchId!;
   }
   if (requested) {
-    const b = get<{ id: string }>(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, requested, auth.tenantId);
+    const b = await get<{ id: string }>(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, requested, auth.tenantId);
     if (!b) fail(404, "Branch not found", "BRANCH_NOT_FOUND");
     return b.id;
   }
-  const branches = all<{ id: string }>(`SELECT id FROM branches WHERE tenant_id = ? AND is_active = 1`, auth.tenantId);
+  const branches = await all<{ id: string }>(`SELECT id FROM branches WHERE tenant_id = ? AND is_active = 1`, auth.tenantId);
   if (branches.length === 1) return branches[0].id;
   fail(400, "Select a branch to continue", "BRANCH_REQUIRED");
 }
 
 /** Load a tenant-owned row or fail with 404 (never leaks rows from another tenant). */
-export function tenantRow<T = any>(table: string, id: string, tenantId: string, cols = "*"): T {
+export async function tenantRow<T = any>(table: string, id: string, tenantId: string, cols = "*"): Promise<T> {
   if (!/^[a-z_]+$/.test(table)) fail(500, "Invalid table");
-  const row = get<T>(`SELECT ${cols} FROM ${table} WHERE id = ? AND tenant_id = ?`, id, tenantId);
+  const row = await get<T>(`SELECT ${cols} FROM ${table} WHERE id = ? AND tenant_id = ?`, id, tenantId);
   if (!row) fail(404, "Record not found", "NOT_FOUND");
   return row;
 }
@@ -263,10 +263,10 @@ export function actorFrom(c: AppContext) {
   };
 }
 
-export function listBranchesFor(auth: Auth): { id: string; name: string; code: string }[] {
+export async function listBranchesFor(auth: Auth): Promise<{ id: string; name: string; code: string }[]> {
   if (!auth.tenantId) return [];
   if (auth.roleScope === "branch") {
-    return all(`SELECT id, name, code FROM branches WHERE tenant_id = ? AND id = ? ORDER BY name`, auth.tenantId, auth.branchId ?? "");
+    return await all(`SELECT id, name, code FROM branches WHERE tenant_id = ? AND id = ? ORDER BY name`, auth.tenantId, auth.branchId ?? "");
   }
-  return all(`SELECT id, name, code FROM branches WHERE tenant_id = ? ORDER BY name`, auth.tenantId);
+  return await all(`SELECT id, name, code FROM branches WHERE tenant_id = ? ORDER BY name`, auth.tenantId);
 }

@@ -197,14 +197,14 @@ export default function TablesPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
-          { label: "Total tables", value: summary.total, cls: "text-slate-900" },
+          { label: "Total tables", value: summary.total, cls: "text-ink-900" },
           { label: "Available", value: summary.available, cls: "text-emerald-700" },
           { label: "Occupied", value: summary.occupied, cls: "text-amber-700" },
           { label: "Bill pending", value: summary.billPending, cls: "text-red-700" },
           { label: "Reserved", value: summary.reserved, cls: "text-violet-700" },
         ].map((s) => (
           <Card key={s.label} className="px-4 py-3">
-            <p className="text-[11px] font-medium text-slate-500">{s.label}</p>
+            <p className="text-[11px] font-medium text-muted">{s.label}</p>
             <p className={cx("mt-0.5 text-xl font-semibold tracking-tight", s.cls)}>{s.value}</p>
           </Card>
         ))}
@@ -216,7 +216,7 @@ export default function TablesPage() {
           value={areaFilter}
           onChange={setAreaFilter}
         />
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-emerald-400 bg-white" /> Available</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-amber-400 bg-amber-100" /> Occupied</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-red-400 bg-red-100" /> Bill pending</span>
@@ -238,24 +238,24 @@ export default function TablesPage() {
                   else if (t.status === "RESERVED") setOccupied(t);
                   else setOccupied(t);
                 }}
-                className={cx("flex flex-col rounded-2xl border-2 p-3.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition", style.card)}
+                className={cx("flex flex-col rounded-[10px] border-2 p-3.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition", style.card)}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-lg font-bold leading-none tracking-tight text-slate-900">{t.table_number}</p>
-                    <p className="mt-1 text-[11px] text-slate-500">{t.area_name ?? "No area"} · {t.capacity} seats</p>
+                    <p className="text-lg font-bold leading-none tracking-tight text-ink-900">{t.table_number}</p>
+                    <p className="mt-1 text-[11px] text-muted">{t.area_name ?? "No area"} · {t.capacity} seats</p>
                   </div>
                   <Badge tone={toneForStatus(t.status)} dot>{humanize(t.status)}</Badge>
                 </div>
                 {t.open_order_id ? (
-                  <div className="mt-3 space-y-1 border-t border-black/5 pt-2.5 text-[11px] text-slate-600">
-                    <div className="flex items-center justify-between gap-2 font-semibold text-slate-800"><span>{t.order_number}</span><span>{inr(t.open_order_total)}</span></div>
-                    <div className="flex items-center justify-between gap-2"><span>{t.waiter_name ?? "—"} · {t.item_count} item{t.item_count === 1 ? "" : "s"}</span><span className="inline-flex items-center gap-1 font-mono text-[10px]"><Clock3 className="h-3 w-3" />{elapsedMmSs(t.order_created_at, now)}</span></div>
+                  <div className="mt-3 space-y-1 border-t border-black/5 pt-2.5 text-[11px] text-ink-600">
+                    <div className="flex items-center justify-between gap-2 font-semibold text-ink-800"><span>{t.order_number}</span><span>{inr(t.open_order_total)}</span></div>
+                    <div className="flex items-center justify-between gap-2"><span>{t.waiter_name ?? "-"} · {t.item_count} item{t.item_count === 1 ? "" : "s"}</span><span className="inline-flex items-center gap-1 font-mono text-[10px]"><Clock3 className="h-3 w-3" />{elapsedMmSs(t.order_created_at, now)}</span></div>
                     {t.bill_requested_at && <div className="rounded-md bg-red-100/70 px-1.5 py-0.5 text-[10px] font-medium text-red-800">Bill requested {fmtTime(t.bill_requested_at)}</div>}
                   </div>
                 ) : t.reservation_id ? (
-                  <div className="mt-3 space-y-0.5 border-t border-black/5 pt-2.5 text-[11px] text-slate-600">
-                    <p className="font-semibold text-slate-800">{t.reservation_name} · {t.reservation_party_size} guests</p>
+                  <div className="mt-3 space-y-0.5 border-t border-black/5 pt-2.5 text-[11px] text-ink-600">
+                    <p className="font-semibold text-ink-800">{t.reservation_name} · {t.reservation_party_size} guests</p>
                     <p>Reserved for {fmtTime(t.reservation_at)}</p>
                   </div>
                 ) : (
@@ -269,19 +269,19 @@ export default function TablesPage() {
 
       {/* Reservations */}
       <Card>
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
-          <div><h2 className="text-sm font-semibold text-slate-900">Upcoming reservations</h2><p className="text-xs text-slate-500">Confirmed and seated bookings for this branch</p></div>
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
+          <div><h2 className="text-sm font-semibold text-ink-900">Upcoming reservations</h2><p className="text-xs text-muted">Confirmed and seated bookings for this branch</p></div>
           {(can("tables.manage") || can("orders.create")) && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setResModal(true)}>Add</Button>}
         </div>
         {reservations.length === 0 ? (
           <EmptyState icon={<CalendarClock className="h-5 w-5" />} title="No upcoming reservations" description="Add a booking to hold a table for a guest." />
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-line">
             {reservations.map((r: any) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800">{r.customer_name} <span className="text-xs font-normal text-slate-500">· {r.party_size} guests{r.table_number ? ` · Table ${r.table_number}` : ""}</span></p>
-                  <p className="text-[11px] text-slate-500">{fmtDateTime(r.reserved_at)}{r.phone ? ` · ${r.phone}` : ""}{r.notes ? ` · ${r.notes}` : ""}</p>
+                  <p className="text-sm font-medium text-ink-800">{r.customer_name} <span className="text-xs font-normal text-muted">· {r.party_size} guests{r.table_number ? ` · Table ${r.table_number}` : ""}</span></p>
+                  <p className="text-[11px] text-muted">{fmtDateTime(r.reserved_at)}{r.phone ? ` · ${r.phone}` : ""}{r.notes ? ` · ${r.notes}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={r.status === "SEATED" ? "violet" : "blue"}>{humanize(r.status)}</Badge>
@@ -301,9 +301,9 @@ export default function TablesPage() {
       {/* Start order on available table */}
       <Modal open={!!startTable} onClose={() => setStartTable(null)} title={startTable ? `Table ${startTable.table_number} is available` : ""} subtitle={startTable ? `${startTable.area_name ?? ""} · ${startTable.capacity} seats` : undefined} size="sm">
         <div className="space-y-3">
-          <p className="text-sm text-slate-600">Orders are taken by waiters in <strong>{BRAND.goName}</strong>. The order will appear here, on the kitchen display and at the billing counter as soon as it is sent.</p>
+          <p className="text-sm text-ink-600">Orders are taken by waiters in <strong>{BRAND.goName}</strong>. The order will appear here, on the kitchen display and at the billing counter as soon as it is sent.</p>
           {can("orders.create") ? (
-            <InfoNote>Your role can take orders. {can("go.access") ? `Open the waiter app at this table — it needs a waiter login.` : `Only waiter accounts can open ${BRAND.goName}; ask a waiter to take this table.`}</InfoNote>
+            <InfoNote>Your role can take orders. {can("go.access") ? `Open the waiter app at this table - it needs a waiter login.` : `Only waiter accounts can open ${BRAND.goName}; ask a waiter to take this table.`}</InfoNote>
           ) : (
             <InfoNote>Ask a waiter to take the order, or manage the order from the Orders page.</InfoNote>
           )}
@@ -338,21 +338,21 @@ export default function TablesPage() {
       >
         {occupied && (
           <div className="space-y-3 text-sm">
-            <div className="flex items-center gap-2"><Badge tone={toneForStatus(occupied.status)} dot>{humanize(occupied.status)}</Badge>{occupied.reservation_id && <span className="text-xs text-slate-500">Reserved for {occupied.reservation_name} at {fmtTime(occupied.reservation_at)}</span>}</div>
+            <div className="flex items-center gap-2"><Badge tone={toneForStatus(occupied.status)} dot>{humanize(occupied.status)}</Badge>{occupied.reservation_id && <span className="text-xs text-muted">Reserved for {occupied.reservation_name} at {fmtTime(occupied.reservation_at)}</span>}</div>
             {occupied.open_order_id ? (
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs text-slate-600">
-                <div className="flex justify-between"><span>Order</span><span className="font-semibold text-slate-900">{occupied.order_number}</span></div>
-                <div className="flex justify-between"><span>Waiter</span><span className="font-medium text-slate-800">{occupied.waiter_name ?? "—"}</span></div>
-                <div className="flex justify-between"><span>Items</span><span className="font-medium text-slate-800">{occupied.item_count}</span></div>
-                <div className="flex justify-between"><span>Running total</span><span className="font-semibold text-slate-900">{inr(occupied.open_order_total)}</span></div>
-                <div className="flex justify-between"><span>Open for</span><span className="font-mono text-slate-800">{elapsedMmSs(occupied.order_created_at, now)}</span></div>
+              <div className="space-y-2 rounded-[10px] border border-line bg-canvas p-3.5 text-xs text-ink-600">
+                <div className="flex justify-between"><span>Order</span><span className="font-semibold text-ink-900">{occupied.order_number}</span></div>
+                <div className="flex justify-between"><span>Waiter</span><span className="font-medium text-ink-800">{occupied.waiter_name ?? "-"}</span></div>
+                <div className="flex justify-between"><span>Items</span><span className="font-medium text-ink-800">{occupied.item_count}</span></div>
+                <div className="flex justify-between"><span>Running total</span><span className="font-semibold text-ink-900">{inr(occupied.open_order_total)}</span></div>
+                <div className="flex justify-between"><span>Open for</span><span className="font-mono text-ink-800">{elapsedMmSs(occupied.order_created_at, now)}</span></div>
                 {occupied.bill_requested_at && <div className="flex justify-between text-red-700"><span>Bill requested</span><span>{fmtTime(occupied.bill_requested_at)}</span></div>}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">This table is reserved. Seat the guest from the reservations list when they arrive, then the waiter can start an order.</p>
+              <p className="text-xs text-muted">This table is reserved. Seat the guest from the reservations list when they arrive, then the waiter can start an order.</p>
             )}
             {can("tables.manage") && (
-              <div className="flex gap-2 border-t border-slate-100 pt-3">
+              <div className="flex gap-2 border-t border-line pt-3">
                 <Button variant="secondary" size="sm" onClick={() => { const t = occupied; setOccupied(null); openEditTable(t); }}>Edit table</Button>
               </div>
             )}
@@ -384,7 +384,7 @@ export default function TablesPage() {
             </Select>
           </Field>
           {tableModal.editing && (
-            <label className="col-span-2 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={tableForm.isActive} onChange={(e) => setTableForm((f) => ({ ...f, isActive: e.target.checked }))} /> Active on the floor plan</label>
+            <label className="col-span-2 flex items-center gap-2 text-xs text-ink-600"><input type="checkbox" checked={tableForm.isActive} onChange={(e) => setTableForm((f) => ({ ...f, isActive: e.target.checked }))} /> Active on the floor plan</label>
           )}
         </div>
       </Modal>
@@ -392,11 +392,11 @@ export default function TablesPage() {
       {/* Areas */}
       <Modal open={areaModal} onClose={() => setAreaModal(false)} title="Dining areas" subtitle="Sections of your floor plan (e.g. Main Hall, Terrace, AC Section)" size="sm">
         <div className="space-y-3">
-          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-            {areas.length === 0 && <li className="px-3 py-4 text-center text-xs text-slate-500">No areas yet.</li>}
+          <ul className="divide-y divide-line rounded-[10px] border border-line">
+            {areas.length === 0 && <li className="px-3 py-4 text-center text-xs text-muted">No areas yet.</li>}
             {areas.map((a: any) => (
               <li key={a.id} className="flex items-center justify-between px-3 py-2.5 text-sm">
-                <span className="font-medium text-slate-800">{a.name}</span>
+                <span className="font-medium text-ink-800">{a.name}</span>
                 <button onClick={() => removeArea(a.id)} disabled={busy === "area-" + a.id} className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50">Remove</button>
               </li>
             ))}

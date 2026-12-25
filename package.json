@@ -11,16 +11,28 @@
     "start": "bun run server/index.ts",
     "seed": "bun run server/seed.ts",
     "reset": "bun run server/seed.ts --reset",
+    "migrate": "bun run scripts/migrate.ts",
+    "migrate:payment-secrets": "bun run scripts/migrate-payment-secrets.ts",
+    "migrate:pg": "bun run scripts/migrate-postgres.ts",
+    "migrate:pg-data": "bun run scripts/sqlite-to-postgres.ts",
+    "preflight:supabase": "bun run scripts/supabase-preflight.ts",
     "test": "bun test server/tests",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@tesseract.js-data/eng": "^1.0.0",
     "hono": "^4.6.14",
     "lucide-react": "^0.468.0",
+    "postgres": "^4.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.0",
-    "recharts": "^2.15.0"
+    "recharts": "^2.15.0",
+    "regenerator-runtime": "^0.14.1",
+    "tesseract.js": "6.0.1",
+    "unpdf": "^3.1.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

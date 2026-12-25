@@ -69,7 +69,7 @@ export default function AuditPage() {
       />
       {error && <ErrorBanner message={error} onRetry={load} />}
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-2 pt-1 sm:px-3">
+      <div className="kb-panel px-2 pt-1 sm:px-3">
         <Tabs tabs={[{ id: "audit", label: "Audit log", count: data?.total }, { id: "events", label: "Business events" }]} active={tab} onChange={setTab} />
         {tab === "audit" && (
           <div className="flex flex-wrap items-end gap-2.5 px-2 py-3 sm:px-1">
@@ -91,7 +91,7 @@ export default function AuditPage() {
               <option value="ALL">All business events</option>
               {["SALE_COMPLETED", "PAYMENT_RECEIVED", "PAYMENT_FAILED", "REFUND_COMPLETED", "ORDER_CREATED", "ORDER_CANCELLED", "INVOICE_CANCELLED"].map((t) => <option key={t} value={t}>{humanize(t)}</option>)}
             </Select>
-            <span className="text-[11px] text-slate-400">Simplified, append-only stream for integrations and reporting.</span>
+            <span className="text-[11px] text-muted">Simplified, append-only stream for integrations and reporting.</span>
           </div>
         )}
       </div>
@@ -102,34 +102,34 @@ export default function AuditPage() {
             <EmptyState icon={<Search className="h-5 w-5" />} title="No audit entries match" description="Try clearing the filters or a wider date range." />
           ) : (
             <TableWrap>
-              <thead className="bg-slate-50/70"><tr><Th /><Th>Time</Th><Th>User</Th><Th>Event</Th><Th>Entity</Th><Th>Branch</Th><Th>Summary</Th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
+              <thead className="bg-canvas"><tr><Th /><Th>Time</Th><Th>User</Th><Th>Event</Th><Th>Entity</Th><Th>Branch</Th><Th>Summary</Th></tr></thead>
+              <tbody className="divide-y divide-line">
                 {items.map((l: any) => {
                   const open = expanded === l.id;
                   const meta = l.metadata && Object.keys(l.metadata).length > 0 ? l.metadata : null;
                   return (
                     <FragmentRow key={l.id}>
-                      <tr onClick={() => setExpanded(open ? null : l.id)} className="cursor-pointer hover:bg-slate-50/70">
-                        <Td className="w-8 text-slate-400">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</Td>
-                        <Td className="text-xs text-slate-500">{fmtDateTime(l.created_at)}</Td>
-                        <Td className="text-sm text-slate-800">{l.user_name ?? "System"}</Td>
+                      <tr onClick={() => setExpanded(open ? null : l.id)} className="cursor-pointer hover:bg-canvas">
+                        <Td className="w-8 text-muted">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</Td>
+                        <Td className="text-xs text-muted">{fmtDateTime(l.created_at)}</Td>
+                        <Td className="text-sm text-ink-800">{l.user_name ?? "System"}</Td>
                         <Td><Badge tone={eventBadge(l.event_type)}>{humanize(l.event_type)}</Badge></Td>
-                        <Td className="text-xs text-slate-500">{l.entity_type}{l.entity_id ? ` · ${String(l.entity_id).slice(0, 8)}` : ""}</Td>
-                        <Td className="text-xs text-slate-500">{l.branch_id ? String(l.branch_id).slice(0, 8) : "—"}</Td>
-                        <Td className="max-w-[320px]"><div className="truncate text-xs text-slate-500" title={meta ? JSON.stringify(meta) : ""}>{meta ? JSON.stringify(meta) : "—"}</div></Td>
+                        <Td className="text-xs text-muted">{l.entity_type}{l.entity_id ? ` · ${String(l.entity_id).slice(0, 8)}` : ""}</Td>
+                        <Td className="text-xs text-muted">{l.branch_id ? String(l.branch_id).slice(0, 8) : "-"}</Td>
+                        <Td className="max-w-[320px]"><div className="truncate text-xs text-muted" title={meta ? JSON.stringify(meta) : ""}>{meta ? JSON.stringify(meta) : "-"}</div></Td>
                       </tr>
                       {open && (
-                        <tr className="bg-slate-50/70">
+                        <tr className="bg-canvas">
                           <td colSpan={7} className="px-5 py-3">
                             <div className="grid gap-2 text-xs sm:grid-cols-2">
-                              <div><span className="text-slate-400">Event:</span> <span className="font-mono text-slate-700">{l.event_type}</span></div>
-                              <div><span className="text-slate-400">Entity:</span> <span className="font-mono text-slate-700">{l.entity_type} · {l.entity_id ?? "—"}</span></div>
-                              <div><span className="text-slate-400">User ID:</span> <span className="font-mono text-slate-700">{l.user_id ?? "—"}</span></div>
-                              <div><span className="text-slate-400">Correlation ID:</span> <span className="font-mono text-slate-700">{l.correlation_id ?? "—"}</span></div>
-                              <div><span className="text-slate-400">IP:</span> <span className="font-mono text-slate-700">{l.ip ?? "—"}</span></div>
-                              <div><span className="text-slate-400">Timestamp:</span> <span className="font-mono text-slate-700">{l.created_at}</span></div>
+                              <div><span className="text-muted">Event:</span> <span className="font-mono text-ink-700">{l.event_type}</span></div>
+                              <div><span className="text-muted">Entity:</span> <span className="font-mono text-ink-700">{l.entity_type} · {l.entity_id ?? "-"}</span></div>
+                              <div><span className="text-muted">User ID:</span> <span className="font-mono text-ink-700">{l.user_id ?? "-"}</span></div>
+                              <div><span className="text-muted">Correlation ID:</span> <span className="font-mono text-ink-700">{l.correlation_id ?? "-"}</span></div>
+                              <div><span className="text-muted">IP:</span> <span className="font-mono text-ink-700">{l.ip ?? "-"}</span></div>
+                              <div><span className="text-muted">Timestamp:</span> <span className="font-mono text-ink-700">{l.created_at}</span></div>
                             </div>
-                            {meta && <pre className="mt-2 max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white p-3 font-mono text-[11px] leading-relaxed text-slate-700">{JSON.stringify(meta, null, 2)}</pre>}
+                            {meta && <pre className="mt-2 max-h-56 overflow-auto rounded-[8px] border border-line bg-white p-3 font-mono text-[11px] leading-relaxed text-ink-700">{JSON.stringify(meta, null, 2)}</pre>}
                           </td>
                         </tr>
                       )}
@@ -147,15 +147,15 @@ export default function AuditPage() {
         <SectionCard bodyClassName="p-0 sm:p-0">
           {events.length === 0 ? <EmptyState icon={<Activity className="h-5 w-5" />} title="No business events yet" description="Completed sales, payments and refunds are published here for downstream integrations." /> : (
             <TableWrap>
-              <thead className="bg-slate-50/70"><tr><Th>Time</Th><Th>Event</Th><Th>Entity</Th><Th>Payload</Th><Th>Correlation</Th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
+              <thead className="bg-canvas"><tr><Th>Time</Th><Th>Event</Th><Th>Entity</Th><Th>Payload</Th><Th>Correlation</Th></tr></thead>
+              <tbody className="divide-y divide-line">
                 {events.map((e: any) => (
                   <tr key={e.id}>
-                    <Td className="text-xs text-slate-500">{fmtDateTime(e.created_at)}</Td>
+                    <Td className="text-xs text-muted">{fmtDateTime(e.created_at)}</Td>
                     <Td><Badge tone={eventBadge(e.event_type)}>{humanize(e.event_type)}</Badge></Td>
-                    <Td className="text-xs text-slate-500">{e.entity_type} · {String(e.entity_id ?? "").slice(0, 8)}</Td>
-                    <Td className="max-w-[380px]"><div className="truncate font-mono text-[11px] text-slate-600" title={JSON.stringify(e.payload)}>{JSON.stringify(e.payload)}</div></Td>
-                    <Td className="font-mono text-[10px] text-slate-400">{e.correlation_id ? String(e.correlation_id).slice(0, 12) : "—"}</Td>
+                    <Td className="text-xs text-muted">{e.entity_type} · {String(e.entity_id ?? "").slice(0, 8)}</Td>
+                    <Td className="max-w-[380px]"><div className="truncate font-mono text-[11px] text-ink-600" title={JSON.stringify(e.payload)}>{JSON.stringify(e.payload)}</div></Td>
+                    <Td className="font-mono text-[10px] text-muted">{e.correlation_id ? String(e.correlation_id).slice(0, 12) : "-"}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -164,8 +164,8 @@ export default function AuditPage() {
         </SectionCard>
       )}
 
-      <p className="text-[11px] leading-relaxed text-slate-400">
-        Ordinary business users cannot edit or delete audit entries — the API only exposes read access through the <code className="font-mono">audit.view</code> permission. Correlation IDs match the <code className="font-mono">x-correlation-id</code> response header for each request.
+      <p className="text-[11px] leading-relaxed text-muted">
+        Ordinary business users cannot edit or delete audit entries - the API only exposes read access through the <code className="font-mono">audit.view</code> permission. Correlation IDs match the <code className="font-mono">x-correlation-id</code> response header for each request.
       </p>
     </div>
   );

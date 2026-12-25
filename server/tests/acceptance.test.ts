@@ -6,13 +6,14 @@
  * Run: bun test server/tests
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 
 const PORT = 3199;
 const BASE = `http://127.0.0.1:${PORT}`;
 const TEST_DB = "data/test-acceptance.db";
 const WEBHOOK_SECRET = "test_wh_secret_onepos";
+const TEST_PASSWORD = `Test-${randomUUID()}`;
 let proc: ReturnType<typeof Bun.spawn>;
 
 class Client {
@@ -50,7 +51,7 @@ async function login(email: string, password: string): Promise<Client> {
 beforeAll(async () => {
   for (const suffix of ["", "-wal", "-shm"]) rmSync(`${TEST_DB}${suffix}`, { force: true });
   proc = Bun.spawn(["bun", "run", "server/index.ts"], {
-    env: { ...process.env, PORT: String(PORT), ONEPOS_DB: TEST_DB, DEMO_MODE: "true", RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET },
+    env: { ...process.env, PORT: String(PORT), ONEPOS_DB: TEST_DB, DB_DRIVER: "sqlite", STORAGE_DRIVER: "local", DEMO_MODE: "true", RAZORPAY_WEBHOOK_SECRET: WEBHOOK_SECRET, PAYMENT_SECRETS_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" },
     stdout: "ignore",
     stderr: "inherit",
   });
@@ -93,7 +94,7 @@ describe("ONEPOS acceptance flow", () => {
     // Register a brand-new owner account
     const owner = new Client();
     state.ownerEmail = `owner.${stamp}@qa.onepos.test`;
-    const reg = await owner.post("/api/auth/register", { name: "QA Owner", email: state.ownerEmail, password: "QaPass1234", phone: "9000000001" });
+    const reg = await owner.post("/api/auth/register", { name: "QA Owner", email: state.ownerEmail, password: TEST_PASSWORD, phone: "9000000001" });
     expect(reg.status).toBe(201);
     expect(reg.data.tenant).toBeNull();
     state.owner = owner;

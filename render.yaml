@@ -2,9 +2,12 @@
 # Dashboard: https://dashboard.render.com/blueprints -> New Blueprint Instance -> pick this repo.
 #
 # IMPORTANT: Render Free web services have an ephemeral filesystem and cannot attach a
-# persistent disk. On the Free plan the SQLite database in /data is recreated (and the demo data
-# is seeded again) after every restart, deploy or spin-down. To keep data on Render, upgrade the
-# service to a paid instance and add a disk mounted at /data (see README "Deploy" section).
+# persistent disk. Do NOT use SQLite or local disk storage for real restaurant data on Render Free.
+# Configure DATABASE_URL (Supabase PostgreSQL), SUPABASE_URL, SUPABASE_SECRET_KEY (preferred,
+# starts with sb_secret_; legacy SUPABASE_SERVICE_ROLE_KEY is optional fallback only), and
+# PAYMENT_SECRETS_ENCRYPTION_KEY in Render Environment Variables. DB_DRIVER=postgres and
+# STORAGE_DRIVER=supabase are set below. Even with external Supabase storage, Render Free sleeps
+# and is suitable for development/staging only — upgrade to a paid always-on instance for production.
 services:
   - type: web
     name: karobix
@@ -18,6 +21,21 @@ services:
       - key: NODE_ENV
         value: production
       - key: DEMO_MODE
-        value: "true"
-      - key: ONEPOS_DB
-        value: /data/onepos.db
+        value: "false"
+      - key: ALLOW_DEMO_RESET
+        value: "false"
+      - key: DB_DRIVER
+        value: postgres
+      - key: STORAGE_DRIVER
+        value: supabase
+      # Set these in the Render dashboard. Do not put secret values in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      # Preferred current Supabase Secret API key (sb_secret_...).
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      # Optional legacy fallback only: SUPABASE_SERVICE_ROLE_KEY (do not require both).
+      - key: PAYMENT_SECRETS_ENCRYPTION_KEY
+        sync: false

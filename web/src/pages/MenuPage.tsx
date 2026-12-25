@@ -7,6 +7,7 @@ import { useToast } from "../lib/toast";
 import { bpsLabel, inr, paiseToRupeeString, rupeesToPaise } from "../lib/format";
 import { Badge, Button, Card, EmptyState, ErrorBanner, Field, InfoNote, Input, LoadingBlock, Modal, PageHeader, SearchInput, SegmentedPills, Select, Textarea, Toggle, VegMark, cx } from "../components/ui";
 import RecipeEditor from "../components/RecipeEditor";
+import { HelpLink } from "./HelpPage";
 
 interface VariantRow { name: string; price: string }
 interface ModifierRow { groupName: string; name: string; price: string }
@@ -235,21 +236,21 @@ export default function MenuPage() {
   const renderProduct = (p: any) => (
     <Card key={p.id} className={cx("flex flex-col p-4", !p.is_available && "opacity-70")}>
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base font-bold" style={{ background: `${p.color ?? "#E99652"}24`, color: p.color ?? "#B5662E" }}>
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-base font-bold" style={{ background: `${p.color ?? "#E99652"}24`, color: p.color ?? "#B5662E" }}>
           {p.name.slice(0, 1).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-sm font-semibold leading-snug text-slate-900"><VegMark veg={!!p.is_veg} /> <span className="truncate">{p.name}</span></p>
-              <p className="mt-0.5 text-[11px] text-slate-500">{p.category_name}{p.station_name ? ` · ${p.station_name}` : ""}</p>
+              <p className="flex items-center gap-1.5 text-sm font-semibold leading-snug text-ink-900"><VegMark veg={!!p.is_veg} /> <span className="truncate">{p.name}</span></p>
+              <p className="mt-0.5 text-[11px] text-muted">{p.category_name}{p.station_name ? ` · ${p.station_name}` : ""}</p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-sm font-bold text-slate-900">{inr(p.price_paise)}</p>
-              <p className="text-[10px] text-slate-400">GST {bpsLabel(p.tax_rate_bps)}</p>
+              <p className="text-sm font-bold text-ink-900">{inr(p.price_paise)}</p>
+              <p className="text-[10px] text-muted">GST {bpsLabel(p.tax_rate_bps)}</p>
             </div>
           </div>
-          {p.description && <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-slate-500">{p.description}</p>}
+          {p.description && <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-muted">{p.description}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {!p.is_available && <Badge tone="red">Unavailable</Badge>}
             {p.variants?.length > 0 && <Badge tone="slate">{p.variants.length} variant{p.variants.length === 1 ? "" : "s"}</Badge>}
@@ -258,16 +259,16 @@ export default function MenuPage() {
           </div>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <Button size="sm" variant="secondary" icon={<ChefHat className="h-3.5 w-3.5" />} onClick={() => setRecipeFor(p)}>Recipe</Button>
         {canManage && <Button size="sm" variant="ghost" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => openEdit(p)}>Edit</Button>}
         {canManage && (
           <button
             onClick={() => toggleAvailability(p)}
             disabled={busy === "avail-" + p.id}
-            className={cx("ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition", p.is_available ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}
+            className={cx("ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition", p.is_available ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-canvas text-ink-600 hover:bg-brand-50")}
           >
-            <span className={cx("h-2 w-2 rounded-full", p.is_available ? "bg-emerald-500" : "bg-slate-400")} />
+            <span className={cx("h-2 w-2 rounded-full", p.is_available ? "bg-emerald-500" : "bg-muted")} />
             {p.is_available ? "Available" : "Unavailable"}
           </button>
         )}
@@ -281,18 +282,21 @@ export default function MenuPage() {
         title="Menu"
         subtitle="Categories, products, variants, add-ons, taxes, kitchen stations and recipes."
         actions={
-          canManage ? (
-            <>
-              <Button variant="secondary" size="sm" icon={<FolderPlus className="h-3.5 w-3.5" />} onClick={() => setCategoryModal(true)}>Categories</Button>
-              <Button variant="secondary" size="sm" icon={<ChefHat className="h-3.5 w-3.5" />} onClick={() => setStationModal(true)}>Kitchen stations</Button>
-              <Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={openNewProduct}>Add product</Button>
-            </>
-          ) : undefined
+          <>
+            {canManage && (
+              <>
+                <Button variant="secondary" size="sm" icon={<FolderPlus className="h-3.5 w-3.5" />} onClick={() => setCategoryModal(true)}>Categories</Button>
+                <Button variant="secondary" size="sm" icon={<ChefHat className="h-3.5 w-3.5" />} onClick={() => setStationModal(true)}>Kitchen stations</Button>
+                <Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={openNewProduct}>Add product</Button>
+              </>
+            )}
+            <HelpLink context="menu" />
+          </>
         }
       />
       {error && <ErrorBanner message={error} onRetry={() => load()} />}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white px-3 py-3 sm:px-4">
+      <div className="flex flex-col gap-3 kb-panel px-3 py-3 sm:px-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput value={q} onChange={setQ} placeholder="Search products…" className="w-full sm:w-64" />
           <SegmentedPills
@@ -301,7 +305,7 @@ export default function MenuPage() {
             onChange={setCategoryFilter}
           />
         </div>
-        <p className="text-[11px] text-slate-400">Prices are in INR (₹) and exclude tax. The GST rate is stored per product. Toggle availability to hide an item from the waiter app immediately.</p>
+        <p className="text-[11px] text-muted">Prices are in INR (₹) and exclude tax. The GST rate is stored per product. Toggle availability to hide an item from the waiter app immediately.</p>
       </div>
 
       {loading && !menu.products.length ? <LoadingBlock /> : menu.categories.length === 0 ? (
@@ -315,8 +319,8 @@ export default function MenuPage() {
           {grouped.map((g) => (
             <div key={g.category.id}>
               <div className="mb-2 flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-slate-800">{g.category.name}</h2>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">{g.products.length}</span>
+                <h2 className="text-sm font-semibold text-ink-800">{g.category.name}</h2>
+                <span className="rounded-full bg-canvas px-2 py-0.5 text-[10px] font-semibold text-muted">{g.products.length}</span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{g.products.map(renderProduct)}</div>
             </div>
@@ -362,23 +366,23 @@ export default function MenuPage() {
             </Field>
             <Field label="Description" className="sm:col-span-2"><Textarea value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder="Short description shown in the waiter app" /></Field>
           </div>
-          <div className="flex flex-wrap gap-6 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3">
+          <div className="flex flex-wrap gap-6 rounded-[10px] border border-line bg-canvas px-3.5 py-3">
             <Toggle checked={form.isVeg} onChange={(v) => setForm((f) => ({ ...f, isVeg: v }))} label="Vegetarian" />
             <Toggle checked={form.isAvailable} onChange={(v) => setForm((f) => ({ ...f, isAvailable: v }))} label="Available to order" />
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700">Variants / portions</span>
+              <span className="text-xs font-semibold text-ink-700">Variants / portions</span>
               <button type="button" onClick={() => setVariants((v) => [...v, { name: "", price: "" }])} className="text-[11px] font-semibold text-brand-700 hover:underline">+ Add variant</button>
             </div>
-            {variants.length === 0 && <p className="text-[11px] text-slate-500">Optional — e.g. Half ₹180, Full ₹320. If you add variants, waiters pick one when ordering.</p>}
+            {variants.length === 0 && <p className="text-[11px] text-muted">Optional - e.g. Half ₹180, Full ₹320. If you add variants, waiters pick one when ordering.</p>}
             <div className="space-y-2">
               {variants.map((v, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <Input value={v.name} onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Variant name (e.g. Full)" />
                   <Input type="number" min={0} step="0.01" value={v.price} onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} placeholder="₹ price" className="w-28" />
-                  <button type="button" onClick={() => setVariants((vs) => vs.filter((_, j) => j !== i))} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove variant"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setVariants((vs) => vs.filter((_, j) => j !== i))} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove variant"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
@@ -386,17 +390,17 @@ export default function MenuPage() {
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700">Add-ons / modifiers</span>
+              <span className="text-xs font-semibold text-ink-700">Add-ons / modifiers</span>
               <button type="button" onClick={() => setModifiers((m) => [...m, { groupName: "Add-ons", name: "", price: "" }])} className="text-[11px] font-semibold text-brand-700 hover:underline">+ Add add-on</button>
             </div>
-            {modifiers.length === 0 && <p className="text-[11px] text-slate-500">Optional — e.g. Extra cheese ₹30, Extra raita ₹20.</p>}
+            {modifiers.length === 0 && <p className="text-[11px] text-muted">Optional - e.g. Extra cheese ₹30, Extra raita ₹20.</p>}
             <div className="space-y-2">
               {modifiers.map((m, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2">
                   <Input value={m.groupName} onChange={(e) => setModifiers((ms) => ms.map((x, j) => (j === i ? { ...x, groupName: e.target.value } : x)))} placeholder="Group" className="w-28" />
                   <Input value={m.name} onChange={(e) => setModifiers((ms) => ms.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Add-on name" className="min-w-[140px] flex-1" />
                   <Input type="number" min={0} step="0.01" value={m.price} onChange={(e) => setModifiers((ms) => ms.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} placeholder="₹" className="w-24" />
-                  <button type="button" onClick={() => setModifiers((ms) => ms.filter((_, j) => j !== i))} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove add-on"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setModifiers((ms) => ms.filter((_, j) => j !== i))} className="rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove add-on"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
@@ -410,23 +414,23 @@ export default function MenuPage() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         title={`Delete ${deleteTarget?.name ?? "product"}?`}
-        subtitle="Products that appear on past orders cannot be deleted — mark them unavailable instead."
+        subtitle="Products that appear on past orders cannot be deleted - mark them unavailable instead."
         size="sm"
         footer={<><Button variant="secondary" onClick={() => setDeleteTarget(null)}>Keep product</Button><Button variant="danger" loading={busy === "delete"} onClick={deleteProduct}>Delete product</Button></>}
       >
-        <p className="text-sm text-slate-600">This also removes its variants, add-ons and recipe mapping. This cannot be undone.</p>
+        <p className="text-sm text-ink-600">This also removes its variants, add-ons and recipe mapping. This cannot be undone.</p>
       </Modal>
 
       {/* Categories modal */}
       <Modal open={categoryModal} onClose={() => setCategoryModal(false)} title="Menu categories" subtitle="Order controls how categories appear in the waiter app" size="md">
         <div className="space-y-3">
-          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-            {(menu.categories as any[]).length === 0 && <li className="px-3 py-4 text-center text-xs text-slate-500">No categories yet.</li>}
+          <ul className="divide-y divide-line rounded-[10px] border border-line">
+            {(menu.categories as any[]).length === 0 && <li className="px-3 py-4 text-center text-xs text-muted">No categories yet.</li>}
             {(menu.categories as any[]).map((c: any) => {
               const count = (menu.products as any[]).filter((p) => p.category_id === c.id).length;
               return (
                 <li key={c.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
-                  <span className="font-medium text-slate-800">{c.name} <span className="text-xs font-normal text-slate-400">· {count} product{count === 1 ? "" : "s"} · order {c.sort_order}</span></span>
+                  <span className="font-medium text-ink-800">{c.name} <span className="text-xs font-normal text-muted">· {count} product{count === 1 ? "" : "s"} · order {c.sort_order}</span></span>
                   <button onClick={() => deleteCategory(c)} disabled={busy === "cat-" + c.id} className="text-xs font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
                 </li>
               );
@@ -443,10 +447,10 @@ export default function MenuPage() {
       {/* Stations modal */}
       <Modal open={stationModal} onClose={() => setStationModal(false)} title="Kitchen stations" subtitle="Items are routed to the station assigned to their product" size="md">
         <div className="space-y-3">
-          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+          <ul className="divide-y divide-line rounded-[10px] border border-line">
             {(menu.stations as any[]).map((s: any) => (
               <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
-                <span className="font-medium text-slate-800">{s.name} <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">{s.code}</span></span>
+                <span className="font-medium text-ink-800">{s.name} <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-muted">{s.code}</span></span>
                 <button onClick={() => toggleStation(s)} disabled={busy === "station-" + s.id} className={cx("text-xs font-medium hover:underline", s.is_active ? "text-red-600" : "text-brand-700")}>{s.is_active ? "Deactivate" : "Activate"}</button>
               </li>
             ))}

@@ -197,7 +197,7 @@ export default function SuppliersPage() {
         <StatCard label="Goods receipts" value={receipts.length} tone="green" icon={<PackageCheck className="h-4 w-4" />} />
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-2 pt-1 sm:px-3">
+      <div className="kb-panel px-2 pt-1 sm:px-3">
         <Tabs tabs={[{ id: "suppliers", label: "Suppliers" }, { id: "pos", label: "Purchase orders" }, { id: "receipts", label: "Goods receipts" }]} active={tab} onChange={setTab} />
       </div>
 
@@ -207,13 +207,13 @@ export default function SuppliersPage() {
             <SectionCard bodyClassName="p-0 sm:p-0">
               {suppliers.length === 0 ? <EmptyState icon={<Truck className="h-5 w-5" />} title="No suppliers yet" description="Add the vendors you buy ingredients from." action={canManageSuppliers ? <Button size="sm" onClick={openAddSupplier}>Add supplier</Button> : undefined} /> : (
                 <TableWrap>
-                  <thead className="bg-slate-50/70"><tr><Th>Supplier</Th><Th>Contact</Th><Th>GSTIN</Th><Th className="text-right">Orders</Th><Th className="text-right">Total spend</Th><Th>Status</Th><Th /></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <thead className="bg-canvas"><tr><Th>Supplier</Th><Th>Contact</Th><Th>GSTIN</Th><Th className="text-right">Orders</Th><Th className="text-right">Total spend</Th><Th>Status</Th><Th /></tr></thead>
+                  <tbody className="divide-y divide-line">
                     {suppliers.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50/60">
-                        <Td><div className="font-medium text-slate-900">{s.name}</div>{s.address && <div className="max-w-[220px] truncate text-[10px] text-slate-400">{s.address}</div>}</Td>
-                        <Td><div className="text-xs text-slate-600">{s.contact_person ?? "—"}</div><div className="text-[10px] text-slate-400">{[s.phone, s.email].filter(Boolean).join(" · ") || "—"}</div></Td>
-                        <Td className="font-mono text-xs text-slate-500">{s.gstin ?? "—"}</Td>
+                      <tr key={s.id} className="hover:bg-canvas">
+                        <Td><div className="font-medium text-ink-900">{s.name}</div>{s.address && <div className="max-w-[220px] truncate text-[10px] text-muted">{s.address}</div>}</Td>
+                        <Td><div className="text-xs text-ink-600">{s.contact_person ?? "-"}</div><div className="text-[10px] text-muted">{[s.phone, s.email].filter(Boolean).join(" · ") || "-"}</div></Td>
+                        <Td className="font-mono text-xs text-muted">{s.gstin ?? "-"}</Td>
                         <Td className="text-right">{s.order_count}</Td>
                         <Td className="text-right font-medium">{inr(s.spend_paise)}</Td>
                         <Td><Badge tone={s.is_active ? "green" : "slate"}>{s.is_active ? "Active" : "Inactive"}</Badge></Td>
@@ -230,18 +230,18 @@ export default function SuppliersPage() {
             <SectionCard bodyClassName="p-0 sm:p-0">
               {pos.length === 0 ? <EmptyState icon={<Send className="h-5 w-5" />} title="No purchase orders yet" description="Create a purchase order, send it to the supplier, then receive goods into stock." action={canManagePO && suppliers.length ? <Button size="sm" onClick={openNewPO}>New purchase order</Button> : undefined} /> : (
                 <TableWrap>
-                  <thead className="bg-slate-50/70"><tr><Th>PO number</Th><Th>Supplier</Th><Th>Branch</Th><Th>Status</Th><Th className="text-right">Items</Th><Th className="text-right">Total</Th><Th>Expected</Th><Th>Created</Th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <thead className="bg-canvas"><tr><Th>PO number</Th><Th>Supplier</Th><Th>Branch</Th><Th>Status</Th><Th className="text-right">Items</Th><Th className="text-right">Total</Th><Th>Expected</Th><Th>Created</Th></tr></thead>
+                  <tbody className="divide-y divide-line">
                     {pos.map((p) => (
-                      <tr key={p.id} onClick={() => openPODetail(p.id)} className="cursor-pointer hover:bg-slate-50/70">
-                        <Td className="font-semibold text-slate-900">{p.po_number}</Td>
+                      <tr key={p.id} onClick={() => openPODetail(p.id)} className="cursor-pointer hover:bg-canvas">
+                        <Td className="font-semibold text-ink-900">{p.po_number}</Td>
                         <Td>{p.supplier_name}</Td>
-                        <Td className="text-xs text-slate-500">{p.branch_name}</Td>
+                        <Td className="text-xs text-muted">{p.branch_name}</Td>
                         <Td><Badge tone={toneForStatus(p.status)} dot>{humanize(p.status)}</Badge></Td>
                         <Td className="text-right">{p.item_count}</Td>
                         <Td className="text-right font-semibold">{inr(p.total_paise)}</Td>
-                        <Td className="text-xs text-slate-500">{p.expected_at ? fmtDate(p.expected_at) : "—"}</Td>
-                        <Td className="text-xs text-slate-500">{fmtDate(p.created_at)}</Td>
+                        <Td className="text-xs text-muted">{p.expected_at ? fmtDate(p.expected_at) : "-"}</Td>
+                        <Td className="text-xs text-muted">{fmtDate(p.created_at)}</Td>
                       </tr>
                     ))}
                   </tbody>
@@ -254,17 +254,17 @@ export default function SuppliersPage() {
             <SectionCard bodyClassName="p-0 sm:p-0">
               {receipts.length === 0 ? <EmptyState icon={<PackageCheck className="h-5 w-5" />} title="No goods receipts yet" description="Receive a purchase order to create a goods receipt and add stock." /> : (
                 <TableWrap>
-                  <thead className="bg-slate-50/70"><tr><Th>GRN</Th><Th>PO</Th><Th>Supplier</Th><Th>Branch</Th><Th className="text-right">Total</Th><Th>Notes</Th><Th>Received</Th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <thead className="bg-canvas"><tr><Th>GRN</Th><Th>PO</Th><Th>Supplier</Th><Th>Branch</Th><Th className="text-right">Total</Th><Th>Notes</Th><Th>Received</Th></tr></thead>
+                  <tbody className="divide-y divide-line">
                     {receipts.map((g) => (
                       <tr key={g.id}>
-                        <Td className="font-semibold text-slate-900">{g.grn_number}</Td>
-                        <Td className="text-xs text-slate-500">{g.po_number ?? "—"}</Td>
+                        <Td className="font-semibold text-ink-900">{g.grn_number}</Td>
+                        <Td className="text-xs text-muted">{g.po_number ?? "-"}</Td>
                         <Td>{g.supplier_name}</Td>
-                        <Td className="text-xs text-slate-500">{g.branch_name}</Td>
+                        <Td className="text-xs text-muted">{g.branch_name}</Td>
                         <Td className="text-right font-semibold">{inr(g.total_paise)}</Td>
-                        <Td className="max-w-[220px]"><div className="truncate text-xs text-slate-500" title={g.notes ?? ""}>{g.notes ?? "—"}</div></Td>
-                        <Td className="text-xs text-slate-500">{fmtDateTime(g.created_at)}</Td>
+                        <Td className="max-w-[220px]"><div className="truncate text-xs text-muted" title={g.notes ?? ""}>{g.notes ?? "-"}</div></Td>
+                        <Td className="text-xs text-muted">{fmtDateTime(g.created_at)}</Td>
                       </tr>
                     ))}
                   </tbody>
@@ -321,7 +321,7 @@ export default function SuppliersPage() {
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700">Items</span>
+              <span className="text-xs font-semibold text-ink-700">Items</span>
               <button type="button" onClick={() => setPoLines((l) => [...l, { ingredientId: "", quantity: "", cost: "" }])} className="text-[11px] font-semibold text-brand-700 hover:underline">+ Add line</button>
             </div>
             {!ingredients.length && <InfoNote tone="warning">No ingredients found. Add ingredients on the Inventory page first, or ask your inventory manager.</InfoNote>}
@@ -330,7 +330,7 @@ export default function SuppliersPage() {
                 const ing = ingredients.find((x) => x.id === l.ingredientId);
                 const line = Math.round((Number(l.quantity) || 0) * (Number.isFinite(rupeesToPaise(l.cost || "0")) ? rupeesToPaise(l.cost || "0") : 0));
                 return (
-                  <div key={i} className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 p-2.5">
+                  <div key={i} className="flex flex-wrap items-end gap-2 rounded-[10px] border border-line p-2.5">
                     <div className="min-w-[160px] flex-1">
                       <Select value={l.ingredientId} onChange={(e) => { const next = ingredients.find((x) => x.id === e.target.value); setPoLines((ls) => ls.map((x, j) => (j === i ? { ...x, ingredientId: e.target.value, cost: next ? paiseToRupeeString(next.cost_per_unit_paise) : x.cost } : x))); }}>
                         <option value="">Select ingredient…</option>
@@ -339,13 +339,13 @@ export default function SuppliersPage() {
                     </div>
                     <div className="w-24"><Input type="number" min={0} step="0.001" value={l.quantity} onChange={(e) => setPoLines((ls) => ls.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} placeholder={`Qty (${ing?.unit ?? "unit"})`} /></div>
                     <div className="w-28"><Input type="number" min={0} step="0.0001" value={l.cost} onChange={(e) => setPoLines((ls) => ls.map((x, j) => (j === i ? { ...x, cost: e.target.value } : x)))} placeholder="Cost ₹/unit" /></div>
-                    <span className="mb-2 w-20 text-right text-xs font-medium text-slate-600">{inr(line)}</span>
-                    <button type="button" onClick={() => setPoLines((ls) => ls.filter((_, j) => j !== i))} className="mb-1 rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="Remove line"><Trash2 className="h-4 w-4" /></button>
+                    <span className="mb-2 w-20 text-right text-xs font-medium text-ink-600">{inr(line)}</span>
+                    <button type="button" onClick={() => setPoLines((ls) => ls.filter((_, j) => j !== i))} className="mb-1 rounded-lg p-2 text-muted hover:bg-red-50 hover:text-red-600" aria-label="Remove line"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">Unit costs are per gram / ml / piece (same units as Inventory).</p>
+            <p className="mt-2 text-[11px] text-muted">Unit costs are per gram / ml / piece (same units as Inventory).</p>
           </div>
         </div>
       </Modal>
@@ -355,7 +355,7 @@ export default function SuppliersPage() {
         open={!!poDetail || poDetailLoading}
         onClose={() => { setPoDetail(null); setReceiving(false); }}
         title={poDetail ? `Purchase order ${poDetail.po_number}` : "Purchase order"}
-        subtitle={poDetail ? `${poDetail.supplier_name} · ${poDetail.branch_name} · created ${fmtDate(poDetail.created_at)} by ${poDetail.created_by_name ?? "—"}` : undefined}
+        subtitle={poDetail ? `${poDetail.supplier_name} · ${poDetail.branch_name} · created ${fmtDate(poDetail.created_at)} by ${poDetail.created_by_name ?? "-"}` : undefined}
         size="lg"
         footer={
           poDetail ? (
@@ -380,18 +380,18 @@ export default function SuppliersPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={toneForStatus(poDetail.status)} dot>{humanize(poDetail.status)}</Badge>
-              <span className="text-sm font-semibold text-slate-900">{inr(poDetail.total_paise)}</span>
-              {poDetail.expected_at && <span className="text-xs text-slate-500">Expected {fmtDate(poDetail.expected_at)}</span>}
-              {poDetail.notes && <span className="text-xs text-slate-500">· {poDetail.notes}</span>}
+              <span className="text-sm font-semibold text-ink-900">{inr(poDetail.total_paise)}</span>
+              {poDetail.expected_at && <span className="text-xs text-muted">Expected {fmtDate(poDetail.expected_at)}</span>}
+              {poDetail.notes && <span className="text-xs text-muted">· {poDetail.notes}</span>}
             </div>
             {receiving && <InfoNote>Enter the quantity actually received for each line. Receiving creates a goods receipt, increases stock and writes PURCHASE movements to the ledger.</InfoNote>}
-            <div className="overflow-hidden rounded-xl border border-slate-200">
+            <div className="overflow-hidden rounded-[10px] border border-line">
               <TableWrap>
-                <thead className="bg-slate-50/70"><tr><Th>Ingredient</Th><Th className="text-right">Ordered</Th><Th className="text-right">Received</Th><Th className="text-right">Unit cost</Th><Th className="text-right">Line total</Th>{receiving && <Th>Receive now</Th>}{receiving && <Th>Unit cost ₹</Th>}</tr></thead>
-                <tbody className="divide-y divide-slate-100">
+                <thead className="bg-canvas"><tr><Th>Ingredient</Th><Th className="text-right">Ordered</Th><Th className="text-right">Received</Th><Th className="text-right">Unit cost</Th><Th className="text-right">Line total</Th>{receiving && <Th>Receive now</Th>}{receiving && <Th>Unit cost ₹</Th>}</tr></thead>
+                <tbody className="divide-y divide-line">
                   {poDetail.items.map((it: any) => (
                     <tr key={it.id}>
-                      <Td className="font-medium text-slate-800">{it.ingredient_name} <span className="text-xs font-normal text-slate-400">({it.unit})</span></Td>
+                      <Td className="font-medium text-ink-800">{it.ingredient_name} <span className="text-xs font-normal text-muted">({it.unit})</span></Td>
                       <Td className="text-right">{it.quantity}</Td>
                       <Td className="text-right">{it.received_qty ?? 0}</Td>
                       <Td className="text-right">{inr(it.unit_cost_paise)}</Td>
@@ -410,10 +410,10 @@ export default function SuppliersPage() {
             {receiving && <Field label="Receipt notes"><Input value={receiveNotes} onChange={(e) => setReceiveNotes(e.target.value)} placeholder="e.g. Invoice no., damaged items, short supply" /></Field>}
             {(poDetail.receipts ?? []).length > 0 && (
               <div>
-                <h4 className="mb-1.5 text-sm font-semibold text-slate-900">Goods receipts</h4>
-                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-xs">
+                <h4 className="mb-1.5 text-sm font-semibold text-ink-900">Goods receipts</h4>
+                <ul className="divide-y divide-line rounded-[10px] border border-line text-xs">
                   {poDetail.receipts.map((r: any) => (
-                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"><span><span className="font-semibold text-slate-800">{r.grn_number}</span> · {fmtDateTime(r.created_at)}{r.notes ? ` · ${r.notes}` : ""}</span><span className="font-semibold text-slate-900">{inr(r.total_paise)}</span></li>
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"><span><span className="font-semibold text-ink-800">{r.grn_number}</span> · {fmtDateTime(r.created_at)}{r.notes ? ` · ${r.notes}` : ""}</span><span className="font-semibold text-ink-900">{inr(r.total_paise)}</span></li>
                   ))}
                 </ul>
               </div>
