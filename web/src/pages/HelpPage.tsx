@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpen, HelpCircle, Search } from "lucide-react";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, MARKETING_SITE_ORIGIN } from "../config";
 import { errorMessage, get } from "../lib/api";
 import { Markdown } from "../components/Markdown";
 import { Badge, Button, Card, EmptyState, ErrorBanner, Input, LoadingBlock, PageHeader, cx } from "../components/ui";
@@ -76,6 +77,7 @@ export default function HelpPage() {
       />
 
       {/* Search and scope sit above the reading workspace. */}
+      <div className="kb-panel mb-5 flex flex-col gap-2 p-4 text-[13px] sm:flex-row sm:items-center sm:justify-between"><div><span className="font-semibold text-ink-900">Need help from the KAROBIX team?</span> <span className="text-muted">Email <a className="font-semibold text-brand-800 underline underline-offset-2" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or call <a className="font-semibold text-brand-800 underline underline-offset-2" href={CONTACT_PHONE_HREF}>{CONTACT_PHONE}</a>.</span></div><a className="font-semibold text-brand-800 underline underline-offset-2" href={MARKETING_SITE_ORIGIN}>Visit karobix.in</a></div>
       <div className="kb-panel mb-5 flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />

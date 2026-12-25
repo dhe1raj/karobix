@@ -26,16 +26,16 @@ export default function ContactPage() {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-14">
             <div>
               <Eyebrow>Official contact details</Eyebrow>
-              <h2 className="mk-h3 mt-3">Published only when approved.</h2>
+              <h2 className="mk-h3 mt-3">Official contact details.</h2>
               <p className="mt-3 text-[14px] leading-relaxed text-ink-600">
-                We do not invent phone numbers, WhatsApp numbers, email addresses or office locations. Until official details are approved, the contact form is the working way to reach us and every field below stays marked as pending.
+                Reach the KAROBIX team by email or phone. The contact form below also reaches the same team. The office address is not published yet.
               </p>
 
               <div className="mt-6 border-t-2 border-ink-900">
                 {[
-                  { icon: Mail, label: "Email", value: config.contact.email },
-                  { icon: Phone, label: "Phone", value: config.contact.phone },
-                  { icon: MapPin, label: "Office address", value: config.contact.address },
+                  { icon: Mail, label: "Email", value: config.contact.email, href: config.contact.email ? `mailto:${config.contact.email}` : null },
+                  { icon: Phone, label: "Phone", value: config.contact.phone, href: config.contact.phone ? `tel:${config.contact.phone.replace(/[^\d+]/g, "")}` : null },
+                  { icon: MapPin, label: "Office address", value: config.contact.address, href: null },
                 ].map((item) => (
                   <div key={item.label} className="flex items-start gap-3 border-b border-[#eadbcb] py-4">
                     <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-brand-100 text-brand-800">
@@ -44,7 +44,11 @@ export default function ContactPage() {
                     <div className="min-w-0">
                       <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">{item.label}</p>
                       {item.value ? (
-                        <p className="mt-1 break-words text-[14.5px] font-semibold text-ink-900">{item.value}</p>
+                        item.href ? (
+                          <a href={item.href} className="mt-1 inline-block break-words text-[14.5px] font-semibold text-brand-800 underline underline-offset-2">{item.value}</a>
+                        ) : (
+                          <p className="mt-1 break-words text-[14.5px] font-semibold text-ink-900">{item.value}</p>
+                        )
                       ) : (
                         <p className="mt-1 text-[14px] font-medium text-ink-600">Pending approval</p>
                       )}

@@ -1,6 +1,7 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
 import { errorMessage, post } from "../lib/api";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF } from "../config";
 import { btnPrimary } from "./components";
 
 const BUSINESS_TYPES = ["Restaurant", "Café", "Quick-service restaurant", "Cloud kitchen", "Multi-outlet food business", "Other"];
@@ -384,6 +385,7 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
           ? "A demo request does not book a meeting automatically. The KAROBIX team will contact you to confirm a time."
           : "The KAROBIX team will respond using the details you share. Automatic email confirmation is not sent."}
       </p>
+      <p className="mt-2 text-[11.5px] leading-relaxed text-muted">Need help? Email <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand-800 underline underline-offset-2">{CONTACT_EMAIL}</a> or call <a href={CONTACT_PHONE_HREF} className="font-semibold text-brand-800 underline underline-offset-2">{CONTACT_PHONE}</a>.</p>
     </form>
   );
 }

@@ -156,12 +156,12 @@ export default function AboutPage() {
             ].map(([label, value]) => (
               <div key={label} className="border-b border-[#eadbcb] py-4 sm:odd:border-r sm:odd:pr-8 sm:even:pl-8">
                 <dt className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">{label}</dt>
-                <dd className={`mt-1 text-[15px] font-semibold ${value === pending || value.startsWith("Not published") ? "text-ink-600" : "text-ink-900"}`}>{value}</dd>
+                <dd className={`mt-1 text-[15px] font-semibold ${value === pending || value.startsWith("Not published") ? "text-ink-600" : "text-ink-900"}`}>{label === "Official email" && config.contact.email ? <a href={`mailto:${config.contact.email}`} className="text-brand-800 underline underline-offset-2">{value}</a> : label === "Official phone" && config.contact.phone ? <a href={`tel:${config.contact.phone.replace(/[^\d+]/g, "")}`} className="text-brand-800 underline underline-offset-2">{value}</a> : value}</dd>
               </div>
             ))}
           </dl>
           <p className="mt-5 text-[12.5px] leading-relaxed text-muted">
-            Approved details appear here automatically once the official company configuration is set. These placeholders are not legal or contact details.
+            Approved details appear here automatically once the official company configuration is set. Pending fields are not legal or contact details.
           </p>
           <div className="mt-7 flex flex-wrap gap-4">
             <ArrowLink to="/contact">Contact the KAROBIX team</ArrowLink>

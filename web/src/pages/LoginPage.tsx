@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, BarChart3, ChefHat, ClipboardCheck, CloudOff, Lock, Mail, ShieldCheck, Soup, Sparkles, UtensilsCrossed } from "lucide-react";
-import { BRAND, legalFooter } from "../config";
+import { BRAND, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, MARKETING_SITE_ORIGIN, legalFooter } from "../config";
 import { errorMessage, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, Field, InfoNote, Input, Spinner } from "../components/ui";
@@ -112,7 +112,7 @@ export default function LoginPage() {
       {/* Form panel */}
       <section className="flex min-h-screen flex-col justify-center px-4 py-8 sm:px-8 lg:px-12">
         <div className="mx-auto w-full max-w-md">
-          <Link to="/" className="mb-5 inline-flex items-center text-xs font-semibold text-muted hover:text-ink-900">← Back to KAROBIX website</Link>
+          <a href={MARKETING_SITE_ORIGIN} className="mb-5 inline-flex items-center text-xs font-semibold text-muted hover:text-ink-900">← Back to KAROBIX website</a>
           <div className="mb-6 lg:hidden"><Brand size="lg" subtitle={BRAND.tagline} /></div>
           <h2 className="text-2xl font-bold tracking-tight text-ink-900">Sign in to your workspace</h2>
           <p className="mt-1.5 text-sm text-muted">Owners, managers, cashiers, kitchen and inventory staff use the same sign-in.</p>
@@ -148,7 +148,7 @@ export default function LoginPage() {
             <div className="mt-8 rounded-[10px] border border-line bg-canvas p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-1.5 text-sm font-bold text-ink-900"><Sparkles className="h-4 w-4 text-brand-500" /> Demo mode - sample accounts</div>
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-ink-900"><Sparkles className="h-4 w-4 text-brand-500" /> {demo.publicDemo ? "Synthetic-data demo - sample accounts" : "Demo mode - sample accounts"}</div>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
                     Demo Restaurant (Hyderabad Main Branch). All data is sample data. Shared password: <code className="rounded bg-white px-1 py-0.5 font-mono text-[10px] text-ink-700 ring-1 ring-line">Demo@1234</code>
                   </p>
@@ -188,7 +188,8 @@ export default function LoginPage() {
               </p>
             </div>
           )}
-          <p className="mt-5 text-center text-[10px] leading-relaxed text-muted/80 lg:hidden">{legalFooter()}</p>
+          <p className="mt-5 text-center text-[11px] leading-relaxed text-muted">Need help? Email <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-brand-700 hover:underline">{CONTACT_EMAIL}</a> or call <a href={CONTACT_PHONE_HREF} className="font-semibold text-brand-700 hover:underline">{CONTACT_PHONE}</a>.</p>
+          <p className="mt-3 text-center text-[10px] leading-relaxed text-muted/80 lg:hidden">{legalFooter()}</p>
         </div>
       </section>
     </div>

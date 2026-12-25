@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import {
   Activity, BarChart3, Bell, Building2, CalendarCheck, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard, FileBarChart, FileText, FileUp, FolderOpen, FolderTree, HelpCircle, LayoutDashboard, LogOut, Megaphone, Menu as MenuIcon, MoreHorizontal, Package, Plug, Receipt, Rocket, Settings, ShoppingBag, Smartphone, Soup, Table2, Truck, UserRound, Users, Wallet, Wrench, X,
 } from "lucide-react";
-import { BRAND } from "../config";
+import { BRAND, MARKETING_SITE_ORIGIN } from "../config";
 import { useAuth } from "../lib/auth";
 import { get, post, errorMessage } from "../lib/api";
 import { fmtDateTime, initials } from "../lib/format";
@@ -384,6 +384,7 @@ export default function AdminLayout() {
         </div>
         <div className="kb-side-group mt-1 hidden px-1 text-[11px] text-[#C4B8AD] lg:block">
           {me.tenant?.is_demo ? "Demo mode · sample data" : `Signed in as ${me.role?.name ?? "user"}`}
+          <a href={MARKETING_SITE_ORIGIN} className="mt-1 block font-semibold text-[#F2BB8B] hover:underline">karobix.in</a>
         </div>
         <button
           type="button"
@@ -426,6 +427,12 @@ export default function AdminLayout() {
       )}
 
       <div className="kb-workspace">
+        {me.tenant?.is_demo && (
+          <div className="no-print flex flex-wrap items-center justify-center gap-x-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-center text-[12px] font-semibold text-amber-900">
+            <span>Synthetic-data demo environment. Changes are sample data only.</span>
+            <a href={MARKETING_SITE_ORIGIN} className="underline underline-offset-2">karobix.in</a>
+          </div>
+        )}
         <header className="kb-header no-print safe-top sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-white px-2 sm:gap-3 sm:px-5">
           <button type="button" onClick={() => setMobileOpen(true)} className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-800 hover:bg-brand-50 lg:hidden" aria-label="Open navigation menu" aria-expanded={mobileOpen}><MenuIcon className="h-5 w-5" aria-hidden="true" /> Menu</button>
           <div className="min-w-0 flex-1">

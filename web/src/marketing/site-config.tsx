@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { IS_MARKETING_SITE, MARKETING_SITE_ORIGIN } from "../config";
+import { CONTACT_EMAIL, CONTACT_PHONE, IS_MARKETING_SITE, MARKETING_SITE_ORIGIN } from "../config";
 import { get } from "../lib/api";
 
 export interface SiteConfig {
@@ -16,7 +16,7 @@ export interface SiteConfig {
 const FALLBACK: SiteConfig = {
   siteUrl: typeof window !== "undefined" ? window.location.origin : "",
   legalName: null,
-  contact: { email: null, phone: null, address: null },
+  contact: { email: CONTACT_EMAIL, phone: CONTACT_PHONE, address: null },
   demo: { selfServiceBooking: false, note: "Demo requests are confirmed personally by the KAROBIX team." },
 };
 
@@ -33,8 +33,8 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
           siteUrl: IS_MARKETING_SITE ? MARKETING_SITE_ORIGIN : res.siteUrl || FALLBACK.siteUrl,
           legalName: res.legalName ?? null,
           contact: {
-            email: res.contact?.email ?? null,
-            phone: res.contact?.phone ?? null,
+            email: res.contact?.email ?? CONTACT_EMAIL,
+            phone: res.contact?.phone ?? CONTACT_PHONE,
             address: res.contact?.address ?? null,
           },
           demo: res.demo ?? FALLBACK.demo,

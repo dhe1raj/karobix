@@ -17,14 +17,16 @@ function contactBlock(config: ReturnType<typeof useSiteConfig>) {
   return (
     <dl className="mt-3 grid gap-2 border-t border-ink-900 pt-4 text-[13.5px] sm:grid-cols-2">
       {[
-        ["Legal entity", config.legalName || "Pending approval"],
-        ["Registered address", config.contact.address || "Pending approval"],
-        ["Official email", config.contact.email || "Pending approval"],
-        ["Official phone", config.contact.phone || "Pending approval"],
-      ].map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">{label}</dt>
-          <dd className={`mt-0.5 font-semibold ${value === "Pending approval" ? "text-ink-600" : "text-ink-900"}`}>{value}</dd>
+        { label: "Legal entity", value: config.legalName || "Pending approval", href: null },
+        { label: "Registered address", value: config.contact.address || "Pending approval", href: null },
+        { label: "Official email", value: config.contact.email || "Pending approval", href: config.contact.email ? `mailto:${config.contact.email}` : null },
+        { label: "Official phone", value: config.contact.phone || "Pending approval", href: config.contact.phone ? `tel:${config.contact.phone.replace(/[^\d+]/g, "")}` : null },
+      ].map((item) => (
+        <div key={item.label}>
+          <dt className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">{item.label}</dt>
+          <dd className={`mt-0.5 font-semibold ${item.value === "Pending approval" ? "text-ink-600" : "text-ink-900"}`}>
+            {item.href ? <a href={item.href} className="text-brand-800 underline underline-offset-2">{item.value}</a> : item.value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -41,7 +43,7 @@ function sectionsFor(kind: LegalKind, config: ReturnType<typeof useSiteConfig>):
         title: "1. Who we are",
         paragraphs: [
           "KAROBIX is a restaurant software product. This Privacy Policy explains how information is handled when you visit this public website, send an enquiry or demo request, or use a KAROBIX restaurant workspace.",
-          "The legal entity that operates KAROBIX, its registered address and its official contact details are pending owner approval. Until they are published, privacy questions can be sent through the contact form on this website.",
+          "The legal entity that operates KAROBIX and its registered address are pending approval. Privacy questions can be sent through the contact form on this website or to the official email listed on the Contact page.",
         ],
       },
       {
@@ -139,7 +141,7 @@ function sectionsFor(kind: LegalKind, config: ReturnType<typeof useSiteConfig>):
       {
         id: "contact",
         title: "12. Contact us",
-        paragraphs: [`For privacy questions, email ${email} once it is approved, or use the contact form on this website. Grievance and data protection contact details are pending legal approval and will be published here when confirmed.`],
+        paragraphs: [`For privacy questions, email ${email} or use the contact form on this website. Grievance and data protection contact details will be published here when confirmed.`],
       },
     ];
   }
@@ -157,7 +159,7 @@ function sectionsFor(kind: LegalKind, config: ReturnType<typeof useSiteConfig>):
       {
         id: "identity",
         title: "2. Company identity",
-        paragraphs: ["KAROBIX is the product name used on this website. The legal entity, registration details, registered address and official contact details are pending approval and will be inserted here once confirmed. Nothing on this website should be read as a claim of incorporation, certification or registration that has not been published."],
+        paragraphs: ["KAROBIX is the product name used on this website. The legal entity, registration details and registered address are pending approval and will be inserted here once confirmed. Official contact details are published on the Contact page. Nothing on this website should be read as a claim of incorporation, certification or registration that has not been published."],
       },
       {
         id: "website-purpose",
@@ -288,7 +290,7 @@ function sectionsFor(kind: LegalKind, config: ReturnType<typeof useSiteConfig>):
     {
       id: "contact",
       title: "7. Contact",
-      paragraphs: [`If you have a question about cookies or browser storage, use the contact form on this website or email ${email} once it is approved. This policy will be updated once official contact and legal details are confirmed.`],
+      paragraphs: [`If you have a question about cookies or browser storage, use the contact form on this website or email ${email}. This policy will be updated once the remaining legal details are confirmed.`],
     },
   ];
 }

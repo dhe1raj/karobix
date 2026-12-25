@@ -190,12 +190,12 @@ describe("KAROBIX website leads workflow (isolated SQLite)", () => {
     expect(state.schemaColumns).not.toContain("tenant_id");
   }, 60000);
 
-  test("public site config exposes placeholders and no self-service booking", async () => {
+  test("public site config exposes approved contact details and no self-service booking", async () => {
     const res = await new Client().get("/api/public/site-config");
     expect(res.status).toBe(200);
     expect(res.data.ok).toBe(true);
     expect(res.data.legalName).toBeNull();
-    expect(res.data.contact).toEqual({ email: null, phone: null, address: null });
+    expect(res.data.contact).toEqual({ email: "hello@karobix.in", phone: "+91 6281778146", address: null });
     expect(res.data.demo.selfServiceBooking).toBe(false);
     expect(String(res.data.demo.note)).toContain("confirmed personally");
     expect(res.data.siteUrl).toBe(BASE);

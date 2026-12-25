@@ -57,6 +57,12 @@ export const BRAND = {
   ],
 };
 
+/** Approved public contact details and site links. */
+export const CONTACT_EMAIL = "hello@karobix.in";
+export const CONTACT_PHONE = "+91 6281778146";
+export const CONTACT_PHONE_HREF = "tel:+916281778146";
+export const DEMO_SITE_URL = "https://demo.karobix.in";
+
 /** Short legal footer. Legal name stays configurable, so we never claim registration. */
 export function legalFooter(): string {
   const year = new Date().getFullYear();

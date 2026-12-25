@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, Mail, MapPin, Menu, Phone, X } from "lucide-react";
-import { APP_LOGIN_URL, BRAND, IS_MARKETING_SITE } from "../config";
+import { APP_LOGIN_URL, BRAND, DEMO_SITE_URL, IS_MARKETING_SITE } from "../config";
 import { useSiteConfig } from "./site-config";
 import { btnPrimary, btnSecondary, Container } from "./components";
 
@@ -49,6 +49,7 @@ function Footer() {
         ["Resources", "/resources"],
         ["FAQ", "/faq"],
         ["Workspace sign in", "/login"],
+        ["Demo (sample data)", DEMO_SITE_URL],
       ],
     },
     {
@@ -78,10 +79,10 @@ function Footer() {
               {hasContact ? (
                 <div className="mt-3 space-y-2 text-[13px] leading-relaxed">
                   {config.contact.email && (
-                    <p className="flex items-start gap-2"><Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" /><span>{config.contact.email}</span></p>
+                    <p className="flex items-start gap-2"><Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" /><a href={`mailto:${config.contact.email}`} className="underline underline-offset-2 hover:text-white">{config.contact.email}</a></p>
                   )}
                   {config.contact.phone && (
-                    <p className="flex items-start gap-2"><Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" /><span>{config.contact.phone}</span></p>
+                    <p className="flex items-start gap-2"><Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" /><a href={`tel:${config.contact.phone.replace(/[^\d+]/g, "")}`} className="underline underline-offset-2 hover:text-white">{config.contact.phone}</a></p>
                   )}
                   {config.contact.address && (
                     <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-300" aria-hidden="true" /><span>{config.contact.address}</span></p>
@@ -102,7 +103,11 @@ function Footer() {
                 <ul className="mt-4 space-y-2.5">
                   {column.links.map(([label, to]) => (
                     <li key={to}>
-                      {to === "/login" && IS_MARKETING_SITE ? (
+                      {to.startsWith("http") ? (
+                        <a href={to} className="text-[13.5px] text-[#e0d8d0] transition-colors hover:text-white hover:underline hover:underline-offset-4">
+                          {label}
+                        </a>
+                      ) : to === "/login" && IS_MARKETING_SITE ? (
                         <a href={APP_LOGIN_URL} className="text-[13.5px] text-[#e0d8d0] transition-colors hover:text-white hover:underline hover:underline-offset-4">
                           {label}
                         </a>
