@@ -159,8 +159,10 @@ try {
     return { version: file.split("_")[0], file, checksum: createHash("sha256").update(ddl).digest("hex") };
   });
   const knownTables = new Set<string>(["schema_migrations"]);
-  const schemaSql = existsSync(join(migDir, "0001_initial_schema.sql")) ? readFileSync(join(migDir, "0001_initial_schema.sql"), "utf8") : "";
-  for (const m of schemaSql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z_][a-zA-Z0-9_]*)/gi)) knownTables.add(m[1]);
+  for (const migration of localMigrations) {
+    const schemaSql = readFileSync(join(migDir, migration.file), "utf8");
+    for (const m of schemaSql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z_][a-zA-Z0-9_]*)/gi)) knownTables.add(m[1]);
+  }
   report.migrations = {
     localVersions: localMigrations.map((m) => ({ version: m.version, file: m.file })),
     applied: [],

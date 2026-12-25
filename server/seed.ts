@@ -743,9 +743,13 @@ if (import.meta.main) {
     console.log("All data cleared.");
   }
   await seedBase();
-  const created = await seedDemo();
-  console.log(created ? `Demo data seeded (tenant ${created}).` : "Demo data already exists. Use --reset to recreate it.");
-  console.log(`Demo accounts use password: ${DEMO_PASSWORD}`);
+  if (demoEnabled()) {
+    const created = await seedDemo();
+    console.log(created ? `Demo data seeded (tenant ${created}).` : "Demo data already exists. Use --reset to recreate it.");
+    console.log(`Demo accounts use password: ${DEMO_PASSWORD}`);
+  } else {
+    console.log("Base data seeded. Demo data skipped because DEMO_MODE is not enabled.");
+  }
   await closeAndExit();
 }
 
