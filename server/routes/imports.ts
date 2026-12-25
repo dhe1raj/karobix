@@ -10,6 +10,8 @@ import {
   type CommitContext, type ImportTypeDef, type ImportTypeKey,
 } from "../lib/import-types";
 import { documentForTenant, readDocument, saveDocument } from "../services/documents";
+import { readJsonWithLimit } from "../lib/body";
+import { readMultipartForm, requireUploadFile } from "../lib/upload";
 
 const importRoutes = new Hono<AppEnv>();
 
@@ -105,16 +107,15 @@ importRoutes.post("/api/imports", perm("imports.manage"), async (c) => {
   let branchId: string | null = null;
   let title: string | null = null;
   if (ct.includes("multipart/form-data")) {
-    const form = await c.req.formData().catch(() => null);
-    if (!form) fail(400, "Invalid form upload", "VALIDATION");
+    const form = await readMultipartForm(c);
     importTypeRaw = form.get("importType");
     const f = form.get("file");
-    if (f instanceof File && f.size > 0) file = f;
+    if (f instanceof File && f.size > 0) file = requireUploadFile(f);
     text = optStr({ v: form.get("text") }, "v", { max: 200000 });
     branchId = optStr({ v: form.get("branchId") }, "v", { max: 64 });
     title = optStr({ v: form.get("title") }, "v", { max: 160 });
   } else {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await readJsonWithLimit(c, 512 * 1024);
     importTypeRaw = body.importType;
     text = typeof body.text === "string" ? body.text.slice(0, 200000) : null;
     branchId = optStr(body, "branchId", { max: 64 });

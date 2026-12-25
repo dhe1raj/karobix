@@ -53,8 +53,8 @@ orgRoutes.get("/api/organisation", perm("settings.view"), async (c) => {
   const branches = await all<any>(
     `SELECT b.*, (SELECT COUNT(*) FROM employees e WHERE e.branch_id = b.id AND e.is_active = 1) AS employee_count,
             (SELECT COUNT(*) FROM tables t WHERE t.branch_id = b.id AND t.is_active = 1) AS table_count
-       FROM branches b WHERE b.tenant_id = ? ORDER BY b.created_at`,
-    auth.tenantId,
+       FROM branches b WHERE b.tenant_id = ?${auth.roleScope === "branch" ? " AND b.id = ?" : ""} ORDER BY b.created_at`,
+    auth.tenantId, ...(auth.roleScope === "branch" ? [auth.branchId ?? ""] : []),
   );
   return c.json({ ok: true, tenant, profile, subscription, taxComponents, plans, branches, demoMode: demoEnabled(), demoResetEnabled: demoResetAllowed() });
 });
@@ -133,8 +133,8 @@ orgRoutes.get("/api/branches", perm("branches.view", "settings.view"), async (c)
             (SELECT COUNT(*) FROM tables t WHERE t.branch_id = b.id AND t.is_active = 1) AS table_count,
             (SELECT COUNT(*) FROM invoices i WHERE i.branch_id = b.id AND i.status != 'CANCELLED') AS invoice_count,
             (SELECT COALESCE(SUM(i.total_paise), 0) FROM invoices i WHERE i.branch_id = b.id AND i.status != 'CANCELLED') AS revenue_paise
-       FROM branches b WHERE b.tenant_id = ? ORDER BY b.created_at`,
-    auth.tenantId,
+       FROM branches b WHERE b.tenant_id = ?${auth.roleScope === "branch" ? " AND b.id = ?" : ""} ORDER BY b.created_at`,
+    auth.tenantId, ...(auth.roleScope === "branch" ? [auth.branchId ?? ""] : []),
   );
   return c.json({ ok: true, items: rows });
 });
@@ -211,6 +211,7 @@ orgRoutes.delete("/api/devices/:id", perm("branches.manage"), async (c) => {
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM devices WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Device not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && row.branch_id !== auth.branchId) fail(403, "This device belongs to another branch", "FORBIDDEN");
   await run(`DELETE FROM devices WHERE id = ?`, id);
   await audit(c, "DEVICE_REMOVED", "device", id, { name: row.name, code: row.code }, row.branch_id);
   return c.json({ ok: true });

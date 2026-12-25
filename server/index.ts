@@ -5,6 +5,7 @@ import { join, resolve, sep } from "node:path";
 import { attachAuth, type AppEnv } from "./lib/auth";
 import { isApprovedMarketingOrigin, normalizeHttpOrigin } from "./lib/cors";
 import { demoEnabled, publicDemoInstance } from "./lib/instance";
+import { assertRuntimeIdentity } from "./lib/environment";
 import { HttpError } from "./lib/util";
 import { ensureSeeded } from "./seed";
 import authRoutes from "./routes/auth";
@@ -192,6 +193,9 @@ const port = Number(process.env.PORT || 3000);
 const hostname = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 
 async function startServer(): Promise<void> {
+  // Fail closed before opening the database or accepting traffic if runtime identity/config is wrong.
+  const identity = assertRuntimeIdentity(process.env);
+  console.log(`[karobix] Runtime identity verified: ${identity.role}`);
   await ensureSeeded();
   serve({ fetch: app.fetch, port, hostname });
   console.log(`KAROBIX server listening on http://${hostname}:${port}`);

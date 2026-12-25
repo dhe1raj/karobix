@@ -5,6 +5,7 @@ import { audit, logAudit } from "../lib/audit";
 import type { AppEnv } from "../lib/auth";
 import { fail, isEmail, istDate, now, optStr, safeJson, uid } from "../lib/util";
 import { publicOrigin } from "../lib/website-meta";
+import { readJsonWithLimit } from "../lib/body";
 
 const leadRoutes = new Hono<AppEnv>();
 
@@ -115,7 +116,7 @@ async function existingResponse(c: any, existing: any, type: LeadType, email: st
 }
 
 async function createLead(c: any, type: LeadType) {
-  const rawBody = await c.req.json().catch(() => ({}));
+  const rawBody = await readJsonWithLimit(c, 64 * 1024);
   const body = rawBody && typeof rawBody === "object" ? rawBody : {};
 
   // Honeypot: real users never fill this hidden field.
@@ -329,7 +330,7 @@ leadRoutes.patch("/api/platform/leads/:id", platformOnly, async (c) => {
   const auth = c.get("auth")!;
   const row = await get<any>(`SELECT * FROM website_leads WHERE id = ?`, c.req.param("id"));
   if (!row) fail(404, "Lead not found", "NOT_FOUND");
-  const body = await c.req.json().catch(() => ({}));
+  const body = await readJsonWithLimit(c, 32 * 1024);
   if (!body || typeof body !== "object") fail(400, "Invalid request body", "VALIDATION");
   const hasStatus = body.status !== undefined && body.status !== null;
   const hasNotes = body.internalNotes !== undefined;

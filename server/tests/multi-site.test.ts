@@ -80,6 +80,7 @@ describe("marketing website API CORS and CSRF boundaries", () => {
         ALLOW_DEMO_RESET: "false",
         PUBLIC_SITE_URL: "https://app.karobix.in",
         MARKETING_ALLOWED_ORIGINS: "https://karobix.in,https://www.karobix.in",
+        KAROBIX_ALLOW_LOCAL_TEST_RUNTIME: "true",
         PAYMENT_SECRETS_ENCRYPTION_KEY: SECRET_KEY,
         WEBSITE_LEAD_RATE_10MIN: "1000",
         WEBSITE_LEAD_RATE_DAY: "5000",
@@ -210,6 +211,7 @@ describe("public demo instance isolation", () => {
         // Deliberately misconfigured to prove the public demo never enables reset.
         ALLOW_DEMO_RESET: "true",
         PUBLIC_SITE_URL: "https://demo.karobix.in",
+        KAROBIX_ALLOW_LOCAL_TEST_RUNTIME: "true",
         PAYMENT_SECRETS_ENCRYPTION_KEY: SECRET_KEY,
       },
       stdout: "ignore",

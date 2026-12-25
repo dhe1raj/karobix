@@ -8,6 +8,7 @@ import {
 } from "../services/onboarding";
 import { createOrganisationForUser } from "../services/organisation";
 import { saveDocument } from "../services/documents";
+import { readMultipartForm, requireUploadFile } from "../lib/upload";
 
 const implRoutes = new Hono<AppEnv>();
 
@@ -299,10 +300,8 @@ implRoutes.post("/api/impl/assignments/:id/documents", async (c) => {
   const { assignment, request, auth } = await requireSession(c, c.req.param("id"));
   const tenantId = request.tenant_id ?? assignment.tenant_id;
   if (!tenantId) fail(400, "Create the organisation first, then upload documents to the Document Centre.", "NO_TENANT");
-  const form = await c.req.formData().catch(() => null);
-  if (!form) fail(400, "Send the document as multipart form data with a 'file' field", "VALIDATION");
-  const file = form.get("file");
-  if (!(file instanceof File)) fail(400, "Choose a file to upload", "VALIDATION");
+  const form = await readMultipartForm(c);
+  const file = requireUploadFile(form.get("file"));
   const buffer = Buffer.from(await file.arrayBuffer());
   const title = optStr({ v: form.get("title") }, "v", { max: 160 }) ?? file.name;
   const kind = optStr({ v: form.get("kind") }, "v", { max: 40 }) ?? "reference";

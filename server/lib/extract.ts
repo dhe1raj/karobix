@@ -9,7 +9,7 @@ function normHeader(h: string): string {
   return h.toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
 }
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export { MAX_UPLOAD_BYTES } from "./upload";
 
 export const ALLOWED_MIME: Record<string, string> = {
   "application/pdf": "pdf",

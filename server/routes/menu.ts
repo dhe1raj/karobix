@@ -129,8 +129,12 @@ menuRoutes.post("/api/products", perm("menu.manage"), async (c) => {
   if (stationId && !(await get(`SELECT id FROM kitchen_stations WHERE id = ? AND tenant_id = ?`, stationId, auth.tenantId))) fail(404, "Kitchen station not found", "NOT_FOUND");
   const pricePaise = reqInt(body, "pricePaise", { min: 0, max: 10_000_000 });
   const taxRateBps = reqInt(body, "taxRateBps", { min: 0, max: 5000, default: 500 });
-  const branchId = optStr(body, "branchId");
-  if (branchId && !(await get(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, branchId, auth.tenantId))) fail(404, "Branch not found", "NOT_FOUND");
+  let branchId = optStr(body, "branchId");
+  if (auth.roleScope === "branch") {
+    if (!auth.branchId) fail(403, "No branch is assigned to your role", "NO_BRANCH");
+    if (branchId && branchId !== auth.branchId) fail(403, "This branch is not available to your role", "FORBIDDEN");
+    branchId = auth.branchId;
+  } else if (branchId && !(await get(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, branchId, auth.tenantId))) fail(404, "Branch not found", "NOT_FOUND");
   const variants = validateVariants(body.variants);
   const modifiers = validateModifiers(body.modifiers);
   const id = uid();
@@ -157,6 +161,7 @@ menuRoutes.put("/api/products/:id", perm("menu.manage"), async (c) => {
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM products WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Product not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && row.branch_id && row.branch_id !== auth.branchId) fail(403, "This product belongs to another branch", "FORBIDDEN");
   const body = await c.req.json().catch(() => ({}));
   const name = optStr(body, "name", { max: 100 }) ?? row.name;
   const categoryId = optStr(body, "categoryId") ?? row.category_id;
@@ -203,6 +208,7 @@ menuRoutes.patch("/api/products/:id/availability", perm("menu.manage"), async (c
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM products WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Product not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && row.branch_id && row.branch_id !== auth.branchId) fail(403, "This product belongs to another branch", "FORBIDDEN");
   const body = await c.req.json().catch(() => ({}));
   const available = reqBool(body.isAvailable);
   await run(`UPDATE products SET is_available = ?, updated_at = ? WHERE id = ?`, available ? 1 : 0, now(), id);
@@ -215,6 +221,7 @@ menuRoutes.delete("/api/products/:id", perm("menu.manage"), async (c) => {
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM products WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Product not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && row.branch_id && row.branch_id !== auth.branchId) fail(403, "This product belongs to another branch", "FORBIDDEN");
   const used =
     (await get<{ c: number }>(`SELECT COUNT(*) AS c FROM order_items WHERE product_id = ?`, id))!.c +
     (await get<{ c: number }>(`SELECT COUNT(*) AS c FROM invoice_items WHERE product_id = ?`, id))!.c;

@@ -10,7 +10,11 @@ const inventoryRoutes = new Hono<AppEnv>();
 
 /** Inventory is per branch: branch-scoped users are pinned; tenant-wide users get the requested or first branch. */
 async function inventoryBranch(auth: Auth, requested?: string | null): Promise<string> {
-  if (auth.roleScope === "branch") return auth.branchId as string;
+  if (auth.roleScope === "branch") {
+    if (!auth.branchId) fail(403, "No branch is assigned to your role", "NO_BRANCH");
+    if (requested && requested !== auth.branchId) fail(403, "This branch is not available to your role", "FORBIDDEN");
+    return auth.branchId;
+  }
   if (requested) {
     const b = await get<{ id: string }>(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, requested, auth.tenantId);
     if (!b) fail(404, "Branch not found", "BRANCH_NOT_FOUND");
@@ -19,6 +23,10 @@ async function inventoryBranch(auth: Auth, requested?: string | null): Promise<s
   const first = await get<{ id: string }>(`SELECT id FROM branches WHERE tenant_id = ? AND is_active = 1 ORDER BY created_at LIMIT 1`, auth.tenantId);
   if (!first) fail(400, "Create a branch first", "NO_BRANCH");
   return first.id;
+}
+
+function assertInventoryBranch(auth: Auth, branchId: string | null, message = "This record belongs to another branch"): void {
+  if (auth.roleScope === "branch" && branchId !== auth.branchId) fail(403, message, "FORBIDDEN");
 }
 
 inventoryRoutes.get("/api/inventory", perm("inventory.view"), async (c) => {
@@ -160,8 +168,9 @@ inventoryRoutes.get("/api/inventory/movements", perm("inventory.view"), async (c
 // ---------- Recipes ----------
 inventoryRoutes.get("/api/products/:id/recipe", perm("menu.view", "inventory.view"), async (c) => {
   const auth = c.get("auth")!;
-  const product = await get<any>(`SELECT id, name, price_paise, tax_rate_bps, is_veg FROM products WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
+  const product = await get<any>(`SELECT id, branch_id, name, price_paise, tax_rate_bps, is_veg FROM products WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!product) fail(404, "Product not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && product.branch_id && product.branch_id !== auth.branchId) fail(403, "This product belongs to another branch", "FORBIDDEN");
   const recipe = await get<any>(`SELECT * FROM recipes WHERE product_id = ? AND tenant_id = ?`, product.id, auth.tenantId);
   const items = recipe
     ? await all<any>(
@@ -183,6 +192,7 @@ inventoryRoutes.put("/api/products/:id/recipe", perm("inventory.manage", "menu.m
   const auth = c.get("auth")!;
   const product = await get<any>(`SELECT * FROM products WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!product) fail(404, "Product not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && product.branch_id && product.branch_id !== auth.branchId) fail(403, "This product belongs to another branch", "FORBIDDEN");
   const body = await c.req.json().catch(() => ({}));
   const yieldQty = reqInt(body, "yieldQty", { min: 1, max: 1000, default: 1 });
   const rawItems = Array.isArray(body.items) ? body.items : [];
@@ -283,7 +293,9 @@ inventoryRoutes.get("/api/purchase-orders", perm("suppliers.view", "inventory.vi
 
 inventoryRoutes.get("/api/purchase-orders/:id", perm("suppliers.view", "inventory.view"), async (c) => {
   const auth = c.get("auth")!;
-  return c.json({ ok: true, order: await poDetail(auth.tenantId!, c.req.param("id")) });
+  const order = await poDetail(auth.tenantId!, c.req.param("id"));
+  assertInventoryBranch(auth, order.branch_id, "This purchase order belongs to another branch");
+  return c.json({ ok: true, order });
 });
 
 inventoryRoutes.post("/api/purchase-orders", perm("suppliers.manage", "inventory.manage"), async (c) => {
@@ -322,6 +334,7 @@ inventoryRoutes.patch("/api/purchase-orders/:id/order", perm("suppliers.manage",
   const auth = c.get("auth")!;
   const po = await get<any>(`SELECT * FROM purchase_orders WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!po) fail(404, "Purchase order not found", "NOT_FOUND");
+  assertInventoryBranch(auth, po.branch_id, "This purchase order belongs to another branch");
   if (po.status !== "DRAFT") fail(409, `Purchase order is already ${po.status}`, "INVALID_STATE");
   await run(`UPDATE purchase_orders SET status = 'ORDERED' WHERE id = ?`, po.id);
   await audit(c, "PURCHASE_ORDER_SENT", "purchase_order", po.id, { poNumber: po.po_number, totalPaise: po.total_paise }, po.branch_id);
@@ -332,6 +345,7 @@ inventoryRoutes.patch("/api/purchase-orders/:id/cancel", perm("suppliers.manage"
   const auth = c.get("auth")!;
   const po = await get<any>(`SELECT * FROM purchase_orders WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!po) fail(404, "Purchase order not found", "NOT_FOUND");
+  assertInventoryBranch(auth, po.branch_id, "This purchase order belongs to another branch");
   if (!["DRAFT", "ORDERED"].includes(po.status)) fail(409, `Purchase order is already ${po.status}`, "INVALID_STATE");
   await run(`UPDATE purchase_orders SET status = 'CANCELLED' WHERE id = ?`, po.id);
   await audit(c, "PURCHASE_ORDER_CANCELLED", "purchase_order", po.id, { poNumber: po.po_number }, po.branch_id);
@@ -343,6 +357,7 @@ inventoryRoutes.post("/api/purchase-orders/:id/receive", perm("suppliers.manage"
   const body = await c.req.json().catch(() => ({}));
   const po = await get<any>(`SELECT * FROM purchase_orders WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!po) fail(404, "Purchase order not found", "NOT_FOUND");
+  assertInventoryBranch(auth, po.branch_id, "This purchase order belongs to another branch");
   const rawReceipts = Array.isArray(body.receipts) ? body.receipts : [];
   const receipts = rawReceipts.map((r: any) => ({
     itemId: String(r.itemId ?? ""),

@@ -6,6 +6,10 @@ import { fail, now, optStr, reqBool, reqInt, reqStr, uid } from "../lib/util";
 
 const tableRoutes = new Hono<AppEnv>();
 
+function assertTableBranch(auth: any, branchId: string | null, message = "This record belongs to another branch"): void {
+  if (auth.roleScope === "branch" && branchId !== auth.branchId) fail(403, message, "FORBIDDEN");
+}
+
 /** Return tables for a branch with their derived live status. */
 export async function listTablesWithStatus(tenantId: string, branchId: string) {
   const fromIso = new Date(Date.now() - 30 * 60 * 1000).toISOString();
@@ -80,6 +84,7 @@ tableRoutes.delete("/api/areas/:id", perm("tables.manage"), async (c) => {
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM dining_areas WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Area not found", "NOT_FOUND");
+  assertTableBranch(auth, row.branch_id, "This dining area belongs to another branch");
   const count = (await get<{ c: number }>(`SELECT COUNT(*) AS c FROM tables WHERE area_id = ? AND is_active = 1`, id))!.c;
   if (count > 0) fail(409, "Move the tables in this area first", "AREA_IN_USE");
   await run(`DELETE FROM dining_areas WHERE id = ?`, id);
@@ -107,6 +112,7 @@ tableRoutes.put("/api/tables/:id", perm("tables.manage"), async (c) => {
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM tables WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Table not found", "NOT_FOUND");
+  assertTableBranch(auth, row.branch_id, "This table belongs to another branch");
   const body = await c.req.json().catch(() => ({}));
   const tableNumber = optStr(body, "tableNumber", { max: 12 }) ?? row.table_number;
   if (tableNumber !== row.table_number && await get(`SELECT id FROM tables WHERE tenant_id = ? AND branch_id = ? AND table_number = ? AND id != ?`, auth.tenantId, row.branch_id, tableNumber, id)) {
@@ -128,6 +134,7 @@ tableRoutes.delete("/api/tables/:id", perm("tables.manage"), async (c) => {
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM tables WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Table not found", "NOT_FOUND");
+  assertTableBranch(auth, row.branch_id, "This table belongs to another branch");
   const open = await get(`SELECT id FROM orders WHERE table_id = ? AND status IN ('OPEN','BILL_REQUESTED')`, id);
   if (open) fail(409, "This table has an open order", "TABLE_OCCUPIED");
   await run(`UPDATE tables SET is_active = 0 WHERE id = ?`, id);
@@ -175,6 +182,7 @@ tableRoutes.patch("/api/reservations/:id", perm("tables.manage", "orders.create"
   const id = c.req.param("id");
   const row = await get<any>(`SELECT * FROM reservations WHERE id = ? AND tenant_id = ?`, id, auth.tenantId);
   if (!row) fail(404, "Reservation not found", "NOT_FOUND");
+  assertTableBranch(auth, row.branch_id, "This reservation belongs to another branch");
   const body = await c.req.json().catch(() => ({}));
   const status = String(body.status ?? "");
   if (!["CONFIRMED", "SEATED", "CANCELLED", "COMPLETED"].includes(status)) fail(400, "Invalid reservation status", "VALIDATION");

@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { all, get, run } from "../db";
 import { fail, now, uid } from "../lib/util";
-import { ALLOWED_MIME, MAX_UPLOAD_BYTES } from "../lib/extract";
+import { ALLOWED_MIME } from "../lib/extract";
+import { MAX_UPLOAD_BYTES } from "../lib/upload";
 import { deleteStoredObject, getStoredObject, putStoredObject, uploadRoot } from "../lib/storage";
 
 export const RETENTION_DAYS = Number(process.env.DOCUMENT_RETENTION_DAYS || 365);

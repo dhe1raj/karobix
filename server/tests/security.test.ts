@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { computeLineTax } from "../lib/tax";
 import { decryptSecret, encryptSecret } from "../lib/crypto";
 import { HttpError } from "../lib/util";
+import { MAX_MULTIPART_BYTES, MAX_UPLOAD_BYTES } from "../lib/upload";
 
 const PORT = 3197;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -387,6 +388,8 @@ describe("KAROBIX API security and financial regression", () => {
     });
     expect(cashierEmp.status).toBe(201);
     const cashierB = await login(cashierEmail, TEST_PASSWORD);
+    state.cashierB = cashierB;
+    state.cashierBEmail = cashierEmail;
 
     const order = await cashierB.post("/api/orders", {
       branchId: state.branchB, tableId: state.tableB1, orderType: "DINE_IN", clientUuid: `sec-beta-${stamp}`,
@@ -426,6 +429,171 @@ describe("KAROBIX API security and financial regression", () => {
     expect((await auditor.post(`/api/invoices/${state.inclusiveInvoice.id}/payments`, { method: "CASH", amountPaise: 100 })).status).toBe(403);
   });
 
+  test("branch managers cannot reconcile another branch but can reconcile their own", async () => {
+    const cross = await state.managerA.post("/api/payments/reconciliations", {
+      branchId: state.branchB, provider: "CASH", settlementRef: `CROSS-${stamp}`, periodStart: "2026-01-01", periodEnd: "2026-01-02", settledAmountPaise: 0,
+    });
+    expect(cross.status).toBe(403);
+    expect(cross.data.code).toBe("FORBIDDEN");
+
+    const own = await state.managerA.post("/api/payments/reconciliations", {
+      branchId: state.branchA, provider: "CASH", settlementRef: `OWN-${stamp}`, periodStart: "2026-01-01", periodEnd: "2026-01-02", settledAmountPaise: 0,
+    });
+    expect(own.status).toBe(201);
+
+    const branchB = await state.owner.get(`/api/payments/reconciliation?branchId=${state.branchB}`);
+    expect(branchB.status).toBe(200);
+    expect(branchB.data.settlements.some((s: any) => s.settlement_ref === `CROSS-${stamp}`)).toBe(false);
+    const branchA = await state.owner.get(`/api/payments/reconciliation?branchId=${state.branchA}`);
+    expect(branchA.data.settlements.some((s: any) => s.settlement_ref === `OWN-${stamp}` && s.branch_id === state.branchA)).toBe(true);
+  });
+
+  test("oversized and chunked uploads are rejected before full buffering", async () => {
+    const countDocs = () => {
+      const db = new Database(TEST_DB, { readonly: true });
+      try { return (db.query("SELECT COUNT(*) AS c FROM documents WHERE tenant_id = ?").get(state.tenantId) as { c: number }).c; }
+      finally { db.close(); }
+    };
+    const before = countDocs();
+
+    const form = new FormData();
+    form.append("title", "Too big");
+    form.append("file", new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], "too-big.txt", { type: "text/plain" }));
+    const tooBig = await state.owner.postForm("/api/documents", form);
+    expect(tooBig.status).toBe(413);
+    expect(["FILE_TOO_LARGE", "PAYLOAD_TOO_LARGE"]).toContain(tooBig.data.code);
+
+    const boundary = "----karobixchunked";
+    const prefix = Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="huge.txt"\r\nContent-Type: text/plain\r\n\r\n`);
+    const suffix = Buffer.from(`\r\n--${boundary}--\r\n`);
+    const raw = Buffer.concat([prefix, Buffer.alloc(MAX_MULTIPART_BYTES + 1024, 0x42), suffix]);
+    let offset = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (offset >= raw.length) { controller.close(); return; }
+        const end = Math.min(raw.length, offset + 64 * 1024);
+        controller.enqueue(new Uint8Array(raw.subarray(offset, end)));
+        offset = end;
+      },
+    });
+    const chunked = await fetch(`${BASE}/api/documents`, {
+      method: "POST",
+      headers: { cookie: state.owner.cookie, "content-type": `multipart/form-data; boundary=${boundary}` },
+      body,
+      duplex: "half",
+    } as any);
+    expect(chunked.status).toBe(413);
+    expect(((await chunked.json()) as any).code).toBe("PAYLOAD_TOO_LARGE");
+    expect(countDocs()).toBe(before);
+  });
+
+  test("branch managers cannot read or mutate another branch's tables, shifts, purchase orders or branch lists", async () => {
+    // Branch list and organisation view stay scoped to the manager's own branch.
+    const branches = await state.managerA.get("/api/branches");
+    expect(branches.status).toBe(200);
+    expect(branches.data.items.map((b: any) => b.id)).toEqual([state.branchA]);
+    const org = await state.managerA.get("/api/organisation");
+    expect(org.status).toBe(200);
+    expect(org.data.branches.map((b: any) => b.id)).toEqual([state.branchA]);
+
+    // Tables, dining areas and reservations in branch B are off limits.
+    expect((await state.managerA.call("PUT", `/api/tables/${state.tableB1}`, { tableNumber: "HACK" })).status).toBe(403);
+    expect((await state.managerA.call("DELETE", `/api/tables/${state.tableB1}`, undefined)).status).toBe(403);
+    const areasB = await state.owner.get(`/api/areas?branchId=${state.branchB}`);
+    const areaB = areasB.data.items[0];
+    expect(areaB).toBeTruthy();
+    expect((await state.managerA.call("DELETE", `/api/areas/${areaB.id}`, undefined)).status).toBe(403);
+    const reservation = await state.owner.post("/api/reservations", { branchId: state.branchB, tableId: state.tableB1, customerName: "Branch B Guest", reservedAt: "2026-12-31T19:00:00.000Z" });
+    expect(reservation.status).toBe(201);
+    expect((await state.managerA.call("PATCH", `/api/reservations/${reservation.data.id}`, { status: "CANCELLED" })).status).toBe(403);
+
+    // A branch manager can create orders only for their own branch.
+    expect((await state.managerA.post("/api/orders", {
+      branchId: state.branchB, orderType: "TAKEAWAY", clientUuid: `foreign-order-${stamp}`, items: [{ productId: state.productExc, quantity: 1 }],
+    })).status).toBe(403);
+
+    // Purchase orders in branch B cannot be read or changed by branch A's manager.
+    const supplier = await state.owner.post("/api/suppliers", { name: `Cross Branch Supplier ${stamp}` });
+    expect(supplier.status).toBe(201);
+    const ingredient = await state.owner.post("/api/ingredients", { name: `Cross Branch Ingredient ${stamp}`, unit: "g", costPerUnitPaise: 2 });
+    expect(ingredient.status).toBe(201);
+    const po = await state.owner.post("/api/purchase-orders", {
+      branchId: state.branchB, supplierId: supplier.data.id, items: [{ ingredientId: ingredient.data.id, quantity: 10, unitCostPaise: 200 }],
+    });
+    expect(po.status).toBe(201);
+    expect((await state.managerA.get(`/api/purchase-orders/${po.data.id}`)).status).toBe(403);
+    expect((await state.managerA.call("PATCH", `/api/purchase-orders/${po.data.id}/order`, {})).status).toBe(403);
+    expect((await state.managerA.call("PATCH", `/api/purchase-orders/${po.data.id}/cancel`, {})).status).toBe(403);
+    expect((await state.managerA.post(`/api/purchase-orders/${po.data.id}/receive`, { receipts: [] })).status).toBe(403);
+    expect((await state.managerA.post("/api/purchase-orders", {
+      branchId: state.branchB, supplierId: supplier.data.id, items: [{ ingredientId: ingredient.data.id, quantity: 1, unitCostPaise: 200 }],
+    })).status).toBe(403);
+
+    // Shifts in branch B cannot be removed, and login history does not reveal other branch staff.
+    const employeesB = await state.owner.get(`/api/employees?branchId=${state.branchB}`);
+    const cashierEmp = employeesB.data.items.find((e: any) => e.login_email === state.cashierBEmail);
+    expect(cashierEmp).toBeTruthy();
+    const shift = await state.owner.post("/api/shifts", { employeeId: cashierEmp.id, shiftDate: "2026-12-31", startTime: "10:00", endTime: "18:00" });
+    expect(shift.status).toBe(201);
+    expect((await state.managerA.call("DELETE", `/api/shifts/${shift.data.id}`, undefined)).status).toBe(403);
+    const shiftsB = await state.owner.get(`/api/shifts?branchId=${state.branchB}&from=2026-12-31&to=2026-12-31`);
+    expect(shiftsB.data.items.some((s: any) => s.id === shift.data.id)).toBe(true);
+    const loginHistory = await state.managerA.get("/api/login-history?limit=200");
+    expect(loginHistory.status).toBe(200);
+    expect(loginHistory.data.items.some((h: any) => h.email === state.cashierBEmail)).toBe(false);
+  });
+
+  test("branch-specific products and order idempotency do not cross branch boundaries", async () => {
+    const productB = await state.owner.post("/api/products", {
+      name: `Branch B Only ${stamp}`, categoryId: state.categoryId, pricePaise: 5000, taxRateBps: 500, branchId: state.branchB,
+    });
+    expect(productB.status).toBe(201);
+    expect((await state.managerA.call("PUT", `/api/products/${productB.data.id}`, { name: "Cross Edit" })).status).toBe(403);
+    expect((await state.managerA.call("PATCH", `/api/products/${productB.data.id}/availability`, { isAvailable: false })).status).toBe(403);
+    expect((await state.managerA.call("DELETE", `/api/products/${productB.data.id}`, undefined)).status).toBe(403);
+    expect((await state.managerA.get(`/api/products/${productB.data.id}/recipe`)).status).toBe(403);
+    expect((await state.managerA.call("PUT", `/api/products/${productB.data.id}/recipe`, { yieldQty: 1, items: [] })).status).toBe(403);
+    expect((await state.managerA.post("/api/products", {
+      name: "Cross Branch Product", categoryId: state.categoryId, pricePaise: 1000, taxRateBps: 500, branchId: state.branchB,
+    })).status).toBe(403);
+
+    const ownProduct = await state.managerA.post("/api/products", { name: `Branch A Created ${stamp}`, categoryId: state.categoryId, pricePaise: 1000, taxRateBps: 500 });
+    expect(ownProduct.status).toBe(201);
+    const db = new Database(TEST_DB, { readonly: true });
+    try {
+      const row = db.query("SELECT branch_id FROM products WHERE id = ?").get(ownProduct.data.id) as { branch_id: string };
+      expect(row.branch_id).toBe(state.branchA);
+    } finally {
+      db.close();
+    }
+
+    // A branch-specific product from branch B cannot be sold in branch A.
+    const tableA3 = await state.owner.post("/api/tables", { tableNumber: "A3", capacity: 4, branchId: state.branchA });
+    expect(tableA3.status).toBe(201);
+    const crossSale = await state.managerA.post("/api/orders", {
+      branchId: state.branchA, tableId: tableA3.data.id, orderType: "DINE_IN", clientUuid: `cross-product-${stamp}`, items: [{ productId: productB.data.id, quantity: 1 }],
+    });
+    expect(crossSale.status).toBe(409);
+    expect(crossSale.data.code).toBe("PRODUCT_UNAVAILABLE");
+
+    // Reusing another branch's offline clientUuid must not reveal or overwrite that order.
+    const ownUuid = `idem-own-${stamp}`;
+    const first = await state.managerA.post("/api/orders", {
+      branchId: state.branchA, tableId: tableA3.data.id, orderType: "DINE_IN", clientUuid: ownUuid, items: [{ productId: state.productExc, quantity: 1 }],
+    });
+    expect(first.status).toBe(201);
+    const retry = await state.managerA.post("/api/orders", {
+      branchId: state.branchA, tableId: tableA3.data.id, orderType: "DINE_IN", clientUuid: ownUuid, items: [{ productId: state.productExc, quantity: 1 }],
+    });
+    expect(retry.status).toBe(200);
+    expect(retry.data.order.id).toBe(first.data.order.id);
+    const foreignAttempt = await state.cashierB.post("/api/orders", {
+      branchId: state.branchB, orderType: "TAKEAWAY", clientUuid: ownUuid, items: [{ productId: state.productExc, quantity: 1 }],
+    });
+    expect(foreignAttempt.status).toBe(409);
+    expect(foreignAttempt.data.code).toBe("IDEMPOTENCY_CONFLICT");
+  });
+
   test("demo reset requires authentication, platform admin, local environment and confirmation", async () => {
     const anon = new Client();
     expect((await anon.post("/api/demo/reset", { confirm: "RESET_DEMO_DATABASE" })).status).toBe(401);
@@ -447,7 +615,7 @@ describe("KAROBIX API security and financial regression", () => {
     const db2 = "data/test-security-prod.db";
     for (const s of ["", "-wal", "-shm"]) rmSync(`${db2}${s}`, { force: true });
     const p2 = Bun.spawn(["bun", "run", "server/index.ts"], {
-      env: { ...process.env, PORT: String(PORT2), ONEPOS_DB: db2, DB_DRIVER: "sqlite", STORAGE_DRIVER: "local", DEMO_MODE: "true", ALLOW_DEMO_RESET: "true", NODE_ENV: "production" },
+      env: { ...process.env, PORT: String(PORT2), ONEPOS_DB: db2, DB_DRIVER: "sqlite", STORAGE_DRIVER: "local", DEMO_MODE: "true", ALLOW_DEMO_RESET: "true", NODE_ENV: "production", KAROBIX_ALLOW_LOCAL_TEST_RUNTIME: "true" },
       stdout: "ignore",
       stderr: "ignore",
     });

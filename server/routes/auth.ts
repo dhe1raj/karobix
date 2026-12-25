@@ -9,20 +9,24 @@ import { demoEnabled, publicDemoInstance } from "../lib/instance";
 import { fail, isEmail, now, optStr, reqStr, uid } from "../lib/util";
 import { DEMO_ACCOUNTS, resetDatabase, seedBase, seedDemo } from "../seed";
 import { getCookie } from "hono/cookie";
+import { readJsonWithLimit } from "../lib/body";
+import { BoundedRateLimiter, positiveIntEnv, type RateLimitResult } from "../lib/rate-limit";
 
 const authRoutes = new Hono<AppEnv>();
 
-// Simple in-memory login rate limiter (per IP + email).
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
-function rateLimit(key: string): void {
-  const nowMs = Date.now();
-  const entry = loginAttempts.get(key);
-  if (!entry || entry.resetAt < nowMs) {
-    loginAttempts.set(key, { count: 1, resetAt: nowMs + 5 * 60 * 1000 });
-    return;
-  }
-  entry.count++;
-  if (entry.count > 10) fail(429, "Too many login attempts. Try again in a few minutes.", "RATE_LIMITED");
+// Bounded fixed-window abuse limits. State expires automatically and the maps cannot grow without limit.
+const LOGIN_WINDOW_MS = positiveIntEnv(process.env, "AUTH_LOGIN_WINDOW_SECONDS", 15 * 60, 24 * 60 * 60) * 1000;
+const loginIpLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_IP_LIMIT", 60, 10_000), windowMs: LOGIN_WINDOW_MS });
+const loginEmailLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_EMAIL_LIMIT", 20, 10_000), windowMs: LOGIN_WINDOW_MS });
+const loginPairLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_PAIR_LIMIT", 8, 10_000), windowMs: LOGIN_WINDOW_MS });
+const REGISTER_WINDOW_MS = positiveIntEnv(process.env, "AUTH_REGISTER_WINDOW_SECONDS", 60 * 60, 7 * 24 * 60 * 60) * 1000;
+const REGISTER_DAY_WINDOW_MS = positiveIntEnv(process.env, "AUTH_REGISTER_DAY_WINDOW_SECONDS", 24 * 60 * 60, 7 * 24 * 60 * 60) * 1000;
+const registerBurstLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_REGISTER_IP_LIMIT", 8, 10_000), windowMs: REGISTER_WINDOW_MS });
+const registerDayLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_REGISTER_IP_DAY_LIMIT", 25, 10_000), windowMs: REGISTER_DAY_WINDOW_MS });
+
+function rateLimited(c: any, result: RateLimitResult, message: string): never {
+  c.header("retry-after", String(Math.max(1, Math.ceil(result.retryAfterMs / 1000))));
+  fail(429, message, "RATE_LIMITED");
 }
 
 export function assertPasswordPolicy(pw: string, field = "Password"): void {
@@ -32,7 +36,11 @@ export function assertPasswordPolicy(pw: string, field = "Password"): void {
 }
 
 function clientIp(c: any): string {
-  return (c.req.header("x-forwarded-for")?.split(",")[0] ?? "local").trim();
+  const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+  if (forwarded) return forwarded.slice(0, 64);
+  const incoming = (c.env as any)?.incoming;
+  const remote = incoming?.socket?.remoteAddress ?? incoming?.connection?.remoteAddress;
+  return typeof remote === "string" && remote ? remote.slice(0, 64) : "unknown";
 }
 
 export async function mePayload(auth: Auth): Promise<any> {
@@ -71,7 +79,12 @@ async function loginResponse(c: any, userId: string, ip: string, ua: string, ten
 
 authRoutes.post("/api/auth/register", async (c) => {
   if (publicDemoInstance()) fail(403, "Registration is disabled on the public demo instance", "DEMO_INSTANCE");
-  const body = await c.req.json().catch(() => ({}));
+  const ip = clientIp(c);
+  const burst = registerBurstLimiter.consume(`register-ip:${ip}`);
+  if (!burst.allowed) rateLimited(c, burst, "Too many registration attempts. Try again later.");
+  const daily = registerDayLimiter.consume(`register-day:${ip}`);
+  if (!daily.allowed) rateLimited(c, daily, "Too many registration attempts. Try again later.");
+  const body = await readJsonWithLimit(c);
   const name = reqStr(body, "name", { min: 2, max: 80 });
   const email = reqStr(body, "email", { max: 120 }).toLowerCase();
   const password = reqStr(body, "password", { max: 128 });
@@ -82,31 +95,47 @@ authRoutes.post("/api/auth/register", async (c) => {
   const userId = uid();
   const ts = now();
   await run(`INSERT INTO users (id, email, name, phone, password_hash, created_at) VALUES (?,?,?,?,?,?)`, userId, email, name, phone, await Bun.password.hash(password, { algorithm: "argon2id" }), ts);
-  await logAudit({ tenantId: null, userId, userName: name, eventType: "USER_REGISTERED", entityType: "user", entityId: userId, metadata: { email }, ip: clientIp(c), correlationId: c.get("correlationId") });
-  const me = await loginResponse(c, userId, clientIp(c), c.req.header("user-agent") ?? "", null, null, null);
+  await logAudit({ tenantId: null, userId, userName: name, eventType: "USER_REGISTERED", entityType: "user", entityId: userId, metadata: { email }, ip, correlationId: c.get("correlationId") });
+  const me = await loginResponse(c, userId, ip, c.req.header("user-agent") ?? "", null, null, null);
   return c.json({ ok: true, ...me }, 201);
 });
 
 authRoutes.post("/api/auth/login", async (c) => {
-  const body = await c.req.json().catch(() => ({}));
-  const email = String(body?.email ?? "").trim().toLowerCase();
-  const password = String(body?.password ?? "");
   const ip = clientIp(c);
+  const ipLimit = loginIpLimiter.consume(`login-ip:${ip}`);
+  if (!ipLimit.allowed) rateLimited(c, ipLimit, "Too many login attempts. Try again in a few minutes.");
+  const body = await readJsonWithLimit(c);
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
   if (!email || !password) fail(400, "Email and password are required", "VALIDATION");
-  rateLimit(`${ip}|${email}`);
+  if (email.length > 254 || password.length > 128) fail(400, "Enter a valid email and password", "VALIDATION");
+  const emailKey = `login-email:${email}`;
+  const pairKey = `login-pair:${ip}|${email}`;
+  const emailLimit = loginEmailLimiter.consume(emailKey);
+  if (!emailLimit.allowed) rateLimited(c, emailLimit, "Too many login attempts for this account. Try again in a few minutes.");
+  const pairLimit = loginPairLimiter.consume(pairKey);
+  if (!pairLimit.allowed) rateLimited(c, pairLimit, "Too many login attempts. Try again in a few minutes.");
   const user = await get<any>(`SELECT * FROM users WHERE email = ?`, email);
   const ts = now();
   const ok = user && user.is_active ? await Bun.password.verify(password, user.password_hash).catch(() => false) : false;
+  // Persist only the first failed attempt in each bounded pair window. This keeps a useful audit trail
+  // without allowing failed logins to fill login_history or audit_logs without limit.
+  const persistFailure = pairLimit.count === 1;
   if (!ok) {
-    await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user?.id ?? null, email, ip, 0, "Invalid credentials", ts);
-    await logAudit({ tenantId: null, userId: user?.id ?? null, userName: email, eventType: "LOGIN_FAILED", entityType: "user", entityId: user?.id ?? null, metadata: { email }, ip, correlationId: c.get("correlationId") });
+    if (persistFailure) {
+      await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user?.id ?? null, email, ip, 0, "Invalid credentials", ts);
+      await logAudit({ tenantId: null, userId: user?.id ?? null, userName: email, eventType: "LOGIN_FAILED", entityType: "user", entityId: user?.id ?? null, metadata: { email }, ip, correlationId: c.get("correlationId") });
+    }
     fail(401, "Invalid email or password", "INVALID_CREDENTIALS");
   }
   if (publicDemoInstance() && user.is_platform_admin) {
-    await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user.id, email, ip, 0, "Platform administrator disabled on public demo", ts);
+    if (persistFailure) {
+      await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user.id, email, ip, 0, "Platform administrator disabled on public demo", ts);
+    }
     fail(403, "Platform administrator sign-in is disabled on the public demo instance", "DEMO_INSTANCE");
   }
-  loginAttempts.delete(`${ip}|${email}`);
+  loginEmailLimiter.reset(emailKey);
+  loginPairLimiter.reset(pairKey);
   // Pick the primary membership: tenant-wide roles first, then earliest assignment.
   const ur = await get<any>(
     `SELECT ur.id, ur.tenant_id, ur.branch_id, ur.role_id, r.scope
@@ -146,7 +175,7 @@ authRoutes.get("/api/auth/me", authed, async (c) => {
 
 authRoutes.post("/api/auth/switch", authed, async (c) => {
   const auth = c.get("auth")!;
-  const body = await c.req.json().catch(() => ({}));
+  const body = await readJsonWithLimit(c);
   if (!auth.tenantId) fail(400, "No organisation is linked to this account", "NO_TENANT");
   const ur = await get<any>(
     `SELECT ur.id, ur.branch_id, r.scope FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.id = ? AND ur.user_id = ? AND ur.tenant_id = ?`,
@@ -173,7 +202,7 @@ authRoutes.post("/api/auth/switch", authed, async (c) => {
 authRoutes.post("/api/auth/change-password", authed, async (c) => {
   const auth = c.get("auth")!;
   if (publicDemoInstance()) fail(403, "Password changes are disabled on the public demo instance", "DEMO_INSTANCE");
-  const body = await c.req.json().catch(() => ({}));
+  const body = await readJsonWithLimit(c);
   const current = String(body.currentPassword ?? "");
   const next = String(body.newPassword ?? "");
   const user = await get<any>(`SELECT * FROM users WHERE id = ?`, auth.user.id)!;
@@ -208,7 +237,7 @@ authRoutes.post("/api/demo/reset", authed, async (c) => {
   if (!demoResetAllowed()) {
     fail(403, "Database reset is disabled in this environment (requires local non-production environment with DEMO_MODE=true and ALLOW_DEMO_RESET=true)", "DEMO_RESET_DISABLED");
   }
-  const body = await c.req.json().catch(() => ({}));
+  const body = await readJsonWithLimit(c);
   if (body?.confirm !== "RESET_DEMO_DATABASE") {
     fail(400, "Confirmation phrase RESET_DEMO_DATABASE is required before resetting the database", "CONFIRMATION_REQUIRED");
   }

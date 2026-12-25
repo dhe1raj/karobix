@@ -4,6 +4,7 @@ import { audit } from "../lib/audit";
 import { perm, resolveBranchFilter, type AppEnv } from "../lib/auth";
 import { fail, now, optStr } from "../lib/util";
 import { documentForTenant, listDocumentAccess, logAccess, readDocument, removeDocumentFile, saveDocument } from "../services/documents";
+import { readMultipartForm, requireUploadFile } from "../lib/upload";
 
 const documentRoutes = new Hono<AppEnv>();
 
@@ -35,10 +36,8 @@ documentRoutes.get("/api/documents", perm("documents.view", "documents.manage", 
 
 documentRoutes.post("/api/documents", perm("documents.manage", "imports.manage"), async (c) => {
   const auth = c.get("auth")!;
-  const form = await c.req.formData().catch(() => null);
-  if (!form) fail(400, "Send the document as multipart form data with a 'file' field", "VALIDATION");
-  const file = form.get("file");
-  if (!(file instanceof File)) fail(400, "Choose a file to upload", "VALIDATION");
+  const form = await readMultipartForm(c);
+  const file = requireUploadFile(form.get("file"));
   const buffer = Buffer.from(await file.arrayBuffer());
   const requestedBranch = optStr({ v: form.get("branchId") }, "v", { max: 64 });
   const branchId = auth.roleScope === "branch" ? auth.branchId : requestedBranch;

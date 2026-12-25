@@ -75,7 +75,12 @@ export function setSessionCookie(c: Context, token: string): void {
 }
 
 export function clearSessionCookie(c: Context): void {
-  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  deleteCookie(c, SESSION_COOKIE, {
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
 }
 
 export async function permissionsForRole(roleId: string): Promise<string[]> {
@@ -231,6 +236,7 @@ export async function requireBranch(auth: Auth, requested?: string | null): Prom
   if (!auth.tenantId) fail(403, "No organisation is linked to this account", "NO_TENANT");
   if (auth.roleScope === "branch") {
     if (!auth.branchId) fail(403, "No branch is assigned to your role", "NO_BRANCH");
+    if (requested && requested !== auth.branchId) fail(403, "This branch is not available to your role", "FORBIDDEN");
     return auth.branchId!;
   }
   if (requested) {

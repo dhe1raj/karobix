@@ -229,8 +229,15 @@ paymentRoutes.post("/api/payments/reconciliations", perm("payments.create", "pay
   const periodStart = istDayStart(String(body.periodStart || istDate()));
   const periodEnd = istDayEnd(String(body.periodEnd || body.periodStart || istDate()));
   const settled = body.settledAmountPaise !== undefined && body.settledAmountPaise !== null && body.settledAmountPaise !== "" ? reqInt(body, "settledAmountPaise", { min: 0, max: 1_000_000_000 }) : null;
-  const branchId = body.branchId ? String(body.branchId) : auth.roleScope === "branch" ? auth.branchId : null;
-  if (branchId && !(await get(`SELECT id FROM branches WHERE id = ? AND tenant_id = ?`, branchId, auth.tenantId))) fail(404, "Branch not found", "NOT_FOUND");
+  const requestedBranch = optStr(body, "branchId", { max: 64 });
+  let branchId: string | null;
+  if (auth.roleScope === "branch") {
+    if (!auth.branchId) fail(403, "No branch is assigned to your role", "NO_BRANCH");
+    if (requestedBranch && requestedBranch !== auth.branchId) fail(403, "This branch is not available to your role", "FORBIDDEN");
+    branchId = auth.branchId;
+  } else {
+    branchId = await resolveBranchFilter(auth, requestedBranch);
+  }
   const system = (await get<{ s: number; c: number }>(
     `SELECT COALESCE(SUM(amount_paise),0) AS s, COUNT(*) AS c FROM payments
       WHERE tenant_id = ? AND provider = ? AND status IN ('SUCCESS','PARTIALLY_REFUNDED','REFUNDED') AND created_at BETWEEN ? AND ? AND (? IS NULL OR branch_id = ?)`,

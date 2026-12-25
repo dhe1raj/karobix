@@ -49,7 +49,7 @@ interface BuiltItem {
   lineTotalPaise: number;
 }
 
-async function buildItems(tenantId: string, inputs: OrderItemInput[]): Promise<BuiltItem[]> {
+async function buildItems(tenantId: string, inputs: OrderItemInput[], branchId: string): Promise<BuiltItem[]> {
   if (!Array.isArray(inputs) || inputs.length === 0) fail(400, "Add at least one item to the order", "VALIDATION");
   if (inputs.length > 100) fail(400, "Too many items in one order", "VALIDATION");
   const profile = await get<{ tax_inclusive: number }>(`SELECT tax_inclusive FROM business_profiles WHERE tenant_id = ?`, tenantId);
@@ -59,6 +59,7 @@ async function buildItems(tenantId: string, inputs: OrderItemInput[]): Promise<B
     const productId = String(raw?.productId ?? "");
     const product = await get<any>(`SELECT * FROM products WHERE id = ? AND tenant_id = ?`, productId, tenantId);
     if (!product) fail(404, "A menu item in this order no longer exists", "PRODUCT_NOT_FOUND");
+    if (product.branch_id && product.branch_id !== branchId) fail(409, `${product.name} is not available in this branch`, "PRODUCT_UNAVAILABLE");
     if (!product.is_available) fail(409, `${product.name} is currently unavailable`, "PRODUCT_UNAVAILABLE");
     const quantity = Number(raw.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) fail(400, `Invalid quantity for ${product.name}`, "VALIDATION");
@@ -275,15 +276,19 @@ export async function getOrderDetail(tenantId: string, orderId: string): Promise
 export async function createOrder(actor: Actor, input: CreateOrderInput): Promise<{ order: any; duplicate: boolean; created: boolean }> {
   return await tx(async () => {
     const tenantId = actor.tenantId;
-    // 1. Idempotency: same client UUID returns the original order (offline retries, double taps).
-    if (input.clientUuid) {
-      const existing = await get<any>(`SELECT id FROM orders WHERE tenant_id = ? AND client_uuid = ?`, tenantId, input.clientUuid);
-      if (existing) return { order: await getOrderDetail(tenantId, existing.id), duplicate: true, created: false };
-    }
-
     const branchId = String(input.branchId ?? actor.branchId ?? "");
     const branch = await get<any>(`SELECT * FROM branches WHERE id = ? AND tenant_id = ? AND is_active = 1`, branchId, tenantId);
     if (!branch) fail(400, "Select a valid branch", "BRANCH_REQUIRED");
+    // 1. Idempotency: same client UUID returns the original order only to the same creator and branch.
+    if (input.clientUuid) {
+      const existing = await get<any>(`SELECT id, branch_id, created_by FROM orders WHERE tenant_id = ? AND client_uuid = ?`, tenantId, input.clientUuid);
+      if (existing) {
+        if (existing.branch_id !== branchId || existing.created_by !== actor.userId) {
+          fail(409, "This clientUuid was already used for another order", "IDEMPOTENCY_CONFLICT");
+        }
+        return { order: await getOrderDetail(tenantId, existing.id), duplicate: true, created: false };
+      }
+    }
 
     const orderType = input.orderType && ["DINE_IN", "TAKEAWAY", "DELIVERY"].includes(input.orderType) ? input.orderType : "DINE_IN";
     let tableId: string | null = null;
@@ -312,7 +317,7 @@ export async function createOrder(actor: Actor, input: CreateOrderInput): Promis
       customerId = cust.id;
     }
 
-    const built = await buildItems(tenantId, input.items ?? []);
+    const built = await buildItems(tenantId, input.items ?? [], branchId);
     const orderId = uid();
     const orderNumber = await nextNumber(tenantId, "orders", "order_number", `ORD-${branch.code.toUpperCase()}-`);
     const ts = now();
@@ -374,7 +379,7 @@ export async function addRound(actor: Actor, orderId: string, inputs: OrderItemI
     if (!order) fail(404, "Order not found", "NOT_FOUND");
     if (order.status === "BILL_REQUESTED") fail(409, "The bill for this order has already been requested", "INVALID_STATE");
     if (order.status !== "OPEN") fail(409, `Cannot add items to an order that is ${order.status}`, "INVALID_STATE");
-    const built = await buildItems(actor.tenantId, inputs);
+    const built = await buildItems(actor.tenantId, inputs, order.branch_id);
     const roundNo = (order.round_count ?? 0) + 1;
     const createdItems = await insertOrderItems(order, built, roundNo);
     await createTicketsForItems(actor.tenantId, order.branch_id, order.id, createdItems, roundNo > 1 ? "ADDITION" : "NEW");

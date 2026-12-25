@@ -7,6 +7,7 @@ import {
   TASK_STATUSES, allChecklistDone, appendTaskHistory, progressSummary, requestDetail, seedOnboardingWorkflow, syncWorkflowTenant,
 } from "../services/onboarding";
 import { saveDocument } from "../services/documents";
+import { readMultipartForm, requireUploadFile } from "../lib/upload";
 
 const onboardingRoutes = new Hono<AppEnv>();
 
@@ -165,10 +166,8 @@ onboardingRoutes.post("/api/onboarding-requests/:id/documents", authed, async (c
   const auth = c.get("auth")!;
   const request = await myRequest(c, c.req.param("id"));
   if (!request.tenant_id) fail(400, "Your organisation is created in phase 2. Upload files after that, or tell your specialist in a task comment.", "NO_TENANT");
-  const form = await c.req.formData().catch(() => null);
-  if (!form) fail(400, "Send the document as multipart form data with a 'file' field", "VALIDATION");
-  const file = form.get("file");
-  if (!(file instanceof File)) fail(400, "Choose a file to upload", "VALIDATION");
+  const form = await readMultipartForm(c);
+  const file = requireUploadFile(form.get("file"));
   const buffer = Buffer.from(await file.arrayBuffer());
   const saved = await saveDocument(request.tenant_id, {
     title: optStr({ v: form.get("title") }, "v", { max: 160 }) ?? file.name,

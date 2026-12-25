@@ -61,15 +61,20 @@ auditRoutes.get("/api/notifications", perm("notifications.view"), async (c) => {
 
 auditRoutes.post("/api/notifications/:id/read", perm("notifications.view"), async (c) => {
   const auth = c.get("auth")!;
-  const row = await get<any>(`SELECT id FROM notifications WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
+  const row = await get<any>(`SELECT id, branch_id FROM notifications WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!row) fail(404, "Notification not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && row.branch_id !== auth.branchId) fail(403, "This notification belongs to another branch", "FORBIDDEN");
   await run(`UPDATE notifications SET is_read = 1 WHERE id = ?`, row.id);
   return c.json({ ok: true });
 });
 
 auditRoutes.post("/api/notifications/read-all", perm("notifications.view"), async (c) => {
   const auth = c.get("auth")!;
-  await run(`UPDATE notifications SET is_read = 1 WHERE tenant_id = ? AND is_read = 0`, auth.tenantId);
+  if (auth.roleScope === "branch") {
+    await run(`UPDATE notifications SET is_read = 1 WHERE tenant_id = ? AND is_read = 0 AND branch_id = ?`, auth.tenantId, auth.branchId ?? "");
+  } else {
+    await run(`UPDATE notifications SET is_read = 1 WHERE tenant_id = ? AND is_read = 0`, auth.tenantId);
+  }
   return c.json({ ok: true });
 });
 

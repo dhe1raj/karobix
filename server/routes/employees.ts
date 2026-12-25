@@ -372,6 +372,7 @@ employeeRoutes.delete("/api/shifts/:id", perm("attendance.manage"), async (c) =>
   const auth = c.get("auth")!;
   const row = await get<any>(`SELECT * FROM shifts WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
   if (!row) fail(404, "Shift not found", "NOT_FOUND");
+  if (auth.roleScope === "branch" && row.branch_id !== auth.branchId) fail(403, "This shift belongs to another branch", "FORBIDDEN");
   await run(`DELETE FROM shifts WHERE id = ?`, row.id);
   await audit(c, "SHIFT_REMOVED", "employee", row.employee_id, { shiftDate: row.shift_date, startTime: row.start_time, endTime: row.end_time }, row.branch_id);
   return c.json({ ok: true });
@@ -381,10 +382,18 @@ employeeRoutes.delete("/api/shifts/:id", perm("attendance.manage"), async (c) =>
 employeeRoutes.get("/api/login-history", perm("employees.view", "audit.view"), async (c) => {
   const auth = c.get("auth")!;
   const limit = Math.min(200, Math.max(1, Number(c.req.query("limit") ?? 50) || 50));
-  const items = await all<any>(
-    `SELECT lh.*, u.name AS user_name FROM login_history lh LEFT JOIN users u ON u.id = lh.user_id WHERE lh.tenant_id = ? ORDER BY lh.created_at DESC LIMIT ?`,
-    auth.tenantId, limit,
-  );
+  const items = auth.roleScope === "branch"
+    ? await all<any>(
+        `SELECT lh.*, u.name AS user_name FROM login_history lh LEFT JOIN users u ON u.id = lh.user_id
+          WHERE lh.tenant_id = ? AND lh.user_id IS NOT NULL
+            AND EXISTS (SELECT 1 FROM employees e WHERE e.tenant_id = lh.tenant_id AND e.user_id = lh.user_id AND e.branch_id = ?)
+          ORDER BY lh.created_at DESC LIMIT ?`,
+        auth.tenantId, auth.branchId ?? "", limit,
+      )
+    : await all<any>(
+        `SELECT lh.*, u.name AS user_name FROM login_history lh LEFT JOIN users u ON u.id = lh.user_id WHERE lh.tenant_id = ? ORDER BY lh.created_at DESC LIMIT ?`,
+        auth.tenantId, limit,
+      );
   return c.json({ ok: true, items });
 });
 
