@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { serve } from "@hono/node-server";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { attachAuth, type AppEnv } from "./lib/auth";
@@ -133,14 +134,9 @@ const port = Number(process.env.PORT || 3000);
 const hostname = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 
 if (import.meta.main) {
+  // Hostinger's Hono preset expects @hono/node-server. The Bun runtime still executes this TypeScript entry directly.
+  serve({ fetch: app.fetch, port, hostname });
   console.log(`KAROBIX server listening on http://${hostname}:${port}`);
 }
-
-export default {
-  port,
-  hostname,
-  idleTimeout: 60,
-  fetch: app.fetch,
-};
 
 export { app };
