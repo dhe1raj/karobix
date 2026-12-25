@@ -21,8 +21,9 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
       }
 
       const template = readFileSync(resolve(outDir, "index.html"), "utf8");
+      const urlOptions = { trailingSlash: true };
       for (const { path } of seoPages()) {
-        let html = renderHtmlWithMeta(template, path, marketingOrigin);
+        let html = renderHtmlWithMeta(template, path, marketingOrigin, undefined, urlOptions);
         html = addMetaCsp(html, [apiOrigin]);
         if (path === "/") {
           writeFileSync(resolve(outDir, "index.html"), html);
@@ -32,7 +33,7 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
         mkdirSync(dir, { recursive: true });
         writeFileSync(resolve(dir, "index.html"), html);
       }
-      writeFileSync(resolve(outDir, "sitemap.xml"), buildSitemapXml(marketingOrigin));
+      writeFileSync(resolve(outDir, "sitemap.xml"), buildSitemapXml(marketingOrigin, urlOptions));
       writeFileSync(resolve(outDir, "robots.txt"), buildRobotsTxt(marketingOrigin));
     },
   };

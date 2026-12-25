@@ -45,7 +45,7 @@ export function usePageMeta(path: string, extraJsonLd: Record<string, unknown>[]
   useEffect(() => {
     const page = PAGES[path] ?? PAGES["/"];
     const origin = IS_MARKETING_SITE ? MARKETING_SITE_ORIGIN : typeof window !== "undefined" ? window.location.origin : "";
-    const canonicalPath = path === "/" ? "/" : path;
+    const canonicalPath = path === "/" ? "/" : IS_MARKETING_SITE ? `${path.replace(/\/+$/, "")}/` : path;
     const canonical = `${origin}${canonicalPath}`;
     const image = `${origin}${page.image || DEFAULT_IMAGE}`;
 

@@ -88,14 +88,24 @@ function absolute(origin: string, path: string): string {
   return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-export function renderHtmlWithMeta(template: string, pathname: string, origin: string, scriptNonce?: string): string {
+export interface MarketingUrlOptions {
+  /** Static directory deployments (Hostinger) redirect /about to /about/, so canonical URLs must match. */
+  trailingSlash?: boolean;
+}
+
+function marketingUrlPath(path: string, options?: MarketingUrlOptions): string {
+  if (!options?.trailingSlash || path === "/") return path;
+  return path.endsWith("/") ? path : `${path}/`;
+}
+
+export function renderHtmlWithMeta(template: string, pathname: string, origin: string, scriptNonce?: string, urlOptions?: MarketingUrlOptions): string {
   const path = normalizeMarketingPath(pathname);
   const site = loadSeo();
   const page = site.pages[path] ?? null;
   const title = page ? page.title : "KAROBIX Workspace";
   const description = page ? page.description : "Sign in to the KAROBIX restaurant workspace.";
   const image = page ? page.image : site.site.defaultImage;
-  const canonical = page && origin ? absolute(origin, path === "/" ? "/" : path) : "";
+  const canonical = page && origin ? absolute(origin, marketingUrlPath(path, urlOptions)) : "";
   const imageUrl = origin ? absolute(origin, image) : image;
 
   const tags: string[] = [];
@@ -195,12 +205,12 @@ export function addMetaCsp(html: string, connectOrigins: string[] = []): string 
   return html.replace(/<\/head>/i, `    <meta http-equiv="Content-Security-Policy" content="${esc(policy)}" />\n  </head>`);
 }
 
-export function buildSitemapXml(origin: string): string {
+export function buildSitemapXml(origin: string, urlOptions?: MarketingUrlOptions): string {
   const base = origin.replace(/\/+$/, "");
   const lastmod = new Date().toISOString().slice(0, 10);
   const urls = seoPages()
     .map(({ path, page }) => {
-      const loc = `${base}${path === "/" ? "/" : path}`;
+      const loc = `${base}${marketingUrlPath(path, urlOptions)}`;
       return [
         "  <url>",
         `    <loc>${esc(loc)}</loc>`,
