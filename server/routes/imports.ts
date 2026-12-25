@@ -2,14 +2,14 @@ import { Hono } from "hono";
 import { all, get, run, tx } from "../db";
 import { audit } from "../lib/audit";
 import { perm, requireBranch, type AppEnv, type Auth } from "../lib/auth";
-import { fail, now, optStr, reqBool, safeJson, uid } from "../lib/util";
-import { extractFile, extractFromText } from "../lib/extract";
+import { fail, HttpError, now, optStr, reqBool, safeJson, uid } from "../lib/util";
+import { extractFile, extractFromText, type Extracted } from "../lib/extract";
 import { ocrStatus } from "../lib/ocr";
 import {
   IMPORT_TYPES, IMPORT_TYPE_KEYS, commitPurchaseInvoice, commitRow, parseExtracted, validateDraftRow,
-  type CommitContext, type ImportTypeKey,
+  type CommitContext, type ImportTypeDef, type ImportTypeKey,
 } from "../lib/import-types";
-import { saveDocument } from "../services/documents";
+import { documentForTenant, readDocument, saveDocument } from "../services/documents";
 
 const importRoutes = new Hono<AppEnv>();
 
@@ -23,6 +23,7 @@ function typeDef(raw: unknown) {
 async function jobView(jobId: string, tenantId: string) {
   const job = await get<any>(`SELECT * FROM import_jobs WHERE id = ? AND tenant_id = ?`, jobId, tenantId);
   if (!job) fail(404, "Import job not found", "NOT_FOUND");
+  const engine = typeof job.engine === "string" && job.engine.startsWith("processing:") ? "processing" : job.engine;
   const rows = (await all<any>(`SELECT * FROM import_rows WHERE job_id = ? ORDER BY row_number`, jobId)).map((r) => ({
     ...r,
     data: safeJson(r.data_json, {}),
@@ -31,11 +32,46 @@ async function jobView(jobId: string, tenantId: string) {
   const summary = safeJson(job.summary_json, {});
   const document = job.document_id ? await get<any>(`SELECT id, title, original_name, mime_type, size_bytes, sha256 FROM documents WHERE id = ?`, job.document_id) ?? null : null;
   const target = job.target_id && job.import_type === "purchase_invoices" ? await get<any>(`SELECT id, po_number, status, total_paise FROM purchase_orders WHERE id = ?`, job.target_id) ?? null : null;
-  return { ...job, summary, rows, document, target };
+  return { ...job, engine, summary, rows, document, target };
 }
 
 function assertImportBranch(auth: Auth, job: { branch_id?: string | null }) {
   if (auth.roleScope === "branch" && job.branch_id && job.branch_id !== auth.branchId) fail(403, "This import belongs to another branch", "FORBIDDEN");
+}
+
+const OCR_ENGINES = new Set(["tesseract-local", "google_vision", "ocr_space"]);
+const MAX_IMPORT_ROWS = 1000;
+// A processing request that was killed by the hosting timeout can be reclaimed after this lease window.
+const PROCESSING_STALE_MS = 150000;
+
+async function prepareDrafts(def: ImportTypeDef, tenantId: string, extracted: Extracted) {
+  if (extracted.kind === "lines" && !extracted.lines.length) {
+    throw new Error(extracted.warnings[0] || "No text could be extracted from this file. Paste the text by hand instead.");
+  }
+  const parsed = parseExtracted(def, extracted);
+  if (parsed.rows.length > MAX_IMPORT_ROWS) {
+    throw new Error(`This import has ${parsed.rows.length} rows. Split it into files of ${MAX_IMPORT_ROWS} rows or fewer and try again.`);
+  }
+  const allRows = parsed.rows;
+  const drafts = await Promise.all(allRows.map(async (r, i) => {
+    const v = await validateDraftRow(def, tenantId, r, allRows);
+    v.rowNumber = i + 1;
+    return v;
+  }));
+  const ocr = OCR_ENGINES.has(extracted.engine) || extracted.engine === "test_mode";
+  const notes = [...extracted.warnings, ...parsed.notes];
+  if (ocr && !notes.some((n) => /OCR/i.test(n))) {
+    notes.push("OCR text can misread names, prices and quantities. Check every row against the original image before approving.");
+  }
+  const summary = {
+    totalRows: drafts.length,
+    duplicateRows: drafts.filter((d) => d.duplicateOf).length,
+    lowConfidenceRows: drafts.filter((d) => d.confidence < 0.6).length,
+    skippedColumns: parsed.skippedColumns,
+    notes,
+    ocr,
+  };
+  return { drafts, summary };
 }
 
 importRoutes.get("/api/imports/types", perm("imports.view", "imports.manage"), (c) => {
@@ -95,7 +131,8 @@ importRoutes.post("/api/imports", perm("imports.manage"), async (c) => {
   let fileName: string | null = null;
   let mimeType: string | null = null;
   let buffer: Buffer | null = null;
-  let jobId = uid();
+  const jobId = uid();
+  let jobInserted = false;
 
   try {
     if (file) {
@@ -103,38 +140,25 @@ importRoutes.post("/api/imports", perm("imports.manage"), async (c) => {
       fileName = file.name || `upload.${def.key}`;
       mimeType = file.type || "application/octet-stream";
       buffer = Buffer.from(await file.arrayBuffer());
-    }
-    let extracted;
-    if (file && buffer) {
       const saved = await saveDocument(auth.tenantId!, {
         branchId, title: title || fileName, category: `import-${def.key}`, source: "smart-import",
         fileName: fileName!, mimeType: mimeType!, buffer, userId: auth.user.id, userName: auth.user.name,
       });
       documentId = saved.document.id;
-      extracted = await extractFile({ name: saved.document.original_name, mime: saved.document.mime_type, buffer });
-    } else {
-      extracted = extractFromText(text ?? "");
+      // File extraction (OCR, PDF, Excel) runs in POST /api/imports/:id/process, never inside the upload request.
+      await run(
+        `INSERT INTO import_jobs (id, tenant_id, branch_id, import_type, source_type, status, document_id, file_name, mime_type, engine, raw_text, summary_json, created_by, created_by_name, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        jobId, auth.tenantId, branchId, def.key, sourceType, "UPLOADED", documentId, fileName, mimeType, null, null, "{}", auth.user.id, auth.user.name, ts, ts,
+      );
+      jobInserted = true;
+      await audit(c, "IMPORT_UPLOADED", "import_job", jobId, { importType: def.key, sourceType, queued: true, documentId, fileName }, branchId);
+      return c.json({ ok: true, processing: true, job: await jobView(jobId, auth.tenantId!) }, 202);
     }
-    if (extracted.kind === "lines" && !extracted.lines.length) {
-      throw new Error(extracted.warnings[0] || "No text could be extracted from this file. Paste the text by hand instead.");
-    }
-    const parsed = parseExtracted(def, extracted);
-    const allRows = parsed.rows;
-    const drafts = await Promise.all(allRows.map(async (r, i) => {
-      const v = await validateDraftRow(def, auth.tenantId!, r, allRows);
-      v.rowNumber = i + 1;
-      return v;
-    }));
-    // Purchase invoice rows are line items of one bill, so rows in the same batch are not duplicates of each other.
-    // Duplicate bills are detected against existing purchase orders in validateDraftRow.
-    const notes = [...extracted.warnings, ...parsed.notes];
-    const summary = {
-      totalRows: drafts.length,
-      duplicateRows: drafts.filter((d) => d.duplicateOf).length,
-      lowConfidenceRows: drafts.filter((d) => d.confidence < 0.6).length,
-      skippedColumns: parsed.skippedColumns,
-      notes,
-    };
+
+    const extracted = extractFromText(text ?? "");
+    const prepared = await prepareDrafts(def, auth.tenantId!, extracted);
+    const { drafts, summary } = prepared;
     await tx(async () => {
       await run(
         `INSERT INTO import_jobs (id, tenant_id, branch_id, import_type, source_type, status, document_id, file_name, mime_type, engine, raw_text, summary_json, created_by, created_by_name, created_at, updated_at)
@@ -150,17 +174,20 @@ importRoutes.post("/api/imports", perm("imports.manage"), async (c) => {
         );
       }
     });
+    jobInserted = true;
     await audit(c, "IMPORT_UPLOADED", "import_job", jobId, { importType: def.key, sourceType, engine: extracted.engine, rows: drafts.length, duplicates: summary.duplicateRows, documentId }, branchId);
     return c.json({ ok: true, job: await jobView(jobId, auth.tenantId!) }, 201);
   } catch (e) {
     const message = e instanceof Error ? e.message : "The file could not be read";
-    // Record a failed job so the user sees exactly what went wrong. The uploaded file stays in the Document Centre.
-    await run(
-      `INSERT INTO import_jobs (id, tenant_id, branch_id, import_type, source_type, status, document_id, file_name, mime_type, engine, error, created_by, created_by_name, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      jobId, auth.tenantId, branchId, def.key, sourceType, "FAILED", documentId, fileName, mimeType, ocrStatus().engine, message.slice(0, 400), auth.user.id, auth.user.name, ts, ts,
-    );
-    await audit(c, "IMPORT_FAILED", "import_job", jobId, { importType: def.key, error: message.slice(0, 200) }, branchId);
+    if (!jobInserted) {
+      // Record a failed job so the user sees exactly what went wrong. A valid uploaded file stays in the Document Centre.
+      await run(
+        `INSERT INTO import_jobs (id, tenant_id, branch_id, import_type, source_type, status, document_id, file_name, mime_type, engine, error, created_by, created_by_name, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        jobId, auth.tenantId, branchId, def.key, sourceType, "FAILED", documentId, fileName, mimeType, ocrStatus().engine, message.slice(0, 400), auth.user.id, auth.user.name, ts, ts,
+      );
+      await audit(c, "IMPORT_FAILED", "import_job", jobId, { importType: def.key, error: message.slice(0, 200) }, branchId);
+    }
     fail(422, message, "EXTRACTION_FAILED", { jobId });
   }
 });
@@ -171,6 +198,99 @@ importRoutes.get("/api/imports/:id", perm("imports.view", "imports.manage"), asy
   if (!job) fail(404, "Import job not found", "NOT_FOUND");
   assertImportBranch(auth, job);
   return c.json({ ok: true, job: await jobView(job.id, auth.tenantId!) });
+});
+
+// Process one queued file import. The upload request only stores the private file and returns 202.
+// Polling this endpoint from the browser drives OCR/heavy parsing without an always-running worker.
+importRoutes.post("/api/imports/:id/process", perm("imports.manage"), async (c) => {
+  const auth = c.get("auth")!;
+  let job = await get<any>(`SELECT * FROM import_jobs WHERE id = ? AND tenant_id = ?`, c.req.param("id"), auth.tenantId);
+  if (!job) fail(404, "Import job not found", "NOT_FOUND");
+  assertImportBranch(auth, job);
+  if (!["UPLOADED", "PROCESSING"].includes(job.status)) {
+    return c.json({ ok: true, processing: false, job: await jobView(job.id, auth.tenantId!) });
+  }
+  const def = typeDef(job.import_type);
+  const ts = now();
+  let claim: string | null = null;
+  if (job.status === "UPLOADED") {
+    const candidate = `processing:${uid()}`;
+    const claimed = await run(
+      `UPDATE import_jobs SET status = 'PROCESSING', engine = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND status = 'UPLOADED'`,
+      candidate, ts, job.id, auth.tenantId,
+    );
+    if (claimed.changes === 1) {
+      claim = candidate;
+      job = { ...job, status: "PROCESSING", engine: candidate, updated_at: ts };
+    }
+  } else {
+    const updatedAt = String(job.updated_at ?? "");
+    const age = Date.now() - new Date(updatedAt).getTime();
+    if (Number.isFinite(age) && age > PROCESSING_STALE_MS) {
+      const candidate = `processing:${uid()}`;
+      const claimed = await run(
+        `UPDATE import_jobs SET engine = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND status = 'PROCESSING' AND updated_at = ?`,
+        candidate, ts, job.id, auth.tenantId, updatedAt,
+      );
+      if (claimed.changes === 1) {
+        claim = candidate;
+        job = { ...job, engine: candidate, updated_at: ts };
+      }
+    }
+  }
+
+  if (!claim) {
+    // Another request already holds the processing lease. The caller polls again until it finishes or the lease goes stale.
+    const current = await jobView(job.id, auth.tenantId!);
+    return c.json({ ok: true, processing: ["UPLOADED", "PROCESSING"].includes(current.status), job: current }, 202);
+  }
+
+  try {
+    let extracted: Extracted;
+    if (job.document_id) {
+      const doc = await documentForTenant(auth.tenantId!, job.document_id);
+      const buffer = await readDocument(doc);
+      extracted = await extractFile({ name: doc.original_name, mime: doc.mime_type, buffer });
+    } else {
+      extracted = extractFromText(job.raw_text ?? "");
+    }
+    const { drafts, summary } = await prepareDrafts(def, auth.tenantId!, extracted);
+    const finalStatus = drafts.length ? "NEEDS_REVIEW" : "FAILED";
+    const errorMessage = drafts.length ? null : "No rows were found. Check the file or paste the text by hand.";
+    await tx(async () => {
+      const owned = await get<any>(
+        `SELECT id FROM import_jobs WHERE id = ? AND tenant_id = ? AND status = 'PROCESSING' AND engine = ?`,
+        job.id, auth.tenantId, claim,
+      );
+      if (!owned) fail(409, "This import is no longer assigned to this processing request", "INVALID_STATE");
+      const existing = await get<{ c: number }>(`SELECT COUNT(*) AS c FROM import_rows WHERE job_id = ?`, job.id);
+      if ((existing?.c ?? 0) > 0) fail(409, "Import rows already exist for this job", "INVALID_STATE");
+      for (const d of drafts) {
+        await run(
+          `INSERT INTO import_rows (id, job_id, tenant_id, row_number, data_json, confidence, warnings_json, status, duplicate_of, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+          uid(), job.id, auth.tenantId, d.rowNumber, JSON.stringify(d.data), d.confidence, JSON.stringify(d.warnings), "DRAFT", d.duplicateOf, now(), now(),
+        );
+      }
+      const finished = await run(
+        `UPDATE import_jobs SET status = ?, engine = ?, raw_text = ?, summary_json = ?, error = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND status = 'PROCESSING' AND engine = ?`,
+        finalStatus, extracted.engine, (extracted.text ?? "").slice(0, 20000), JSON.stringify(summary), errorMessage, now(), job.id, auth.tenantId, claim,
+      );
+      if (finished.changes !== 1) fail(409, "This import was cancelled or reassigned while it was being processed", "INVALID_STATE");
+    });
+    await audit(c, "IMPORT_PROCESSED", "import_job", job.id, { importType: def.key, sourceType: job.source_type, engine: extracted.engine, rows: drafts.length, duplicates: summary.duplicateRows, documentId: job.document_id }, job.branch_id);
+    return c.json({ ok: true, processing: false, job: await jobView(job.id, auth.tenantId!) });
+  } catch (e) {
+    if (e instanceof HttpError && e.code === "INVALID_STATE") {
+      return c.json({ ok: true, processing: ["UPLOADED", "PROCESSING"].includes((await get<any>(`SELECT status FROM import_jobs WHERE id = ? AND tenant_id = ?`, job.id, auth.tenantId))?.status), job: await jobView(job.id, auth.tenantId!) }, 202);
+    }
+    const message = e instanceof Error ? e.message : "The file could not be read";
+    await run(
+      `UPDATE import_jobs SET status = 'FAILED', engine = ?, error = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND engine = ?`,
+      "failed", message.slice(0, 400), now(), job.id, auth.tenantId, claim,
+    );
+    await audit(c, "IMPORT_FAILED", "import_job", job.id, { importType: def.key, error: message.slice(0, 200) }, job.branch_id);
+    return c.json({ ok: true, processing: false, job: await jobView(job.id, auth.tenantId!) });
+  }
 });
 
 importRoutes.patch("/api/imports/:id/rows/:rowId", perm("imports.manage"), async (c) => {

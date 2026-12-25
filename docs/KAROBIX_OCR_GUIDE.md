@@ -48,8 +48,8 @@ Related guides: [KAROBIX_USER_MANUAL.md](KAROBIX_USER_MANUAL.md) · [KAROBIX_DOC
 
 ## 3. Review workflow (no silent publish)
 
-1. **Upload or paste.** A file is saved to the private Document Centre (`category = import-<type>`, `source = smart-import`) with a SHA-256 hash. The job gets `document_id`. A duplicate file returns the existing document.
-2. **Extraction.** The engine extracts raw text or a table. The job stores `engine`, `raw_text` (first 20,000 characters), and `summary_json`.
+1. **Upload or paste.** A pasted CSV/text import is parsed immediately and returns `201`. An uploaded file is saved to the private Document Centre (`category = import-<type>`, `source = smart-import`) with a SHA-256 hash and the job is queued as `UPLOADED`; the upload request returns `202` without running OCR, PDF, Excel or row parsing. A duplicate file returns the existing document.
+2. **Processing (polled).** The browser calls `POST /api/imports/:id/process`. One request atomically claims the job, reads the saved file, extracts raw text or a table, and creates draft rows. A crash or host timeout leaves the job `PROCESSING`; a later call can reclaim it after 150 seconds and duplicate inserts are blocked. Jobs are limited to 1,000 rows. The job stores `engine`, `raw_text` (first 20,000 characters), and `summary_json` (including `ocr: true` and review notes for OCR).
 3. **Draft rows.** Each row is validated and gets:
    - `data_json` — canonical fields for the type;
    - `confidence` — 0.00 to 1.00 (header match, engine confidence, warnings, duplicates);

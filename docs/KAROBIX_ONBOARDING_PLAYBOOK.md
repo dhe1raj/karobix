@@ -87,7 +87,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `WAITING_FOR_OWNER`, `WAITING_FOR_SUPPOR
 17. Test bill generated and paid
 18. Handover complete and specialist access revoked
 
-The specialist toggles items only during an active session. The owner sees completion, who marked it, and when.
+The specialist toggles items only during an active session. Marking an item done requires an evidence note (3–300 characters) saying what was checked and where; the server rejects `done=true` without evidence with `400 EVIDENCE_REQUIRED`. The owner sees completion, who marked it, when, and the evidence note. `READY_FOR_LAUNCH` is also refused if any checked item has no evidence.
 
 ## 8. Approvals
 

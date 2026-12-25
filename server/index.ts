@@ -35,15 +35,37 @@ await ensureSeeded();
 
 const app = new Hono<AppEnv>();
 
-// Correlation id + basic security headers.
+// Correlation id, security headers and a per-response CSP nonce for server-injected JSON-LD.
 app.use("*", async (c, next) => {
   const cid = c.req.header("x-correlation-id") || crypto.randomUUID();
+  const nonce = crypto.randomUUID().replace(/-/g, "");
   c.set("correlationId", cid);
+  c.set("cspNonce", nonce);
   await next();
   c.header("x-correlation-id", cid);
   c.header("x-content-type-options", "nosniff");
   c.header("x-frame-options", "SAMEORIGIN");
   c.header("referrer-policy", "same-origin");
+  c.header("permissions-policy", "camera=(self), microphone=(), geolocation=()");
+  c.header(
+    "content-security-policy",
+    [
+      "default-src 'self'",
+      `script-src 'self' 'nonce-${nonce}'`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "connect-src 'self'",
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'self'",
+      "form-action 'self'",
+      ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
+    ].join("; "),
+  );
+  if (process.env.NODE_ENV === "production") c.header("strict-transport-security", "max-age=31536000; includeSubDomains");
 });
 
 // Exact-origin CORS for the static marketing website. Only /api/public/* is cross-origin accessible, without cookies.
@@ -159,7 +181,7 @@ app.get("*", async (c) => {
   }
   const index = join(distDir, "index.html");
   if (existsSync(index)) {
-    const html = renderHtmlWithMeta(readFileSync(index, "utf8"), path, publicOrigin(c));
+    const html = renderHtmlWithMeta(readFileSync(index, "utf8"), path, publicOrigin(c), c.get("cspNonce"));
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
   }
   return c.text("KAROBIX API is running. Build the frontend with `bun run build` and restart, or run the Vite dev server with `bun run dev:web`.", 200);

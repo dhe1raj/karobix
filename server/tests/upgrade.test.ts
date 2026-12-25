@@ -159,10 +159,21 @@ describe("KAROBIX upgrade acceptance tests", () => {
   test("TEST 3 — menu photo OCR extracts real rows with confidence and keeps the original image", async () => {
     const buf = readFileSync("server/tests/fixtures/menu-ocr.png");
     const res = await state.owner.postForm("/api/imports", fileForm({ importType: "menu", title: "OCR menu photo" }, { name: "menu-ocr.png", content: buf, type: "image/png" }));
-    expect(res.status).toBe(201);
-    const job = res.data.job;
+    expect(res.status).toBe(202);
+    expect(res.data.job.status).toBe("UPLOADED");
+    expect(res.data.job.rows.length).toBe(0);
+    expect(res.data.processing).toBe(true);
+    const processed = await state.owner.post(`/api/imports/${res.data.job.id}/process`);
+    expect(processed.status).toBe(200);
+    const job = processed.data.job;
     expect(job.engine).toBe("tesseract-local");
     expect(job.status).toBe("NEEDS_REVIEW");
+    expect(job.summary.ocr).toBe(true);
+    expect(job.summary.notes.some((n: string) => /OCR/.test(n))).toBe(true);
+    // Processing is idempotent: a second call returns the finished job without duplicating rows.
+    const replay = await state.owner.post(`/api/imports/${job.id}/process`);
+    expect(replay.status).toBe(200);
+    expect(replay.data.job.rows.length).toBe(job.rows.length);
     const names = job.rows.map((r: any) => r.data.name);
     expect(names).toContain("Paneer Tikka");
     expect(names).toContain("Masala Chai");
@@ -187,10 +198,12 @@ describe("KAROBIX upgrade acceptance tests", () => {
     XLSX.utils.book_append_sheet(wb, ws, "Menu");
     const out = XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
     const res = await state.owner.postForm("/api/imports", fileForm({ importType: "menu" }, { name: "menu.xlsx", content: out, type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-    expect(res.status).toBe(201);
-    expect(res.data.job.engine).toBe("xlsx");
-    expect(res.data.job.rows.length).toBe(2);
-    const approve = await state.owner.post(`/api/imports/${res.data.job.id}/approve`, {});
+    expect(res.status).toBe(202);
+    const processed = await state.owner.post(`/api/imports/${res.data.job.id}/process`);
+    expect(processed.status).toBe(200);
+    expect(processed.data.job.engine).toBe("xlsx");
+    expect(processed.data.job.rows.length).toBe(2);
+    const approve = await state.owner.post(`/api/imports/${processed.data.job.id}/approve`, {});
     expect(approve.status).toBe(200);
     expect(approve.data.approved).toBe(2);
     expect(approve.data.job.status).toBe("APPROVED");
@@ -279,8 +292,10 @@ describe("KAROBIX upgrade acceptance tests", () => {
   test("TEST 8 — purchase invoice import creates a DRAFT purchase order only and keeps the original bill attached", async () => {
     const csv = `Supplier Name,Invoice No,Invoice Date,Item,Quantity,Unit,Rate\nQA Fresh Vendor,QA-INV-${stamp},2026-12-20,QA Paneer Block,2000,g,0.35\nQA Fresh Vendor,QA-INV-${stamp},2026-12-20,QA Basmati Pack,5000,g,0.12\n`;
     const res = await state.owner.postForm("/api/imports", fileForm({ importType: "purchase_invoices", title: `Vendor bill QA-INV-${stamp}` }, { name: "invoice.csv", content: csv, type: "text/csv" }));
-    expect(res.status).toBe(201);
-    const job = res.data.job;
+    expect(res.status).toBe(202);
+    const processed = await state.owner.post(`/api/imports/${res.data.job.id}/process`);
+    expect(processed.status).toBe(200);
+    const job = processed.data.job;
     expect(job.rows.length).toBe(2);
     expect(job.document_id).toBeTruthy();
     const approve = await state.owner.post(`/api/imports/${job.id}/approve`, {});
@@ -671,9 +686,14 @@ describe("KAROBIX upgrade acceptance tests", () => {
     const blocked = await state.specialist.post(`/api/impl/assignments/${state.wgAssignmentId}/ready-for-launch`);
     expect(blocked.status).toBe(409);
     expect(blocked.data.details.missing.length).toBe(18);
+    const firstItem = detail.checklist[0];
+    const noEvidence = await state.specialist.patch(`/api/impl/assignments/${state.wgAssignmentId}/checklist/${firstItem.item_key}?done=true`);
+    expect(noEvidence.status).toBe(400);
+    expect(noEvidence.data.code).toBe("EVIDENCE_REQUIRED");
     for (const item of detail.checklist) {
-      const r = await state.specialist.patch(`/api/impl/assignments/${state.wgAssignmentId}/checklist/${item.item_key}?done=true`);
+      const r = await state.specialist.patch(`/api/impl/assignments/${state.wgAssignmentId}/checklist/${item.item_key}?done=true&evidence=${encodeURIComponent(`QA verified: ${item.label}`)}`);
       expect(r.status).toBe(200);
+      expect(r.data.checklist.find((c: any) => c.item_key === item.item_key)?.evidence).toBe(`QA verified: ${item.label}`);
     }
     const ready = await state.specialist.post(`/api/impl/assignments/${state.wgAssignmentId}/ready-for-launch`);
     expect(ready.status).toBe(200);

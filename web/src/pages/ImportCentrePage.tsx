@@ -34,6 +34,22 @@ export default function ImportCentrePage() {
   const [tab, setTab] = useState<"new" | "history">("new");
   const [loading, setLoading] = useState(true);
 
+  // Files are extracted in a separate server request so upload stays fast. Poll/process until the job leaves the queue.
+  const settleImport = async (initial: any): Promise<any> => {
+    let current = initial;
+    const deadline = Date.now() + 210000; // longer than the server's 150s stale-processing lease
+    while (current && ["UPLOADED", "PROCESSING"].includes(current.status) && Date.now() < deadline) {
+      try {
+        const res = await post(`/api/imports/${current.id}/process`);
+        current = res.job; setJob(current);
+      } catch (e) {
+        try { current = (await get(`/api/imports/${current.id}`)).job; setJob(current); } catch { throw e; }
+      }
+      if (current && ["UPLOADED", "PROCESSING"].includes(current.status)) await new Promise((r) => setTimeout(r, 2000));
+    }
+    return current;
+  };
+
   const loadJobs = useCallback(async () => {
     try {
       const res = await get("/api/imports");
@@ -67,7 +83,9 @@ export default function ImportCentrePage() {
     setSelected({});
     setError(null);
     try {
-      const res = await get(`/api/imports/${id}`);
+      const fetched = await get(`/api/imports/${id}`);
+      setJob(fetched.job);
+      const res = { job: await settleImport(fetched.job) };
       setJob(res.job);
       setTab("history");
     } catch (e) {
@@ -88,7 +106,10 @@ export default function ImportCentrePage() {
       if (file) form.append("file", file);
       if (text.trim()) form.append("text", text);
       if (title.trim()) form.append("title", title.trim());
-      const res = await upload("/api/imports", form);
+      const uploaded = await upload("/api/imports", form);
+      setJob(uploaded.job);
+      setTab("history");
+      const res = { ...uploaded, job: await settleImport(uploaded.job) };
       setJob(res.job);
       setEdits({});
       setSelected({});
@@ -96,7 +117,9 @@ export default function ImportCentrePage() {
       setText("");
       setTitle("");
       setTab("history");
-      toast.success(`Draft created: ${res.job.rows.length} row(s) need your review. Nothing is saved until you approve.`);
+      if (res.job.status === "FAILED") setError(res.job.error || "No rows could be read from this file. Check the file and try again, or paste the text by hand.");
+      else if (["UPLOADED", "PROCESSING"].includes(res.job.status)) setError("The file is still processing. Reopen this job from history in a moment to check again.");
+      else toast.success(`Draft created: ${res.job.rows.length} row(s) need your review. Nothing is saved until you approve.`);
       await loadJobs();
     } catch (e) {
       setError(errorMessage(e));
@@ -221,6 +244,7 @@ export default function ImportCentrePage() {
           </div>
         </div>
       )}
+      {ocr?.available && <InfoNote tone="warning">OCR is a reading aid, not a verified source. Check every row and price against the original image before you approve it.</InfoNote>}
       {error && <ErrorBanner message={error} onRetry={() => setError(null)} />}
 
       <Tabs
@@ -379,7 +403,7 @@ export default function ImportCentrePage() {
                     )}
                   </div>
 
-                  {job.rows.length === 0 ? (
+                  {["UPLOADED", "PROCESSING"].includes(job.status) ? (<div className="p-4 sm:p-5"><InfoNote tone="info">Reading the file in a separate server request. OCR can take up to two minutes. You can leave and reopen this job from history; it resumes from the saved original file.</InfoNote></div>) : job.rows.length === 0 ? (
                     <EmptyState icon={<FileSpreadsheet className="h-5 w-5" />} title="No rows were found" description={job.error ?? "Try pasting the CSV or text by hand."} />
                   ) : (
                     <>

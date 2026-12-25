@@ -3,13 +3,13 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { buildRobotsTxt, buildSitemapXml, renderHtmlWithMeta, seoPages } from "./server/lib/website-meta";
+import { addMetaCsp, buildRobotsTxt, buildSitemapXml, renderHtmlWithMeta, seoPages } from "./server/lib/website-meta";
 
 /**
  * App/demo builds copy the shared SEO route manifest into dist so the Bun server can inject route metadata.
  * The marketing build statically renders one HTML file per route plus sitemap.xml and robots.txt.
  */
-function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: string): Plugin {
+function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: string, apiOrigin: string): Plugin {
   return {
     name: "karobix-build-outputs",
     closeBundle() {
@@ -22,7 +22,8 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
 
       const template = readFileSync(resolve(outDir, "index.html"), "utf8");
       for (const { path } of seoPages()) {
-        const html = renderHtmlWithMeta(template, path, marketingOrigin);
+        let html = renderHtmlWithMeta(template, path, marketingOrigin);
+        html = addMetaCsp(html, [apiOrigin]);
         if (path === "/") {
           writeFileSync(resolve(outDir, "index.html"), html);
           continue;
@@ -41,11 +42,13 @@ export default defineConfig(({ mode }) => {
   const isMarketing = mode === "marketing";
   const rawOrigin = (process.env.VITE_SITE_URL || "https://karobix.in").trim().replace(/\/+$/, "");
   const marketingOrigin = /^https?:\/\/[^\s/]+$/i.test(rawOrigin) ? rawOrigin : "https://karobix.in";
+  const rawApiOrigin = (process.env.VITE_API_BASE_URL || "https://app.karobix.in").trim().replace(/\/+$/, "");
+  const apiOrigin = /^https?:\/\/[^\s/]+$/i.test(rawApiOrigin) ? rawApiOrigin : "https://app.karobix.in";
   const outDir = resolve(__dirname, isMarketing ? "dist-marketing" : "dist");
 
   return {
     root: resolve(__dirname, "web"),
-    plugins: [react(), tailwindcss(), buildOutputs(isMarketing, outDir, marketingOrigin)],
+    plugins: [react(), tailwindcss(), buildOutputs(isMarketing, outDir, marketingOrigin, apiOrigin)],
     define: {
       // Build-time site mode: `vite build --mode marketing` produces the static company site;
       // the default build produces the full app (used by app.karobix.in and demo.karobix.in).

@@ -137,7 +137,16 @@ export default function ImplementationPage() {
     if (!text) return;
     run(`c-${taskId}`, async () => { const res = await post(`/api/impl/tasks/${taskId}/comment`, { body: text }); setCommentDraft((d) => ({ ...d, [taskId]: "" })); return res; });
   };
-  const toggleChecklist = (item: any) => run(`chk-${item.id}`, () => patch(`/api/impl/assignments/${selectedId}/checklist/${item.item_key}?done=${item.is_done ? "false" : "true"}`), item.is_done ? "Checklist item cleared." : "Checklist item done.");
+  const toggleChecklist = (item: any) => {
+    let evidence = "";
+    if (!item.is_done) {
+      const entered = window.prompt(`Evidence for "${item.label}" (what you checked and where):`);
+      if (entered === null) return;
+      evidence = entered.trim();
+      if (evidence.length < 3) return toast.warning("Add a short evidence note before marking this item done.");
+    }
+    return run(`chk-${item.id}`, () => patch(`/api/impl/assignments/${selectedId}/checklist/${item.item_key}?done=${item.is_done ? "false" : "true"}${evidence ? `&evidence=${encodeURIComponent(evidence)}` : ""}`), item.is_done ? "Checklist item cleared." : "Checklist item done with evidence.");
+  };
   const createApproval = () => {
     if (!approvalForm.title.trim()) return toast.warning("Enter a title for the approval request.");
     run("approval", async () => { const res = await post(`/api/impl/assignments/${selectedId}/approvals`, approvalForm); setApprovalForm({ kind: "scope_change", title: "", description: "" }); return res; }, "Approval requested from the owner.");
@@ -367,7 +376,7 @@ export default function ImplementationPage() {
                       {checklist.map((c: any) => (
                         <button key={c.id} onClick={() => toggleChecklist(c)} disabled={closed || busy === `chk-${c.id}`} className={cx("flex items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-left transition-colors disabled:opacity-60", c.is_done ? "border-emerald-200 bg-emerald-50/60" : "border-line bg-white hover:border-brand-200")}>
                           {c.is_done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted" />}
-                          <div><p className="text-xs font-semibold text-ink-900">{c.label}</p><p className="mt-0.5 text-[11px] text-muted">{c.description}</p>{c.is_done && <p className="mt-0.5 text-[10px] text-emerald-700">{c.done_by} · {fmtDateTime(c.done_at)}</p>}</div>
+                          <div><p className="text-xs font-semibold text-ink-900">{c.label}</p><p className="mt-0.5 text-[11px] text-muted">{c.description}</p>{c.is_done && <p className="mt-0.5 text-[10px] text-emerald-700">{c.done_by} · {fmtDateTime(c.done_at)}{c.evidence ? ` · ${c.evidence}` : ""}</p>}</div>
                         </button>
                       ))}
                     </div>

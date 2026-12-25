@@ -288,11 +288,13 @@ describe("PostgreSQL integration (TEST_DATABASE_URL)", () => {
     ocrForm.append("branchId", state.branchA);
     ocrForm.append("file", new File([readFileSync("server/tests/fixtures/menu-ocr.png")], "menu-ocr.png", { type: "image/png" }));
     const ocr = await owner.postForm("/api/imports", ocrForm);
-    expect(ocr.status).toBe(201);
-    expect(ocr.data.job.engine).toBe("tesseract-local");
-    expect(ocr.data.job.status).toBe("NEEDS_REVIEW");
-    expect(ocr.data.job.rows.map((r: any) => r.data.name)).toContain("Paneer Tikka");
-    expect(ocr.data.job.document_id).toBeTruthy();
+    expect(ocr.status).toBe(202);
+    const ocrProcessed = await owner.post(`/api/imports/${ocr.data.job.id}/process`);
+    expect(ocrProcessed.status).toBe(200);
+    expect(ocrProcessed.data.job.engine).toBe("tesseract-local");
+    expect(ocrProcessed.data.job.status).toBe("NEEDS_REVIEW");
+    expect(ocrProcessed.data.job.rows.map((r: any) => r.data.name)).toContain("Paneer Tikka");
+    expect(ocrProcessed.data.job.document_id).toBeTruthy();
     expect((await owner.post(`/api/imports/${ocr.data.job.id}/cancel`)).status).toBe(200);
   }, 120000);
 

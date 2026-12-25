@@ -27,6 +27,7 @@ export type AppEnv = {
   Variables: {
     auth: Auth | null;
     correlationId: string;
+    cspNonce: string;
   };
 };
 export type AppContext = Context<AppEnv>;

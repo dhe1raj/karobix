@@ -273,8 +273,12 @@ implRoutes.patch("/api/impl/assignments/:id/checklist/:key", async (c) => {
   const item = await get<any>(`SELECT * FROM onboarding_checklist WHERE request_id = ? AND item_key = ?`, request.id, c.req.param("key"));
   if (!item) fail(404, "Checklist item not found", "NOT_FOUND");
   const done = String(c.req.query("done") ?? "") === "true";
+  const evidence = optStr({ v: c.req.query("evidence") }, "v", { max: 300 });
+  if (done && (!evidence || evidence.trim().length < 3)) {
+    fail(400, "Add an evidence note before marking this checklist item done", "EVIDENCE_REQUIRED");
+  }
   const ts = now();
-  await run(`UPDATE onboarding_checklist SET is_done = ?, done_by = ?, done_at = ?, evidence = ? WHERE id = ?`, done ? 1 : 0, done ? auth.user.name : null, done ? ts : null, optStr({ v: c.req.query("evidence") }, "v", { max: 300 }), item.id);
+  await run(`UPDATE onboarding_checklist SET is_done = ?, done_by = ?, done_at = ?, evidence = ? WHERE id = ?`, done ? 1 : 0, done ? auth.user.name : null, done ? ts : null, done ? evidence : null, item.id);
   await auditImpl(c, request.tenant_id ?? null, "ONBOARDING_CHECKLIST_UPDATED", "onboarding_checklist", item.id, { assignmentId: assignment.id, key: item.item_key, done });
   return c.json({ ok: true, ...await detailFor(request.id) });
 });

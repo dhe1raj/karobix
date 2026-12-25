@@ -99,6 +99,11 @@ describe("marketing website API CORS and CSRF boundaries", () => {
   test("marks the production application as non-demo", async () => {
     const res = await fetch(`${CORS_BASE}/api/health`);
     expect(res.status).toBe(200);
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toMatch(/script-src 'self' 'nonce-[a-f0-9]+'/);
+    expect(csp).toContain("object-src 'none'");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     const body: any = await res.json();
     expect(body.ok).toBe(true);
     expect(body.demoMode).toBe(false);

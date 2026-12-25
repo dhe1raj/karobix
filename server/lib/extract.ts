@@ -153,6 +153,7 @@ export async function extractFile(input: { name: string; mime: string; buffer: B
   const ocr = await recognizeImage(input.buffer, input.mime);
   const lines = ocr.text.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean);
   const warnings = [...ocr.warnings];
+  if (lines.length) warnings.push("OCR text can misread names, prices and quantities. Check every row against the original image before approving.");
   if (!lines.length) warnings.push("OCR returned no text. Try a clearer image or paste the text by hand.");
   return { kind: "lines", lines, text: ocr.text, engine: ocr.engine, confidence: ocr.confidence, warnings };
 }

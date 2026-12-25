@@ -146,8 +146,9 @@ export function refreshTaskCounts(requestId: string) {
 }
 
 export async function allChecklistDone(requestId: string): Promise<{ allDone: boolean; missing: { key: string; label: string }[] }> {
-  const items = await all<any>(`SELECT item_key, label, is_done FROM onboarding_checklist WHERE request_id = ? ORDER BY sort_order`, requestId);
-  const missing = items.filter((i) => !i.is_done).map((i) => ({ key: i.item_key, label: i.label }));
+  const items = await all<any>(`SELECT item_key, label, is_done, evidence FROM onboarding_checklist WHERE request_id = ? ORDER BY sort_order`, requestId);
+  // Every checked item must carry evidence text written by the person who checked it.
+  const missing = items.filter((i) => !i.is_done || !String(i.evidence ?? "").trim()).map((i) => ({ key: i.item_key, label: i.label }));
   return { allDone: items.length >= CHECKLIST_TEMPLATE.length && missing.length === 0, missing };
 }
 

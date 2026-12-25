@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Context } from "hono";
@@ -87,7 +88,7 @@ function absolute(origin: string, path: string): string {
   return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-export function renderHtmlWithMeta(template: string, pathname: string, origin: string): string {
+export function renderHtmlWithMeta(template: string, pathname: string, origin: string, scriptNonce?: string): string {
   const path = normalizeMarketingPath(pathname);
   const site = loadSeo();
   const page = site.pages[path] ?? null;
@@ -159,7 +160,8 @@ export function renderHtmlWithMeta(template: string, pathname: string, origin: s
     if (path === "/faq") {
       jsonLd.push(...faqPageJsonLd());
     }
-    tags.push(`<script data-kb-seo="1" type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`);
+    const nonceAttr = scriptNonce ? ` nonce="${esc(scriptNonce)}"` : "";
+    tags.push(`<script data-kb-seo="1" type="application/ld+json"${nonceAttr}>${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`);
   }
 
   let html = template;
@@ -169,6 +171,28 @@ export function renderHtmlWithMeta(template: string, pathname: string, origin: s
   html = html.replace(/<(?:link|meta|script)\b[^>]*data-kb-seo="1"[^>]*>(?:[\s\S]*?<\/script>)?/gi, "");
   html = html.replace(/<\/head>/i, `${tags.join("\n    ")}\n  </head>`);
   return html;
+}
+
+/** Add a build-time CSP meta tag for the static marketing site. The inline JSON-LD block is allowed by hash. */
+export function addMetaCsp(html: string, connectOrigins: string[] = []): string {
+  const match = /<script data-kb-seo="1" type="application\/ld\+json">([\s\S]*?)<\/script>/i.exec(html);
+  if (!match || /http-equiv="Content-Security-Policy"/i.test(html)) return html;
+  const hash = createHash("sha256").update(match[1], "utf8").digest("base64");
+  const connect = Array.from(new Set(["'self'", ...connectOrigins.filter((o) => /^https?:\/\/[^\s;]+$/i.test(o))])).join(" ");
+  const policy = [
+    "default-src 'self'",
+    `script-src 'self' 'sha256-${hash}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src ${connect}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+  return html.replace(/<\/head>/i, `    <meta http-equiv="Content-Security-Policy" content="${esc(policy)}" />\n  </head>`);
 }
 
 export function buildSitemapXml(origin: string): string {
