@@ -736,7 +736,7 @@ export async function ensureSeeded(): Promise<void> {
   await seedPlatformSpecialist();
 }
 
-if (import.meta.main) {
+async function runSeedCli(): Promise<void> {
   await initSchema();
   if (process.argv.includes("--reset")) {
     await resetDatabase();
@@ -751,6 +751,15 @@ if (import.meta.main) {
     console.log("Base data seeded. Demo data skipped because DEMO_MODE is not enabled.");
   }
   await closeAndExit();
+}
+
+// Kept synchronous at module scope: Hostinger loads the server graph with require(), which
+// rejects any module that uses top-level await.
+if (import.meta.main) {
+  runSeedCli().catch((err) => {
+    console.error("Seed failed:", err);
+    process.exit(1);
+  });
 }
 
 async function closeAndExit() {

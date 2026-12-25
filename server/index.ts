@@ -31,8 +31,8 @@ import helpRoutes from "./routes/help";
 import leadRoutes from "./routes/leads";
 import { buildRobotsTxt, buildSitemapXml, publicOrigin, renderHtmlWithMeta } from "./lib/website-meta";
 
-await ensureSeeded();
-
+// No top-level await here: Hostinger's LiteSpeed launcher loads the entry graph with require(),
+// and Node/Bun refuse require() for async modules. Startup runs in startServer().
 const app = new Hono<AppEnv>();
 
 // Correlation id, security headers and a per-response CSP nonce for server-injected JSON-LD.
@@ -191,10 +191,17 @@ const port = Number(process.env.PORT || 3000);
 // In production the app must accept traffic from the platform proxy, not only loopback.
 const hostname = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 
-if (import.meta.main) {
-  // Hostinger's Hono preset expects @hono/node-server. The Bun runtime still executes this TypeScript entry directly.
+async function startServer(): Promise<void> {
+  await ensureSeeded();
   serve({ fetch: app.fetch, port, hostname });
   console.log(`KAROBIX server listening on http://${hostname}:${port}`);
 }
 
-export { app };
+if (import.meta.main) {
+  startServer().catch((err) => {
+    console.error("[karobix] Failed to start server:", err);
+    process.exit(1);
+  });
+}
+
+export { app, startServer };
