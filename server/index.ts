@@ -36,6 +36,15 @@ import { buildRobotsTxt, buildSitemapXml, publicOrigin, renderHtmlWithMeta } fro
 // and Node/Bun refuse require() for async modules. Startup runs in startServer().
 const app = new Hono<AppEnv>();
 
+// Hold requests until database initialization completes. This lets the HTTP listener bind
+// immediately after the fail-closed identity check, within Hostinger's startup window,
+// without serving any request against an uninitialised database.
+let startupReady: Promise<void> = Promise.resolve();
+app.use("*", async (_c, next) => {
+  await startupReady;
+  await next();
+});
+
 // Correlation id, security headers and a per-response CSP nonce for server-injected JSON-LD.
 app.use("*", async (c, next) => {
   const cid = c.req.header("x-correlation-id") || crypto.randomUUID();
@@ -193,12 +202,15 @@ const port = Number(process.env.PORT || 3000);
 const hostname = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 
 async function startServer(): Promise<void> {
-  // Fail closed before opening the database or accepting traffic if runtime identity/config is wrong.
+  // Fail closed before opening the database or binding the listener if runtime identity/config is wrong.
   const identity = assertRuntimeIdentity(process.env);
   console.log(`[karobix] Runtime identity verified: ${identity.role}`);
-  await ensureSeeded();
+  const startup = ensureSeeded();
+  startupReady = startup;
   serve({ fetch: app.fetch, port, hostname });
   console.log(`KAROBIX server listening on http://${hostname}:${port}`);
+  await startup;
+  console.log("[karobix] Startup initialization complete");
 }
 
 if (import.meta.main) {
