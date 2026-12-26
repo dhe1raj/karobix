@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS business_profiles (
   loyalty_points_per_100_paise INTEGER NOT NULL DEFAULT 0,
   loyalty_point_value_paise INTEGER NOT NULL DEFAULT 0,
   payment_methods_json TEXT NOT NULL DEFAULT '["CASH","UPI","CARD"]',
+  service_modes_json TEXT NOT NULL DEFAULT '["TABLE","COUNTER"]',
   onboarding_complete INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL,
   created_at TEXT NOT NULL
@@ -955,6 +956,7 @@ CREATE TABLE IF NOT EXISTS employee_invitations (
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','ACCEPTED','REVOKED','EXPIRED')),
   expires_at TEXT NOT NULL,
   invited_by TEXT,
+  invite_kind TEXT NOT NULL DEFAULT 'STAFF',
   created_at TEXT NOT NULL,
   accepted_at TEXT
 );

@@ -5,7 +5,7 @@ import { actorFrom, authed, perm, requireBranch, resolveBranchFilter, type AppEn
 import { demoEnabled, publicDemoInstance } from "../lib/instance";
 import { fail, isEmail, isValidGstin, now, optStr, reqBool, reqInt, reqStr, uid } from "../lib/util";
 import { mePayload, demoResetAllowed } from "./auth";
-import { createOrganisationForUser } from "../services/organisation";
+import { parseServiceModes, serviceModesFromJson } from "../services/provisioning";
 
 const orgRoutes = new Hono<AppEnv>();
 
@@ -16,19 +16,12 @@ function validGstinOrNull(v: string | null): string | null {
   return g;
 }
 
-// ---------- Onboarding: create the first organisation for a signed-in user ----------
+// ---------- Onboarding ----------
+// Self-service organisation creation is closed. Platform administrators provision restaurants
+// through /api/platform/tenants and invited owners activate their workspace from the invitation.
 orgRoutes.post("/api/onboarding", authed, async (c) => {
-  const auth = c.get("auth")!;
   if (publicDemoInstance()) fail(403, "Creating new organisations is disabled on the public demo instance", "DEMO_INSTANCE");
-  if (auth.tenantId) fail(409, "Your account already belongs to an organisation", "TENANT_EXISTS");
-  const body = await c.req.json().catch(() => ({}));
-  const result = await createOrganisationForUser({ id: auth.user.id, name: auth.user.name, email: auth.user.email }, body, { userId: auth.user.id, userName: auth.user.name, correlationId: c.get("correlationId") });
-  await run(`UPDATE sessions SET tenant_id = ?, user_role_id = ?, active_branch_id = NULL WHERE id = ?`, result.tenantId, result.userRoleId, auth.sessionId);
-  // Reload auth for this request from the session.
-  const { loadAuthFromToken } = await import("../lib/auth");
-  const { getCookie } = await import("hono/cookie");
-  const next = await loadAuthFromToken(getCookie(c, "onepos_session"));
-  return c.json({ ok: true, ...await mePayload(next!) }, 201);
+  fail(403, "KAROBIX creates your workspace with you during onboarding. Contact hello@karobix.in.", "SIGNUP_DISABLED");
 });
 
 // ---------- Organisation profile & settings ----------
@@ -40,6 +33,7 @@ orgRoutes.get("/api/organisation", perm("settings.view"), async (c) => {
     profile.loyalty_enabled = !!profile.loyalty_enabled;
     profile.tax_inclusive = !!profile.tax_inclusive;
     profile.payment_methods = JSON.parse(profile.payment_methods_json || '["CASH","UPI","CARD"]');
+    profile.service_modes = serviceModesFromJson(profile.service_modes_json);
   }
   const tenant = await get<any>(`SELECT id, slug, name, status, is_demo, created_at FROM tenants WHERE id = ?`, auth.tenantId);
   const subscription = await get<any>(
@@ -76,17 +70,26 @@ orgRoutes.put("/api/organisation", perm("settings.manage"), async (c) => {
     if (!methods.length) fail(400, "Enable at least one payment method", "VALIDATION");
   }
   const prefix = (optStr(body, "invoice_prefix", { max: 8 }) ?? current.invoice_prefix).toUpperCase().replace(/[^A-Z0-9]/g, "") || current.invoice_prefix;
+  let serviceModes = serviceModesFromJson(current.service_modes_json);
+  if (body.service_modes !== undefined) {
+    if (Array.isArray(body.service_modes) && body.service_modes.some((m: unknown) => String(m).toUpperCase() === "QR")) {
+      fail(400, "Guest QR self-ordering is not available yet. Choose table service or counter service.", "VALIDATION");
+    }
+    const parsed = parseServiceModes(body.service_modes);
+    if (!parsed.length) fail(400, "Keep at least one service mode enabled: table service or counter service", "VALIDATION");
+    serviceModes = parsed;
+  }
   await run(
-    `UPDATE business_profiles SET legal_name = ?, trade_name = ?, gstin = ?, pan = ?, category = ?, currency = ?, currency_symbol = ?, timezone = ?, state_code = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?, pincode = ?, phone = ?, email = ?, invoice_prefix = ?, tax_inclusive = ?, service_charge_enabled = ?, service_charge_bps = ?, loyalty_enabled = ?, loyalty_points_per_100_paise = ?, loyalty_point_value_paise = ?, payment_methods_json = ?, updated_at = ? WHERE tenant_id = ?`,
+    `UPDATE business_profiles SET legal_name = ?, trade_name = ?, gstin = ?, pan = ?, category = ?, currency = ?, currency_symbol = ?, timezone = ?, state_code = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?, pincode = ?, phone = ?, email = ?, invoice_prefix = ?, tax_inclusive = ?, service_charge_enabled = ?, service_charge_bps = ?, loyalty_enabled = ?, loyalty_points_per_100_paise = ?, loyalty_point_value_paise = ?, payment_methods_json = ?, service_modes_json = ?, updated_at = ? WHERE tenant_id = ?`,
     legalName, tradeName, gstin, optStr(body, "pan", { max: 12 })?.toUpperCase() ?? current.pan, optStr(body, "category", { max: 40 }) ?? current.category,
     (optStr(body, "currency", { max: 3 }) ?? current.currency).toUpperCase(), current.currency_symbol, optStr(body, "timezone", { max: 60 }) ?? current.timezone,
     optStr(body, "state_code", { max: 2 }) ?? current.state_code, optStr(body, "address_line1", { max: 200 }) ?? current.address_line1, optStr(body, "address_line2", { max: 200 }) ?? current.address_line2,
     optStr(body, "city", { max: 80 }) ?? current.city, optStr(body, "state", { max: 80 }) ?? current.state, optStr(body, "pincode", { max: 10 }) ?? current.pincode,
     optStr(body, "phone", { max: 20 }) ?? current.phone, optStr(body, "email", { max: 120 }) ?? current.email, prefix, reqBool(body.tax_inclusive) ? 1 : 0,
-    reqBool(body.service_charge_enabled) ? 1 : 0, scBps, reqBool(body.loyalty_enabled) ? 1 : 0, loyaltyRate, loyaltyValue, JSON.stringify(methods), now(), auth.tenantId,
+    reqBool(body.service_charge_enabled) ? 1 : 0, scBps, reqBool(body.loyalty_enabled) ? 1 : 0, loyaltyRate, loyaltyValue, JSON.stringify(methods), JSON.stringify(serviceModes), now(), auth.tenantId,
   );
   if (tradeName !== current.trade_name) await run(`UPDATE tenants SET name = ? WHERE id = ?`, tradeName, auth.tenantId);
-  await audit(c, "SETTINGS_UPDATED", "business_profile", current.id, { tradeName, gstin, serviceCharge: reqBool(body.service_charge_enabled), loyalty: reqBool(body.loyalty_enabled), paymentMethods: methods });
+  await audit(c, "SETTINGS_UPDATED", "business_profile", current.id, { tradeName, gstin, serviceCharge: reqBool(body.service_charge_enabled), loyalty: reqBool(body.loyalty_enabled), paymentMethods: methods, serviceModes });
   return c.json({ ok: true });
 });
 

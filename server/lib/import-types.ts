@@ -940,14 +940,23 @@ export async function commitPurchaseInvoice(ctx: CommitContext, rows: { id: stri
   return poId;
 }
 
-export async function createInvitation(tenantId: string, branchId: string, employeeId: string, email: string, roleId: string, invitedBy: string): Promise<string> {
+export async function createInvitation(
+  tenantId: string,
+  branchId: string,
+  employeeId: string,
+  email: string,
+  roleId: string,
+  invitedBy: string,
+  opts: { ttlHours?: number; kind?: "OWNER" | "STAFF" } = {},
+): Promise<string> {
   const token = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "");
   const tokenHash = new Bun.CryptoHasher("sha256").update(token).digest("hex");
   const id = uid();
-  const expires = new Date(Date.now() + 7 * 86400000).toISOString();
+  const ttlHours = Math.min(168, Math.max(1, Number(opts.ttlHours ?? 72) || 72));
+  const expires = new Date(Date.now() + ttlHours * 3600000).toISOString();
   await run(
-    `INSERT INTO employee_invitations (id, tenant_id, branch_id, employee_id, email, role_id, token_hash, status, expires_at, invited_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    id, tenantId, branchId, employeeId, email.toLowerCase(), roleId, tokenHash, "PENDING", expires, invitedBy, now(),
+    `INSERT INTO employee_invitations (id, tenant_id, branch_id, employee_id, email, role_id, token_hash, status, expires_at, invited_by, invite_kind, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    id, tenantId, branchId, employeeId, email.toLowerCase(), roleId, tokenHash, "PENDING", expires, invitedBy, opts.kind ?? "STAFF", now(),
   );
   return token;
 }

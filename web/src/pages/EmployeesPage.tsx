@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Activity, KeyRound, Plus, Search, ShieldCheck, UserPlus } from "lucide-react";
+import { Activity, Copy, KeyRound, Plus, Search, ShieldCheck, UserPlus } from "lucide-react";
 import { errorMessage, get, patch, post, put } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
@@ -36,6 +36,8 @@ export default function EmployeesPage() {
   const [activity, setActivity] = useState<any>(null);
   const [activityLoading, setActivityLoading] = useState(false);
   const [rolesModal, setRolesModal] = useState(false);
+  const [inviteModal, setInviteModal] = useState<{ employee: any; roleCode: string; url: string; expiresAt: string; emailSent?: boolean; emailConfigured?: boolean } | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   const canManage = can("employees.manage");
   const activeBranchId = branchId ?? me?.branches[0]?.id ?? "";
@@ -125,11 +127,15 @@ export default function EmployeesPage() {
         toast.success("Employee updated");
       } else {
         const payload: any = { name: form.name.trim(), roleCode: form.roleCode, branchId: form.branchId, roleTitle: form.roleTitle.trim() || undefined, phone: form.phone.trim() || undefined, salaryPaise, joinedAt: form.joinedAt || undefined };
+        const emailValue = form.email.trim();
         if (form.loginEnabled) {
-          if (!/^\S+@\S+\.\S+$/.test(form.email)) return toast.warning("Enter a valid login email or turn off login.");
+          if (!/^\S+@\S+\.\S+$/.test(emailValue)) return toast.warning("Enter a valid login email or turn off login.");
           if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) return toast.warning("Password needs 8+ characters with a letter and a number.");
-          payload.email = form.email.trim();
+          payload.email = emailValue;
           payload.password = form.password;
+        } else if (emailValue) {
+          if (!/^\S+@\S+\.\S+$/.test(emailValue)) return toast.warning("Enter a valid email address or leave it blank.");
+          payload.email = emailValue;
         }
         const res = await post("/api/employees", payload);
         toast.success(`Employee ${res.code} added${res.loginEnabled ? " with a login" : " (no login)"}`);
@@ -150,6 +156,42 @@ export default function EmployeesPage() {
       setPwModal(null);
       setPw({ password: "", confirm: "" });
     } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(null); }
+  };
+
+  const startInvite = (e: any) => {
+    const byTitle = assignableRoles.find((r) => String(r.name).toLowerCase() === String(e.role_title ?? "").toLowerCase());
+    const fallback = assignableRoles.find((r) => r.code === "waiter") ?? assignableRoles[0];
+    setInviteCopied(false);
+    setInviteModal({ employee: e, roleCode: byTitle?.code ?? fallback?.code ?? "", url: "", expiresAt: "" });
+  };
+
+  const createInvite = async () => {
+    if (!inviteModal) return;
+    if (!inviteModal.roleCode) return toast.warning("Choose a role for this invitation.");
+    setBusy("invite");
+    try {
+      const res = await post(`/api/employees/${inviteModal.employee.id}/invite`, { roleCode: inviteModal.roleCode });
+      const url = `${window.location.origin}${res.inviteUrl}`;
+      setInviteModal((cur) => cur ? { ...cur, url, expiresAt: res.expiresAt ?? "", emailSent: !!res.emailSent, emailConfigured: !!res.emailConfigured } : cur);
+      if (res.emailSent) toast.success("Invitation email accepted for delivery.");
+      else toast.success("Invitation created. Copy the secure link and share it privately.");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const copyInvite = async () => {
+    if (!inviteModal?.url) return;
+    try {
+      await navigator.clipboard.writeText(inviteModal.url);
+      setInviteCopied(true);
+      toast.success("Invitation link copied.");
+      window.setTimeout(() => setInviteCopied(false), 2000);
+    } catch {
+      toast.warning("Copy failed. Select the link and copy it manually.");
+    }
   };
 
   const openActivity = async (e: any) => {
@@ -239,6 +281,7 @@ export default function EmployeesPage() {
                   <Td>
                     <div className="flex items-center justify-end gap-1">
                       <Button size="sm" variant="ghost" icon={<Activity className="h-3.5 w-3.5" />} onClick={() => openActivity(e)}>Activity</Button>
+                      {canManage && !e.has_login && e.email && <Button size="sm" variant="secondary" icon={<UserPlus className="h-3.5 w-3.5" />} onClick={() => startInvite(e)}>Invite</Button>}
                       {canManage && e.role_code !== "owner" && <Button size="sm" variant="secondary" onClick={() => openEdit(e)}>Edit</Button>}
                       {canManage && e.has_login && <button onClick={() => { setPwModal(e); setPw({ password: "", confirm: "" }); }} className="rounded-lg p-2 text-muted hover:bg-canvas hover:text-ink-700" title="Reset password" aria-label="Reset password"><KeyRound className="h-3.5 w-3.5" /></button>}
                     </div>
@@ -284,12 +327,18 @@ export default function EmployeesPage() {
           ) : (
             <div className="col-span-2 rounded-[10px] border border-line bg-canvas p-3.5">
               <Toggle checked={form.loginEnabled} onChange={(v) => setForm((f) => ({ ...f, loginEnabled: v }))} label="Create a login for this employee" hint="Needed for waiters, kitchen, cashiers and managers to sign in. Staff without a login are only tracked in attendance and records." />
-              {form.loginEnabled && (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Field label="Login email" required><Input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="name@restaurant.in" autoComplete="off" /></Field>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Field
+                  label={form.loginEnabled ? "Login email" : "Email for invitation (optional)"}
+                  required={form.loginEnabled}
+                  hint={form.loginEnabled ? undefined : "Leave blank for records only, or add an email and use Invite to send a secure link later."}
+                >
+                  <Input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="name@restaurant.in" autoComplete="off" />
+                </Field>
+                {form.loginEnabled && (
                   <Field label="Temporary password" required hint="8+ characters with a letter and a number. Share it privately; they can change it after signing in."><Input type="text" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} placeholder="e.g. Welcome2026" autoComplete="off" /></Field>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -309,6 +358,55 @@ export default function EmployeesPage() {
           <Field label="New password" required><Input type="text" value={pw.password} onChange={(e) => setPw((p) => ({ ...p, password: e.target.value }))} autoComplete="off" /></Field>
           <Field label="Confirm password" required><Input type="text" value={pw.confirm} onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))} autoComplete="off" /></Field>
         </div>
+      </Modal>
+
+      {/* Invite modal */}
+      <Modal
+        open={!!inviteModal}
+        onClose={() => setInviteModal(null)}
+        title={`Invite ${inviteModal?.employee?.name ?? "employee"}`}
+        subtitle="Send a secure single-use link. Staff set their own password. No password is shared by the owner."
+        size="md"
+        footer={
+          inviteModal?.url
+            ? <><Button variant="secondary" onClick={() => setInviteModal(null)}>Done</Button><Button icon={inviteCopied ? undefined : <Copy className="h-4 w-4" />} onClick={copyInvite}>{inviteCopied ? "Copied" : "Copy link"}</Button></>
+            : <><Button variant="secondary" onClick={() => setInviteModal(null)}>Cancel</Button><Button loading={busy === "invite"} onClick={createInvite} icon={<UserPlus className="h-4 w-4" />}>Create invitation</Button></>
+        }
+      >
+        {inviteModal && (
+          <div className="space-y-3">
+            {!inviteModal.url ? (
+              <>
+                <InfoNote>The link expires in 72 hours, works once and is stored hashed on the server. Resending revokes the previous link.</InfoNote>
+                <Field label="Login email"><Input value={inviteModal.employee.email ?? ""} readOnly disabled /></Field>
+                <Field label="Role & permissions" hint="The employee gets exactly this role when they activate their login.">
+                  <Select value={inviteModal.roleCode} onChange={(e) => setInviteModal((cur) => cur ? { ...cur, roleCode: e.target.value } : cur)}>
+                    <option value="">Select role…</option>
+                    {assignableRoles.map((r) => <option key={r.code} value={r.code}>{r.name}{r.scope === "tenant" ? " (company-wide)" : ""}</option>)}
+                  </Select>
+                </Field>
+              </>
+            ) : (
+              <>
+                {inviteModal.emailSent ? (
+                  <InfoNote tone="success">The invitation email was accepted for delivery to {inviteModal.employee.email}.</InfoNote>
+                ) : (
+                  <InfoNote tone="warning">
+                    {inviteModal.emailConfigured
+                      ? "The email could not be sent. Copy this secure link and share it privately."
+                      : "Email delivery is not configured on this server. Copy this secure link and share it privately."}
+                  </InfoNote>
+                )}
+                <Field label="Secure invitation link" hint={`Single-use link. Expires ${inviteModal.expiresAt ? fmtDateTime(inviteModal.expiresAt) : "in 72 hours"}.`}>
+                  <div className="flex gap-2">
+                    <Input readOnly value={inviteModal.url} onFocus={(e) => e.currentTarget.select()} />
+                    <Button variant="secondary" onClick={copyInvite} icon={inviteCopied ? undefined : <Copy className="h-4 w-4" />}>{inviteCopied ? "Copied" : "Copy"}</Button>
+                  </div>
+                </Field>
+              </>
+            )}
+          </div>
+        )}
       </Modal>
 
       {/* Activity modal */}

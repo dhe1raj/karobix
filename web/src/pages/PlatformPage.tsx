@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import PlatformProvisioning from "./PlatformProvisioning";
 import { Building2, IndianRupee, Inbox, ReceiptText, Search, Users } from "lucide-react";
 import { get, patch, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -67,7 +68,7 @@ export default function PlatformPage() {
   const { me, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<"orgs" | "leads">("orgs");
+  const [tab, setTab] = useState<"orgs" | "onboarding" | "leads">("orgs");
 
   // Organisations overview
   const [data, setData] = useState<any>(null);
@@ -210,10 +211,11 @@ export default function PlatformPage() {
         <Tabs
           tabs={[
             { id: "orgs", label: "Organisations" },
+            { id: "onboarding", label: "Provisioning" },
             { id: "leads", label: "Website leads", count: leads?.total },
           ]}
           active={tab}
-          onChange={(id) => setTab(id as "orgs" | "leads")}
+          onChange={(id) => setTab(id as "orgs" | "onboarding" | "leads")}
           className="mb-5"
         />
 
@@ -254,6 +256,8 @@ export default function PlatformPage() {
             )}
           </>
         )}
+
+        {tab === "onboarding" && <PlatformProvisioning />}
 
         {tab === "leads" && (
           <>

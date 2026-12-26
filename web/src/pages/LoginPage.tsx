@@ -136,8 +136,12 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            {!demo.publicDemo && <span>New to {BRAND.name}? <Link to="/register" className="font-bold text-brand-700 hover:underline">Create a business account</Link></span>}
+          <div className="mt-5 text-xs leading-relaxed text-muted">
+            {demo.publicDemo ? (
+              <span>Want {BRAND.name} for your restaurant? <Link to="/contact" className="font-bold text-brand-700 hover:underline">Talk to us</Link>.</span>
+            ) : (
+              <span>{BRAND.name} workspaces are set up by our team. <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-brand-700 hover:underline">Contact {CONTACT_EMAIL}</a> to arrange onboarding.</span>
+            )}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             <Link to="/go/login" className="inline-flex items-center gap-1.5 hover:text-ink-800"><UtensilsCrossed className="h-3.5 w-3.5" /> {BRAND.goName} login</Link>

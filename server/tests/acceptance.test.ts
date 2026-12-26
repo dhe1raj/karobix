@@ -8,6 +8,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
+import { provisionOwnerViaPlatform } from "./provision-helpers";
 
 const PORT = 3199;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -91,34 +92,40 @@ describe("ONEPOS acceptance flow", () => {
     expect(dash.data.charts.dailySales.length).toBe(14);
     expect(dash.data.charts.branchComparison[0].branch).toBe("Hyderabad Main Branch");
 
-    // Register a brand-new owner account
-    const owner = new Client();
-    state.ownerEmail = `owner.${stamp}@qa.onepos.test`;
-    const reg = await owner.post("/api/auth/register", { name: "QA Owner", email: state.ownerEmail, password: TEST_PASSWORD, phone: "9000000001" });
-    expect(reg.status).toBe(201);
-    expect(reg.data.tenant).toBeNull();
-    state.owner = owner;
-
-    // Weak password rejected
+    // Public self-service signup is closed. A platform administrator provisions the workspace and invites the owner.
     const bad = new Client();
-    const badReg = await bad.post("/api/auth/register", { name: "Weak", email: `weak.${stamp}@qa.onepos.test`, password: "password" });
-    expect(badReg.status).toBe(400);
+    const closedReg = await bad.post("/api/auth/register", { name: "Weak", email: `weak.${stamp}@qa.onepos.test`, password: "password" });
+    expect(closedReg.status).toBe(403);
+    expect(closedReg.data.code).toBe("SIGNUP_DISABLED");
 
-    // Onboarding validation + success
-    const invalidOnboard = await owner.post("/api/onboarding", { businessName: "QA Spice Route", gstin: "BADGSTIN", addressLine1: "12 Test Street", city: "Hyderabad", state: "Telangana", pincode: "500001", branchName: "QA Branch" });
-    expect(invalidOnboard.status).toBe(400);
-
-    const onboard = await owner.post("/api/onboarding", {
-      businessName: "QA Spice Route", legalName: "QA Spice Route Pvt Ltd", category: "restaurant", gstin: "36AABCD1234F1Z5",
-      addressLine1: "12 Test Street", city: "Hyderabad", state: "Telangana", stateCode: "36", pincode: "500001",
-      phone: "9000000001", email: `qa.${stamp}@onepos.test`, branchName: "QA Branch One", branchCode: "TBO", invoicePrefix: "QA", taxRateBps: 500,
+    // Platform provisioning rejects an invalid GSTIN before creating anything.
+    const platform = await login("platform@demo.onepos.app", "Demo@1234");
+    const invalidProvision = await platform.post("/api/platform/tenants", {
+      ownerName: "QA Owner", ownerEmail: `badgst.${stamp}@qa.onepos.test`, businessName: "QA Spice Route", gstin: "BADGSTIN",
+      addressLine1: "12 Test Street", city: "Hyderabad", state: "Telangana", pincode: "500001", branchName: "QA Branch",
     });
-    expect(onboard.status).toBe(201);
-    expect(onboard.data.tenant.name).toBe("QA Spice Route");
-    expect(onboard.data.role.code).toBe("owner");
-    expect(onboard.data.branches.length).toBe(1);
-    state.tenantId = onboard.data.tenant.id;
-    state.branchA = onboard.data.branches[0].id;
+    expect(invalidProvision.status).toBe(400);
+
+    state.ownerEmail = `owner.${stamp}@qa.onepos.test`;
+    const prov = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "QA Owner", ownerEmail: state.ownerEmail, password: TEST_PASSWORD, businessName: "QA Spice Route",
+      legalName: "QA Spice Route Pvt Ltd", gstin: "36AABCD1234F1Z5", phone: "9000000001",
+      addressLine1: "12 Test Street", branchName: "QA Branch One", branchCode: "TBO", invoicePrefix: "QA", taxRateBps: 500,
+    });
+    const owner = new Client();
+    owner.cookie = prov.cookie;
+    state.owner = owner;
+    state.tenantId = prov.tenantId;
+    state.branchA = prov.branchId;
+
+    // Self-service organisation creation is closed as well.
+    const closedOnboarding = await owner.post("/api/onboarding", { businessName: "Another Restaurant" });
+    expect(closedOnboarding.status).toBe(403);
+
+    const ownerMe = (await owner.get("/api/auth/me")).data;
+    expect(ownerMe.tenant.name).toBe("QA Spice Route");
+    expect(ownerMe.role.code).toBe("owner");
+    expect(ownerMe.branches.length).toBe(1);
 
     const me = await owner.get("/api/auth/me");
     expect(me.data.tenant.id).toBe(state.tenantId);

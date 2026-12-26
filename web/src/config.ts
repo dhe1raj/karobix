@@ -67,5 +67,5 @@ export const DEMO_SITE_URL = "https://demo.karobix.in";
 export function legalFooter(): string {
   const year = new Date().getFullYear();
   if (legalName) return `© ${year} ${legalName}. ${brandName} is a product name.`;
-  return `${brandName} is a product name. Set the legal company name in the environment (VITE_LEGAL_NAME).`;
+  return `${brandName} is a product name.`;
 }

@@ -73,6 +73,8 @@ export function createSqliteAdapter(): DbAdapter & { dbPath: string } {
       ensureColumn("documents", "storage_path", "TEXT");
       ensureColumn("refunds", "idempotency_key", "TEXT");
       ensureColumn("refunds", "failure_reason", "TEXT");
+      ensureColumn("business_profiles", "service_modes_json", "TEXT NOT NULL DEFAULT '[\"TABLE\",\"COUNTER\"]'");
+      ensureColumn("employee_invitations", "invite_kind", "TEXT NOT NULL DEFAULT 'STAFF'");
       db.exec(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_refunds_tenant_idempotency ON refunds(tenant_id, idempotency_key); CREATE INDEX IF NOT EXISTS idx_refunds_payment_status ON refunds(payment_id, status);",
       );

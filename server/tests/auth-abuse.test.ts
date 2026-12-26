@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { rmSync } from "node:fs";
 import { BoundedRateLimiter } from "../lib/rate-limit";
+import { ensureSqlitePlatformAdmin, provisionOwnerViaPlatform } from "./provision-helpers";
 
 const PORT = 3231;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -114,7 +115,16 @@ describe("login and registration abuse controls", () => {
       stderr: "inherit",
     });
     await waitForServer(BASE);
-    expect((await register(userEmail, "198.51.100.99")).status).toBe(201);
+    await ensureSqlitePlatformAdmin(TEST_DB);
+    const prov = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "Abuse Tester",
+      ownerEmail: userEmail,
+      password: PASSWORD,
+      businessName: "Abuse Test Kitchen",
+      branchName: "Main Branch",
+      branchCode: "ABT",
+    });
+    expect(prov.tenantId).toBeTruthy();
   }, 45000);
 
   afterAll(async () => {
@@ -190,30 +200,37 @@ describe("login and registration abuse controls", () => {
     expect(((await hugeChange.json()) as any).code).toBe("PAYLOAD_TOO_LARGE");
   });
 
-  test("public registration is rate-limited per IP while legitimate sign-up still succeeds", async () => {
+  test("public registration and self-service onboarding are closed", async () => {
     const ip = "198.51.100.50";
-    expect((await register(`reg.one.${stamp}@qa.onepos.test`, ip)).status).toBe(201);
-    expect((await register(`reg.two.${stamp}@qa.onepos.test`, ip)).status).toBe(201);
-    const blocked = await register(`reg.three.${stamp}@qa.onepos.test`, ip);
-    expect(blocked.status).toBe(429);
-    expect(((await blocked.json()) as any).code).toBe("RATE_LIMITED");
-    // The blocked third account was never created.
-    expect((await login(`reg.three.${stamp}@qa.onepos.test`, PASSWORD, "198.51.100.51")).status).toBe(401);
-    // A different connection can still register legitimately.
-    expect((await register(`reg.four.${stamp}@qa.onepos.test`, "198.51.100.52")).status).toBe(201);
+    const reg = await register(`reg.one.${stamp}@qa.onepos.test`, ip);
+    expect(reg.status).toBe(403);
+    expect(((await reg.json()) as any).code).toBe("SIGNUP_DISABLED");
+    // No account was created.
+    expect((await login(`reg.one.${stamp}@qa.onepos.test`, PASSWORD, "198.51.100.51")).status).toBe(401);
+
+    // Even a provisioned owner cannot create another organisation from the public onboarding endpoint.
+    const ok = await login(userEmail, PASSWORD, "198.51.100.53");
+    expect(ok.status).toBe(200);
+    const cookie = ok.headers.getSetCookie().map((v) => v.split(";")[0]).join("; ");
+    const onboarding = await fetch(`${BASE}/api/onboarding`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ businessName: "Another Restaurant" }),
+    });
+    expect(onboarding.status).toBe(403);
+    expect(((await onboarding.json()) as any).code).toBe("SIGNUP_DISABLED");
   });
 
-  test("oversized registration bodies and weak passwords are rejected without account creation", async () => {
+  test("registration endpoint does not parse or create accounts", async () => {
     const huge = await fetch(`${BASE}/api/auth/register`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.70" },
       body: JSON.stringify({ name: "Big", email: "bigreg@qa.onepos.test", password: "x".repeat(20_000) }),
     });
-    expect(huge.status).toBe(413);
-    expect(((await huge.json()) as any).code).toBe("PAYLOAD_TOO_LARGE");
+    expect(huge.status).toBe(403);
 
     const weakEmail = `weak.${stamp}@qa.onepos.test`;
-    expect((await register(weakEmail, "198.51.100.71", { password: "short1" })).status).toBe(400);
+    expect((await register(weakEmail, "198.51.100.71", { password: "short1" })).status).toBe(403);
     expect((await login(weakEmail, "short1", "198.51.100.72")).status).toBe(401);
   });
 });

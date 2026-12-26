@@ -22,8 +22,6 @@ const BookDemoPage = lazy(() => import("./pages/website/BookDemoPage"));
 const LegalPage = lazy(() => import("./pages/website/LegalPage"));
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
-const RegisterPage = lazy(() => import("./pages/RegisterPage"));
-const OnboardingPage = lazy(() => import("./pages/OnboardingPage"));
 const PlatformPage = lazy(() => import("./pages/PlatformPage"));
 const StaffLogin = lazy(() => import("./pages/StaffLogin"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -144,10 +142,10 @@ export default function App() {
         {/* Application entry and authentication */}
         <Route path="/app" element={<HomeRedirect />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<Navigate to="/login" replace />} />
         <Route path="/go/login" element={<StaffLogin mode="go" />} />
         <Route path="/kitchen/login" element={<StaffLogin mode="kitchen" />} />
-        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/onboarding" element={<Navigate to="/onboarding-tracker" replace />} />
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route path="/platform" element={<RequirePlatform><PlatformPage /></RequirePlatform>} />
 

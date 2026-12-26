@@ -6,6 +6,7 @@
  * Run: bun test server/tests/refund.regression.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { ensureSqlitePlatformAdmin, provisionOwnerViaPlatform } from "./provision-helpers";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,6 +79,7 @@ beforeAll(async () => {
     stderr: "inherit",
   });
   await waitForServer(BASE);
+  await ensureSqlitePlatformAdmin(TEST_DB);
 }, 45000);
 
 afterAll(() => {
@@ -144,8 +146,10 @@ describe("KAROBIX partial refund remediation (isolated SQLite)", () => {
   test("setup: isolated QA tenants, branches, product and staff roles", async () => {
     const owner = new Client();
     state.ownerEmail = `refund.owner.${stamp}@qa.onepos.test`;
-    expect((await owner.post("/api/auth/register", { name: "Refund QA Owner", email: state.ownerEmail, password: TEST_PASSWORD })).status).toBe(201);
-    const ob = await owner.post("/api/onboarding", {
+    const prov = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "Refund QA Owner",
+      ownerEmail: state.ownerEmail,
+      password: TEST_PASSWORD,
       businessName: `Refund QA Kitchen ${tag}`,
       legalName: "Refund QA Kitchen Pvt Ltd",
       addressLine1: "1 Refund Road",
@@ -154,16 +158,15 @@ describe("KAROBIX partial refund remediation (isolated SQLite)", () => {
       stateCode: "36",
       pincode: "500001",
       phone: "9000055555",
-      email: state.ownerEmail,
       branchName: "Refund Main",
       branchCode: "RMA",
       invoicePrefix: "RF",
       taxRateBps: 500,
     });
-    expect(ob.status).toBe(201);
+    owner.cookie = prov.cookie;
     state.owner = owner;
-    state.tenantId = ob.data.tenant.id;
-    state.branchA = ob.data.branches[0].id;
+    state.tenantId = prov.tenantId;
+    state.branchA = prov.branchId;
 
     const branchB = await owner.post("/api/branches", { name: "Refund Second", code: "RMB", city: "Secunderabad" });
     expect(branchB.status).toBe(201);
@@ -203,8 +206,10 @@ describe("KAROBIX partial refund remediation (isolated SQLite)", () => {
 
     const other = new Client();
     state.otherEmail = `refund.other.${stamp}@qa.onepos.test`;
-    expect((await other.post("/api/auth/register", { name: "Other Refund Owner", email: state.otherEmail, password: TEST_PASSWORD })).status).toBe(201);
-    const otherOb = await other.post("/api/onboarding", {
+    const otherProv = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "Other Refund Owner",
+      ownerEmail: state.otherEmail,
+      password: TEST_PASSWORD,
       businessName: "Other Refund Kitchen",
       addressLine1: "2 Other Road",
       city: "Hyderabad",
@@ -212,11 +217,11 @@ describe("KAROBIX partial refund remediation (isolated SQLite)", () => {
       stateCode: "36",
       pincode: "500002",
       phone: "9000066666",
-      email: state.otherEmail,
-      branchName: "Other Main",
-      branchCode: "OTH",
+      branchName: "Other Refund Main",
+      branchCode: "ORF",
     });
-    expect(otherOb.status).toBe(201);
+    other.cookie = otherProv.cookie;
+    state.otherTenantId = otherProv.tenantId;
     state.other = other;
   }, 60000);
 

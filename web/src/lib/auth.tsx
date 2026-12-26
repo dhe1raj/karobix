@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!me) return "/login";
     if (me.permissions.includes("implementation.access")) return "/implementation";
     if (me.isPlatformAdmin && !me.tenant) return "/platform";
-    if (!me.tenant) return "/onboarding";
+    if (!me.tenant) return "/onboarding-tracker";
     const code = me.role?.code;
     if (code === "waiter" && me.permissions.includes("go.access")) return "/go/tables";
     if (code === "kitchen" && me.permissions.includes("kot.view")) return "/kitchen/board";

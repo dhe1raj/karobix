@@ -6,6 +6,9 @@ import { publicDemoInstance } from "../lib/instance";
 import { fail, isEmail, istDate, now, optStr, reqBool, reqInt, reqStr, safeJson, uid } from "../lib/util";
 import { assertPasswordPolicy } from "./auth";
 import { createInvitation } from "../lib/import-types";
+import { readJsonWithLimit } from "../lib/body";
+import { sendInvitationEmail } from "../lib/mailer";
+import { publicAppBaseUrl } from "../services/provisioning";
 
 const employeeRoutes = new Hono<AppEnv>();
 
@@ -84,21 +87,21 @@ employeeRoutes.post("/api/employees", perm("employees.manage"), async (c) => {
   const email = optStr(body, "email", { max: 120 })?.toLowerCase() ?? null;
   if (publicDemoInstance() && email) fail(403, "Adding employee login accounts is disabled on the public demo instance", "DEMO_INSTANCE");
   const password = typeof body.password === "string" ? body.password : "";
-  if (email) {
-    if (!isEmail(email)) fail(400, "Enter a valid email address", "VALIDATION");
-    if (!password) fail(400, "A password is required when email login is enabled", "VALIDATION");
-    assertPasswordPolicy(password);
-  }
+  if (email && !isEmail(email)) fail(400, "Enter a valid email address", "VALIDATION");
+  // A password creates a login immediately. Without a password, the email is stored so the
+  // employee can be invited later through a secure single-use invitation.
+  if (email && password) assertPasswordPolicy(password);
+  const createLogin = !!email && !!password;
   const phone = optStr(body, "phone", { max: 20 });
   const salaryPaise = reqInt(body, "salaryPaise", { min: 0, max: 1_000_000_000, default: 0 });
 
   // Hash the password before opening the synchronous transaction.
-  const existingUserRow = email ? await get<any>(`SELECT id FROM users WHERE email = ?`, email) : null;
-  const passwordHash = email && !existingUserRow ? await Bun.password.hash(password, { algorithm: "argon2id" }) : null;
+  const existingUserRow = createLogin ? await get<any>(`SELECT id FROM users WHERE email = ?`, email) : null;
+  const passwordHash = createLogin && !existingUserRow ? await Bun.password.hash(password, { algorithm: "argon2id" }) : null;
 
   const result = await tx(async () => {
     let userId: string | null = null;
-    if (email) {
+    if (createLogin) {
       let user = existingUserRow;
       if (user) {
         if (await get(`SELECT id FROM tenant_users WHERE tenant_id = ? AND user_id = ?`, auth.tenantId, user.id)) {
@@ -143,13 +146,41 @@ employeeRoutes.post("/api/employees/:id/invite", perm("employees.manage"), async
   if (emp.user_id) fail(409, "This employee already has a login", "HAS_LOGIN");
   const existingUser = await get<any>(`SELECT id FROM users WHERE email = ?`, String(emp.email).toLowerCase());
   if (existingUser) fail(409, "This email already has a KAROBIX account. Add the employee with a different email or reset that account.", "EMAIL_TAKEN");
-  const ur = await get<any>(`SELECT r.id FROM roles r WHERE r.code = ?`, "role_waiter");
-  const roleId = (await get<any>(`SELECT id FROM roles WHERE code = 'waiter'`))?.id ?? ur?.id;
+  const body = await readJsonWithLimit(c).catch(() => ({}));
+  const requestedRole = typeof body?.roleCode === "string" ? body.roleCode.trim() : "";
+  let role: { id: string; code?: string; name?: string; scope?: string } | undefined;
+  if (requestedRole) {
+    role = await assignableRole(requestedRole, auth);
+    const full = await get<any>(`SELECT id, code, name, scope FROM roles WHERE id = ?`, role.id);
+    role = full ?? role;
+  } else {
+    // Backward-compatible default: match the employee's role title to a role, else waiter.
+    role = (await get<any>(
+      `SELECT id, code, name, scope FROM roles WHERE lower(name) = lower(?) AND code NOT IN ('owner','platform_admin','implementation_specialist')`,
+      emp.role_title ?? "",
+    )) ?? (await get<any>(`SELECT id, code, name, scope FROM roles WHERE code = 'waiter'`));
+  }
+  if (!role) fail(400, "Choose a role for this invitation", "VALIDATION");
   await run(`UPDATE employee_invitations SET status = 'REVOKED' WHERE employee_id = ? AND status = 'PENDING'`, emp.id);
-  const token = await createInvitation(auth.tenantId!, emp.branch_id, emp.id, emp.email, roleId, auth.user.id);
-  await audit(c, "EMPLOYEE_INVITED", "employee", emp.id, { email: emp.email, branchId: emp.branch_id }, emp.branch_id);
-  const expiresAt = (await get<any>(`SELECT expires_at FROM employee_invitations WHERE employee_id = ? AND status = 'PENDING' ORDER BY created_at DESC LIMIT 1`, emp.id))?.expires_at;
-  return c.json({ ok: true, inviteUrl: `/invite/${token}`, token, expiresAt }, 201);
+  const token = await createInvitation(auth.tenantId!, emp.branch_id, emp.id, emp.email, role.id, auth.user.id);
+  await audit(c, "EMPLOYEE_INVITED", "employee", emp.id, { email: emp.email, branchId: emp.branch_id, roleCode: role.code }, emp.branch_id);
+  const row = await get<any>(
+    `SELECT id, expires_at FROM employee_invitations WHERE employee_id = ? AND status = 'PENDING' ORDER BY created_at DESC LIMIT 1`,
+    emp.id,
+  );
+  const tenant = await get<any>(`SELECT name FROM tenants WHERE id = ?`, auth.tenantId);
+  const inviteUrl = `${publicAppBaseUrl()}/invite/${token}`;
+  const mail = await sendInvitationEmail({
+    to: emp.email,
+    recipientName: emp.name,
+    organisationName: tenant?.name ?? "your restaurant",
+    roleLabel: role.name ?? "Staff",
+    inviteUrl,
+    expiresAt: row?.expires_at ?? "",
+    isOwner: false,
+  });
+  if (mail.sent) await audit(c, "EMPLOYEE_INVITATION_EMAIL_SENT", "employee", emp.id, { email: emp.email }, emp.branch_id);
+  return c.json({ ok: true, inviteUrl: `/invite/${token}`, token, expiresAt: row?.expires_at, emailSent: mail.sent, emailConfigured: mail.configured, emailError: mail.sent ? undefined : mail.error }, 201);
 });
 
 employeeRoutes.get("/api/employees/invitations", perm("employees.view", "employees.manage"), async (c) => {

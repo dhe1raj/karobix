@@ -19,11 +19,6 @@ const LOGIN_WINDOW_MS = positiveIntEnv(process.env, "AUTH_LOGIN_WINDOW_SECONDS",
 const loginIpLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_IP_LIMIT", 60, 10_000), windowMs: LOGIN_WINDOW_MS });
 const loginEmailLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_EMAIL_LIMIT", 20, 10_000), windowMs: LOGIN_WINDOW_MS });
 const loginPairLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_PAIR_LIMIT", 8, 10_000), windowMs: LOGIN_WINDOW_MS });
-const REGISTER_WINDOW_MS = positiveIntEnv(process.env, "AUTH_REGISTER_WINDOW_SECONDS", 60 * 60, 7 * 24 * 60 * 60) * 1000;
-const REGISTER_DAY_WINDOW_MS = positiveIntEnv(process.env, "AUTH_REGISTER_DAY_WINDOW_SECONDS", 24 * 60 * 60, 7 * 24 * 60 * 60) * 1000;
-const registerBurstLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_REGISTER_IP_LIMIT", 8, 10_000), windowMs: REGISTER_WINDOW_MS });
-const registerDayLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_REGISTER_IP_DAY_LIMIT", 25, 10_000), windowMs: REGISTER_DAY_WINDOW_MS });
-
 function rateLimited(c: any, result: RateLimitResult, message: string): never {
   c.header("retry-after", String(Math.max(1, Math.ceil(result.retryAfterMs / 1000))));
   fail(429, message, "RATE_LIMITED");
@@ -77,27 +72,11 @@ async function loginResponse(c: any, userId: string, ip: string, ua: string, ten
   return await mePayload(auth!);
 }
 
+// Public self-service registration is intentionally closed. KAROBIX staff create each
+// restaurant workspace and invite its owner. Existing staff invitations remain available.
 authRoutes.post("/api/auth/register", async (c) => {
   if (publicDemoInstance()) fail(403, "Registration is disabled on the public demo instance", "DEMO_INSTANCE");
-  const ip = clientIp(c);
-  const burst = registerBurstLimiter.consume(`register-ip:${ip}`);
-  if (!burst.allowed) rateLimited(c, burst, "Too many registration attempts. Try again later.");
-  const daily = registerDayLimiter.consume(`register-day:${ip}`);
-  if (!daily.allowed) rateLimited(c, daily, "Too many registration attempts. Try again later.");
-  const body = await readJsonWithLimit(c);
-  const name = reqStr(body, "name", { min: 2, max: 80 });
-  const email = reqStr(body, "email", { max: 120 }).toLowerCase();
-  const password = reqStr(body, "password", { max: 128 });
-  const phone = optStr(body, "phone", { max: 20 });
-  if (!isEmail(email)) fail(400, "Enter a valid email address", "VALIDATION");
-  assertPasswordPolicy(password);
-  if (await get(`SELECT id FROM users WHERE email = ?`, email)) fail(409, "An account with this email already exists", "EMAIL_TAKEN");
-  const userId = uid();
-  const ts = now();
-  await run(`INSERT INTO users (id, email, name, phone, password_hash, created_at) VALUES (?,?,?,?,?,?)`, userId, email, name, phone, await Bun.password.hash(password, { algorithm: "argon2id" }), ts);
-  await logAudit({ tenantId: null, userId, userName: name, eventType: "USER_REGISTERED", entityType: "user", entityId: userId, metadata: { email }, ip, correlationId: c.get("correlationId") });
-  const me = await loginResponse(c, userId, ip, c.req.header("user-agent") ?? "", null, null, null);
-  return c.json({ ok: true, ...me }, 201);
+  fail(403, "KAROBIX workspaces are set up by the KAROBIX team. Contact hello@karobix.in to arrange onboarding.", "SIGNUP_DISABLED");
 });
 
 authRoutes.post("/api/auth/login", async (c) => {
@@ -133,6 +112,19 @@ authRoutes.post("/api/auth/login", async (c) => {
       await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user.id, email, ip, 0, "Platform administrator disabled on public demo", ts);
     }
     fail(403, "Platform administrator sign-in is disabled on the public demo instance", "DEMO_INSTANCE");
+  }
+  // A suspended restaurant workspace cannot be used until a platform administrator reactivates it.
+  if (!user.is_platform_admin) {
+    const memberships = await all<any>(
+      `SELECT t.status FROM tenant_users tu JOIN tenants t ON t.id = tu.tenant_id
+        WHERE tu.user_id = ? AND tu.status = 'active'`,
+      user.id,
+    );
+    if (memberships.length > 0 && memberships.every((m) => m.status === "suspended")) {
+      await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user.id, email, ip, 0, "Organisation suspended", ts);
+      await logAudit({ tenantId: null, userId: user.id, userName: user.name, eventType: "LOGIN_BLOCKED", entityType: "user", entityId: user.id, metadata: { reason: "TENANT_SUSPENDED" }, ip, correlationId: c.get("correlationId") });
+      fail(403, "This organisation is not active. Contact KAROBIX support.", "TENANT_SUSPENDED");
+    }
   }
   loginEmailLimiter.reset(emailKey);
   loginPairLimiter.reset(pairKey);

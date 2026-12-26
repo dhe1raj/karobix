@@ -42,7 +42,7 @@ export default function SettingsPage() {
       const res = await get("/api/organisation");
       setOrg(res);
       const prof = res.profile ?? {};
-      setP({ ...prof, payment_methods: prof.payment_methods ?? ["CASH", "UPI", "CARD"] });
+      setP({ ...prof, payment_methods: prof.payment_methods ?? ["CASH", "UPI", "CARD"], service_modes: prof.service_modes ?? ["TABLE", "COUNTER"] });
       setScPct(String((prof.service_charge_bps ?? 0) / 100));
       setLoyaltyRate(String(prof.loyalty_points_per_100_paise ?? 0));
       setLoyaltyValue(paiseToRupeeString(prof.loyalty_point_value_paise ?? 0) || "0");
@@ -57,6 +57,7 @@ export default function SettingsPage() {
     if (!p.trade_name || String(p.trade_name).trim().length < 2) return toast.warning("Enter your business / trade name.");
     if (p.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/.test(String(p.gstin).toUpperCase())) return toast.warning("GSTIN should be 15 characters, e.g. 36AABCD1234F1Z5.");
     if (!Array.isArray(p.payment_methods) || p.payment_methods.length === 0) return toast.warning("Enable at least one payment method.");
+    if (!Array.isArray(p.service_modes) || p.service_modes.length === 0) return toast.warning("Keep at least one service mode enabled: table service or counter service.");
     if (p.service_charge_enabled && (Number(scPct) < 0 || Number(scPct) > 20)) return toast.warning("Service charge must be between 0% and 20%.");
     if (p.service_charge_enabled && !Number.isFinite(Number(scPct))) return toast.warning("Enter a valid service charge percentage.");
     setBusy("profile");
@@ -67,7 +68,7 @@ export default function SettingsPage() {
         city: p.city || undefined, state: p.state || undefined, pincode: p.pincode || undefined, phone: p.phone || undefined, email: p.email || undefined,
         invoice_prefix: p.invoice_prefix || "INV", tax_inclusive: !!p.tax_inclusive, service_charge_enabled: !!p.service_charge_enabled,
         service_charge_bps: p.service_charge_enabled ? Math.round(Number(scPct) * 100) : 0, loyalty_enabled: !!p.loyalty_enabled,
-        loyalty_points_per_100_paise: Math.max(0, Math.round(Number(loyaltyRate) || 0)), loyalty_point_value_paise: Math.max(0, rupeesToPaise(loyaltyValue || "0")), payment_methods_json: p.payment_methods,
+        loyalty_points_per_100_paise: Math.max(0, Math.round(Number(loyaltyRate) || 0)), loyalty_point_value_paise: Math.max(0, rupeesToPaise(loyaltyValue || "0")), payment_methods_json: p.payment_methods, service_modes: p.service_modes,
       });
       toast.success("Settings saved");
       await load(true);
@@ -77,6 +78,11 @@ export default function SettingsPage() {
   const toggleMethod = (m: string) => {
     const cur: string[] = p.payment_methods ?? [];
     upd("payment_methods", cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m]);
+  };
+
+  const toggleServiceMode = (mode: "TABLE" | "COUNTER") => {
+    const cur: string[] = p.service_modes ?? ["TABLE", "COUNTER"];
+    upd("service_modes", cur.includes(mode) ? cur.filter((x) => x !== mode) : [...cur, mode]);
   };
 
   const openAddTax = () => { setTaxForm({ name: "", ratePct: "", isDefault: false, isActive: true }); setTaxModal({ open: true, editing: null }); };
@@ -186,6 +192,21 @@ export default function SettingsPage() {
                   </div>
                   <div className="rounded-[10px] border border-line bg-canvas p-3.5">
                     <Toggle checked={!!p.tax_inclusive} disabled={!canManage} onChange={(v) => upd("tax_inclusive", v)} label="Menu prices include tax" hint="Off (default): GST is added on top of the listed price." />
+                  </div>
+                  <div className="rounded-[10px] border border-line bg-canvas p-3.5 sm:col-span-2">
+                    <p className="mb-1 text-sm text-ink-700">How orders are taken</p>
+                    <p className="mb-3 text-[11px] text-muted">Choose the channels this restaurant uses. You can change them later.</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="flex items-start gap-2 text-xs text-ink-600">
+                        <input type="checkbox" disabled={!canManage} checked={(p.service_modes ?? []).includes("TABLE")} onChange={() => toggleServiceMode("TABLE")} className="mt-0.5 h-3.5 w-3.5" />
+                        <span><strong className="font-semibold text-ink-800">Table service</strong><br />Waiters take orders at tables on KAROBIX Go.</span>
+                      </label>
+                      <label className="flex items-start gap-2 text-xs text-ink-600">
+                        <input type="checkbox" disabled={!canManage} checked={(p.service_modes ?? []).includes("COUNTER")} onChange={() => toggleServiceMode("COUNTER")} className="mt-0.5 h-3.5 w-3.5" />
+                        <span><strong className="font-semibold text-ink-800">Counter / walk-up</strong><br />Staff create walk-up or takeaway orders without a table.</span>
+                      </label>
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted">Guest QR self-ordering is not available yet. Keep at least one channel enabled.</p>
                   </div>
                   <div className="rounded-[10px] border border-line bg-canvas p-3.5">
                     <p className="mb-2 text-sm text-ink-700">Accepted payment methods</p>

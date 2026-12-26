@@ -58,12 +58,16 @@ export default function InvitePage() {
             <div className="flex items-start gap-3 rounded-[10px] border border-line bg-canvas p-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-100 text-brand-700"><KeyRound className="h-4 w-4" /></span>
               <div className="min-w-0">
-                <h1 className="text-base font-semibold text-ink-900">Welcome, {info.employeeName}</h1>
-                <p className="text-xs text-muted">Join <strong>{info.tenantName}</strong> as {info.roleName ?? "staff"}.</p>
+                <h1 className="text-base font-semibold text-ink-900">{info.isOwner ? `Activate ${info.tenantName}` : `Welcome, ${info.employeeName}`}</h1>
+                <p className="text-xs text-muted">
+                  {info.isOwner
+                    ? <>Set your owner password for <strong>{info.tenantName}</strong>. Sign in with this email after activation.</>
+                    : <>Join <strong>{info.tenantName}</strong> as {info.roleName ?? "staff"}.</>}
+                </p>
                 <p className="mt-1 truncate text-xs text-muted">{info.email}</p>
               </div>
             </div>
-            <InfoNote>Set your own password. Nobody at your workplace can see it. The link works once and expires on {String(info.expiresAt).slice(0, 10)}.</InfoNote>
+            <InfoNote>Set your own password. Nobody else can see it. The link works once and expires on {String(info.expiresAt).slice(0, 10)}.</InfoNote>
             <Field label="New password" required hint="At least 8 characters with a letter and a number.">
               <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
             </Field>
@@ -71,7 +75,7 @@ export default function InvitePage() {
               <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
             </Field>
             {error && <InfoNote tone="warning">{error}</InfoNote>}
-            <Button block loading={busy} onClick={submit} icon={<CheckCircle2 className="h-4 w-4" />}>Create my login</Button>
+            <Button block loading={busy} onClick={submit} icon={<CheckCircle2 className="h-4 w-4" />}>{info.isOwner ? "Activate my workspace" : "Create my login"}</Button>
           </div>
         )}
       </Card>

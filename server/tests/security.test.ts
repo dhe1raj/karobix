@@ -4,6 +4,7 @@
  * Never touches data/onepos.db.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { provisionOwnerViaPlatform } from "./provision-helpers";
 import { randomUUID } from "node:crypto";
 import { Database } from "bun:sqlite";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -188,17 +189,27 @@ describe("KAROBIX API security and financial regression", () => {
   test("setup: register owner, create two branches, menu and staff", async () => {
     const owner = new Client();
     state.ownerEmail = `sec.owner.${stamp}@qa.onepos.test`;
-    const reg = await owner.post("/api/auth/register", { name: "Security Owner", email: state.ownerEmail, password: TEST_PASSWORD, phone: "9000011111" });
-    expect(reg.status).toBe(201);
-    const onboard = await owner.post("/api/onboarding", {
-      businessName: "Security Spice Co", legalName: "Security Spice Co Pvt Ltd", addressLine1: "10 Audit Street", city: "Hyderabad",
-      state: "Telangana", stateCode: "36", pincode: "500001", phone: "9000011111", email: state.ownerEmail,
-      branchName: "Branch Alpha", branchCode: "ALP", invoicePrefix: "SEC", taxRateBps: 500,
+    const prov = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "Security Owner",
+      ownerEmail: state.ownerEmail,
+      password: TEST_PASSWORD,
+      businessName: "Security Spice Co",
+      legalName: "Security Spice Co Pvt Ltd",
+      addressLine1: "10 Audit Street",
+      city: "Hyderabad",
+      state: "Telangana",
+      stateCode: "36",
+      pincode: "500001",
+      phone: "9000011111",
+      branchName: "Branch Alpha",
+      branchCode: "ALP",
+      invoicePrefix: "SEC",
+      taxRateBps: 500,
     });
-    expect(onboard.status).toBe(201);
+    owner.cookie = prov.cookie;
     state.owner = owner;
-    state.tenantId = onboard.data.tenant.id;
-    state.branchA = onboard.data.branches[0].id;
+    state.tenantId = prov.tenantId;
+    state.branchA = prov.branchId;
     const b = await owner.post("/api/branches", { name: "Branch Beta", code: "BET", city: "Secunderabad" });
     expect(b.status).toBe(201);
     state.branchB = b.data.id;
@@ -372,11 +383,22 @@ describe("KAROBIX API security and financial regression", () => {
     // Tenant isolation: another organisation gets 404, not 403 or data.
     const other = new Client();
     state.otherEmail = `sec.other.${stamp}@qa.onepos.test`;
-    await other.post("/api/auth/register", { name: "Other Owner", email: state.otherEmail, password: TEST_PASSWORD });
-    const otherOnboard = await other.post("/api/onboarding", {
-      businessName: "Other Spice", addressLine1: "20 Other Road", city: "Hyderabad", state: "Telangana", stateCode: "36", pincode: "500002", phone: "9000022222", branchName: "Other Main",
+    const otherProv = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "Other Owner",
+      ownerEmail: state.otherEmail,
+      password: TEST_PASSWORD,
+      businessName: "Other Spice",
+      addressLine1: "20 Other Road",
+      city: "Hyderabad",
+      state: "Telangana",
+      stateCode: "36",
+      pincode: "500002",
+      phone: "9000022222",
+      branchName: "Other Main",
+      branchCode: "OTH",
     });
-    expect(otherOnboard.status).toBe(201);
+    other.cookie = otherProv.cookie;
+    state.other = other;
     expect((await other.get(`/api/documents/${state.branchBDoc}`)).status).toBe(404);
     expect((await other.get(`/api/documents/${state.branchBDoc}/download`)).status).toBe(404);
   });

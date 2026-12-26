@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { provisionOwnerViaPlatform } from "./provision-helpers";
 
 const TEST_URL = (process.env.TEST_DATABASE_URL ?? "").trim();
 const TEST_PASSWORD = `PgTest-${randomUUID()}`;
@@ -98,7 +99,8 @@ describe("PostgreSQL integration (TEST_DATABASE_URL)", () => {
         DATABASE_URL: TEST_URL,
         ONEPOS_DB: "data/test-pg-unused.db",
         KAROBIX_UPLOAD_DIR: UPLOAD_DIR,
-        DEMO_MODE: "false",
+        // Dedicated non-production test database: seed the demo accounts used by the platform/specialist checks.
+        DEMO_MODE: "true",
         ALLOW_DEMO_RESET: "false",
         NODE_ENV: "test",
         PAYMENT_SECRETS_ENCRYPTION_KEY: SECRET_KEY,
@@ -124,17 +126,29 @@ describe("PostgreSQL integration (TEST_DATABASE_URL)", () => {
   pgTest("full restaurant workflow: auth, order, KOT, invoice, payment, stock, report", async () => {
     const owner = new Client();
     state.ownerEmail = `pg.owner.${stamp}@qa.onepos.test`;
-    expect((await owner.post("/api/auth/register", { name: "PG Owner", email: state.ownerEmail, password: TEST_PASSWORD })).status).toBe(201);
     const shortTag = stamp.toString(36).slice(-5).toUpperCase();
     state.tag = shortTag;
-    const ob = await owner.post("/api/onboarding", {
-      businessName: `PG Kitchen ${shortTag}`, legalName: "PG Kitchen Pvt Ltd", addressLine1: "1 Postgres Way", city: "Mumbai",
-      state: "Maharashtra", stateCode: "27", pincode: "400001", phone: "9000033333", email: state.ownerEmail,
-      branchName: "PG Main", branchCode: `P${shortTag}`, invoicePrefix: "PG", taxRateBps: 500,
+    const prov = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "PG Owner",
+      ownerEmail: state.ownerEmail,
+      password: TEST_PASSWORD,
+      businessName: `PG Kitchen ${shortTag}`,
+      legalName: "PG Kitchen Pvt Ltd",
+      addressLine1: "1 Postgres Way",
+      city: "Mumbai",
+      state: "Maharashtra",
+      stateCode: "27",
+      pincode: "400001",
+      phone: "9000033333",
+      branchName: "PG Main",
+      branchCode: `P${shortTag}`,
+      invoicePrefix: "PG",
+      taxRateBps: 500,
     });
-    expect(ob.status).toBe(201);
-    state.tenantId = ob.data.tenant.id;
-    state.branchA = ob.data.branches[0].id;
+    owner.cookie = prov.cookie;
+    state.tenantId = prov.tenantId;
+    state.branchA = prov.branchId;
+    state.owner = owner;
     state.owner = owner;
     expect((await owner.put("/api/organisation", {
       trade_name: "PG Kitchen", legal_name: "PG Kitchen Pvt Ltd", tax_inclusive: true, service_charge_enabled: false, loyalty_enabled: false,
@@ -236,11 +250,22 @@ describe("PostgreSQL integration (TEST_DATABASE_URL)", () => {
 
     const other = new Client();
     state.otherEmail = `pg.other.${stamp}@qa.onepos.test`;
-    await other.post("/api/auth/register", { name: "PG Other", email: state.otherEmail, password: TEST_PASSWORD });
-    const otherOb = await other.post("/api/onboarding", {
-      businessName: "PG Other Kitchen", addressLine1: "2 Other Way", city: "Mumbai", state: "Maharashtra", stateCode: "27", pincode: "400002", phone: "9000044444", branchName: "Other PG", branchCode: `O${state.tag}`,
+    const otherProv = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "PG Other",
+      ownerEmail: state.otherEmail,
+      password: TEST_PASSWORD,
+      businessName: "PG Other Kitchen",
+      addressLine1: "2 Other Way",
+      city: "Mumbai",
+      state: "Maharashtra",
+      stateCode: "27",
+      pincode: "400002",
+      phone: "9000044444",
+      branchName: "Other PG",
+      branchCode: `O${state.tag}`,
     });
-    expect(otherOb.status).toBe(201);
+    other.cookie = otherProv.cookie;
+    state.other = other;
     expect((await other.get(`/api/invoices/${state.invoiceId}`)).status).toBe(404);
     expect((await other.get(`/api/orders/${state.orderId}`)).status).toBe(404);
     if (state.docId) {
@@ -592,7 +617,9 @@ describe("PostgreSQL integration (TEST_DATABASE_URL)", () => {
     const mgrCustomer = await mgr.get(`/api/customers/${customerId}`);
     expect(mgrCustomer.status).toBe(200);
     expect(mgrCustomer.data.invoices.some((i: any) => i.id === invoiceId)).toBe(false);
-    const mgrInv = await mgr.get(`/api/inventory?branchId=${state.branchA}`);
+    // A branch-scoped manager cannot force another branch: explicit foreign branch is rejected.
+    expect((await mgr.get(`/api/inventory?branchId=${state.branchA}`)).status).toBe(403);
+    const mgrInv = await mgr.get("/api/inventory");
     expect(mgrInv.status).toBe(200);
     expect(mgrInv.data.branchId).toBe(state.branchB);
     expect(mgrInv.data.items.find((i: any) => i.id === state.ingredientId).quantity).toBe(0);
@@ -607,8 +634,13 @@ describe("PostgreSQL integration (TEST_DATABASE_URL)", () => {
     const mgrImports = await mgr.get("/api/imports");
     expect(mgrImports.status).toBe(200);
     expect(mgrImports.data.items.some((j: any) => j.id === importId)).toBe(false);
+    // A branch-scoped manager cannot create an import for another branch.
+    expect((await mgr.post("/api/imports", {
+      importType: "menu", title: "PG cross branch import", branchId: state.branchA,
+      text: "Category,Item name,Price (₹),Tax %,Veg\nPG A,PG A Dish,120,5,Yes",
+    })).status).toBe(403);
     const mgrImport = await mgr.post("/api/imports", {
-      importType: "menu", title: "PG branch B import", branchId: state.branchA,
+      importType: "menu", title: "PG branch B import", branchId: state.branchB,
       text: "Category,Item name,Price (₹),Tax %,Veg\nPG B,PG B Dish,120,5,Yes",
     });
     expect(mgrImport.status).toBe(201);
@@ -739,12 +771,22 @@ describe("PostgreSQL integration (TEST_DATABASE_URL)", () => {
     if (!owner) {
       owner = new Client();
       const ownerEmail = `pg.leadowner.${leadTag}@qa.onepos.test`;
-      expect((await owner.post("/api/auth/register", { name: "PG Lead Owner Account", email: ownerEmail, password: TEST_PASSWORD })).status).toBe(201);
-      const ownerOb = await owner.post("/api/onboarding", {
-        businessName: `PG Lead Owner Kitchen ${leadTag}`, addressLine1: "1 Lead Way", city: "Mumbai", state: "Maharashtra", stateCode: "27", pincode: "400001", phone: "9000055555", email: ownerEmail,
-        branchName: "Lead Main", branchCode: `WL${leadTag.slice(-4)}`, invoicePrefix: "WL",
+      const leadProv = await provisionOwnerViaPlatform(BASE, {
+        ownerName: "PG Lead Owner Account",
+        ownerEmail,
+        password: TEST_PASSWORD,
+        businessName: `PG Lead Owner Kitchen ${leadTag}`,
+        addressLine1: "1 Lead Way",
+        city: "Mumbai",
+        state: "Maharashtra",
+        stateCode: "27",
+        pincode: "400001",
+        phone: "9000055555",
+        branchName: "Lead Main",
+        branchCode: `WL${leadTag.slice(-4)}`,
+        invoicePrefix: "WL",
       });
-      expect(ownerOb.status).toBe(201);
+      owner.cookie = leadProv.cookie;
       state.owner = owner;
     }
     expect((await owner.get("/api/platform/leads")).status).toBe(403);

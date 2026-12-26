@@ -7,6 +7,7 @@
  * Run: bun test server/tests/website-leads.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { ensureSqlitePlatformAdmin, provisionOwnerViaPlatform } from "./provision-helpers";
 import { randomUUID } from "node:crypto";
 import { Database } from "bun:sqlite";
 import { rmSync } from "node:fs";
@@ -146,14 +147,7 @@ async function submit(client: Client, path: string, body: unknown, ip = nextIp()
 describe("KAROBIX website leads workflow (isolated SQLite)", () => {
   test("setup: platform administrator and restaurant owner accounts", async () => {
     state.platformEmail = `platform.leads.${stamp}@qa.onepos.test`;
-    const anon = new Client();
-    expect((await anon.post("/api/auth/register", { name: "Lead Platform Admin", email: state.platformEmail, password: TEST_PASSWORD })).status).toBe(201);
-
-    // Promote the isolated test user to platform administrator in the test database only.
-    const db = new Database(TEST_DB);
-    db.exec("PRAGMA busy_timeout = 5000");
-    db.query("UPDATE users SET is_platform_admin = 1 WHERE email = ?").run(state.platformEmail);
-    db.close();
+    await ensureSqlitePlatformAdmin(TEST_DB, state.platformEmail, TEST_PASSWORD, "Lead Platform Admin");
 
     state.platform = await login(state.platformEmail, TEST_PASSWORD);
     const me = await state.platform.get("/api/auth/me");
@@ -162,8 +156,10 @@ describe("KAROBIX website leads workflow (isolated SQLite)", () => {
 
     const owner = new Client();
     state.ownerEmail = `leads.owner.${stamp}@qa.onepos.test`;
-    expect((await owner.post("/api/auth/register", { name: "Leads QA Owner", email: state.ownerEmail, password: TEST_PASSWORD })).status).toBe(201);
-    const ob = await owner.post("/api/onboarding", {
+    const prov = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "Leads QA Owner",
+      ownerEmail: state.ownerEmail,
+      password: TEST_PASSWORD,
       businessName: `Leads QA Kitchen ${tag}`,
       legalName: "Leads QA Kitchen Pvt Ltd",
       addressLine1: "1 Lead Road",
@@ -172,14 +168,13 @@ describe("KAROBIX website leads workflow (isolated SQLite)", () => {
       stateCode: "36",
       pincode: "500001",
       phone: "9000077777",
-      email: state.ownerEmail,
       branchName: "Leads Main",
       branchCode: "LMA",
       invoicePrefix: "LD",
       taxRateBps: 500,
-    });
-    expect(ob.status).toBe(201);
-    expect(ob.data.tenant?.id).toBeTruthy();
+    }, state.platform.cookie);
+    owner.cookie = prov.cookie;
+    expect(prov.tenantId).toBeTruthy();
     state.owner = owner;
     state.schemaColumns = (() => {
       const conn = new Database(TEST_DB, { readonly: true });

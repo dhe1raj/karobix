@@ -8,6 +8,7 @@
  * Run: bun test server/tests/upgrade.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createTestUserWithoutTenant, provisionOwnerViaPlatform } from "./provision-helpers";
 import { randomUUID } from "node:crypto";
 import { Database } from "bun:sqlite";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -439,9 +440,20 @@ describe("KAROBIX upgrade acceptance tests", () => {
     // Another tenant cannot see or download the document.
     const other = new Client();
     state.otherEmail = `qa.other.${stamp}@qa.onepos.test`;
-    expect((await other.post("/api/auth/register", { name: "QA Other Owner", email: state.otherEmail, password: TEST_PASSWORD })).status).toBe(201);
-    const onboard = await other.post("/api/onboarding", { businessName: "QA Other Biz", addressLine1: "1 Other Road", city: "Hyderabad", state: "Telangana", stateCode: "36", pincode: "500002", branchName: "Other Main" });
-    expect(onboard.status).toBe(201);
+    const otherProv = await provisionOwnerViaPlatform(BASE, {
+      ownerName: "QA Other Owner",
+      ownerEmail: state.otherEmail,
+      password: TEST_PASSWORD,
+      businessName: "QA Other Biz",
+      addressLine1: "1 Other Road",
+      city: "Hyderabad",
+      state: "Telangana",
+      stateCode: "36",
+      pincode: "500002",
+      branchName: "Other Main",
+      branchCode: "OTH",
+    });
+    other.cookie = otherProv.cookie;
     state.other = other;
     expect((await other.get(`/api/documents/${doc.id}`)).status).toBe(404);
     expect((await other.get(`/api/documents/${doc.id}/download`)).status).toBe(404);
@@ -493,9 +505,10 @@ describe("KAROBIX upgrade acceptance tests", () => {
   });
 
   test("TEST 16 — white-glove onboarding request, specialist claim and no access before owner authorisation", async () => {
-    const owner = new Client();
+    // White-glove prospects are created by KAROBIX staff (test seeds the account directly); public signup is closed.
     state.wgEmail = `qa.wg.${stamp}@qa.onepos.test`;
-    expect((await owner.post("/api/auth/register", { name: "WG Owner", email: state.wgEmail, password: TEST_PASSWORD })).status).toBe(201);
+    await createTestUserWithoutTenant(TEST_DB, state.wgEmail, "WG Owner", TEST_PASSWORD);
+    const owner = await login(state.wgEmail, TEST_PASSWORD);
     state.wgOwner = owner;
 
     const req = await owner.post("/api/onboarding-requests", { businessName: "QA White Glove Cafe", city: "Hyderabad", notes: "Need help before go-live" });

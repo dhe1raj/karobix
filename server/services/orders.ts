@@ -1,4 +1,5 @@
 import { all, get, run, tx } from "../db";
+import { serviceModesFromJson } from "./provisioning";
 import { logAudit, logBusinessEvent, notify } from "../lib/audit";
 import { computeLineTax } from "../lib/tax";
 import { bpsOf, fail, now, optStr, round3, safeJson, uid } from "../lib/util";
@@ -279,6 +280,8 @@ export async function createOrder(actor: Actor, input: CreateOrderInput): Promis
     const branchId = String(input.branchId ?? actor.branchId ?? "");
     const branch = await get<any>(`SELECT * FROM branches WHERE id = ? AND tenant_id = ? AND is_active = 1`, branchId, tenantId);
     if (!branch) fail(400, "Select a valid branch", "BRANCH_REQUIRED");
+    const modeProfile = await get<any>(`SELECT service_modes_json FROM business_profiles WHERE tenant_id = ?`, tenantId);
+    const serviceModes = serviceModesFromJson(modeProfile?.service_modes_json);
     // 1. Idempotency: same client UUID returns the original order only to the same creator and branch.
     if (input.clientUuid) {
       const existing = await get<any>(`SELECT id, branch_id, created_by FROM orders WHERE tenant_id = ? AND client_uuid = ?`, tenantId, input.clientUuid);
@@ -293,6 +296,7 @@ export async function createOrder(actor: Actor, input: CreateOrderInput): Promis
     const orderType = input.orderType && ["DINE_IN", "TAKEAWAY", "DELIVERY"].includes(input.orderType) ? input.orderType : "DINE_IN";
     let tableId: string | null = null;
     if (input.tableId) {
+      if (!serviceModes.includes("TABLE")) fail(403, "Table service is turned off for this restaurant. Create a counter order instead.", "SERVICE_MODE_DISABLED");
       const table = await get<any>(`SELECT * FROM tables WHERE id = ? AND tenant_id = ? AND branch_id = ? AND is_active = 1`, input.tableId, tenantId, branchId);
       if (!table) fail(404, "Table not found in this branch", "TABLE_NOT_FOUND");
       tableId = table.id;
@@ -308,7 +312,8 @@ export async function createOrder(actor: Actor, input: CreateOrderInput): Promis
         });
       }
     }
-    if (orderType === "DINE_IN" && !tableId) fail(400, "Select a table for a dine-in order", "VALIDATION");
+    if (!tableId && !serviceModes.includes("COUNTER")) fail(403, "Counter orders are turned off for this restaurant. Use table service instead.", "SERVICE_MODE_DISABLED");
+    if (orderType === "DINE_IN" && !tableId && serviceModes.includes("TABLE")) fail(400, "Select a table for a dine-in order", "VALIDATION");
 
     let customerId: string | null = null;
     if (input.customerId) {
