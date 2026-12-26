@@ -5,7 +5,7 @@ import { Spinner } from "./components/ui";
 import AdminLayout from "./layouts/AdminLayout";
 import GoLayout from "./layouts/GoLayout";
 import { SiteConfigProvider } from "./marketing/site-config";
-import { APP_LOGIN_URL, IS_MARKETING_SITE } from "./config";
+import { APP_LOGIN_URL, IS_MARKETING_SITE, IS_PUBLIC_DEMO_SITE } from "./config";
 
 // Route-level code splitting keeps the initial bundle small, especially for KAROBIX Go on phones.
 const MarketingLayout = lazy(() => import("./marketing/MarketingLayout"));
@@ -56,6 +56,7 @@ const OnboardingTrackerPage = lazy(() => import("./pages/OnboardingTrackerPage")
 const ImplementationPage = lazy(() => import("./pages/ImplementationPage"));
 const HelpPage = lazy(() => import("./pages/HelpPage"));
 const InvitePage = lazy(() => import("./pages/InvitePage"));
+const DemoJourney = lazy(() => import("./pages/demo/DemoJourney"));
 
 function PageFallback() {
   return (
@@ -124,7 +125,18 @@ const marketingRoute = (
 );
 
 export default function App() {
-  // The static marketing build ships only public company pages; the app/demo deployment keeps the full router.
+  // demo.karobix.in is a small guided product experience, not a copy of the full application.
+  if (IS_PUBLIC_DEMO_SITE) {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="*" element={<DemoJourney />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
+  // The static marketing build ships only public company pages; the app deployment keeps the full router.
   if (IS_MARKETING_SITE) {
     return (
       <Suspense fallback={<PageFallback />}>

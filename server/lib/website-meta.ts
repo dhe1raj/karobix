@@ -92,6 +92,8 @@ function absolute(origin: string, path: string): string {
 export interface MarketingUrlOptions {
   /** Static directory deployments (Hostinger) redirect /about to /about/, so canonical URLs must match. */
   trailingSlash?: boolean;
+  /** Public demo runtime: serve a noindex guided-demo shell instead of marketing metadata. */
+  publicDemo?: boolean;
 }
 
 function marketingUrlPath(path: string, options?: MarketingUrlOptions): string {
@@ -102,14 +104,20 @@ function marketingUrlPath(path: string, options?: MarketingUrlOptions): string {
 export function renderHtmlWithMeta(template: string, pathname: string, origin: string, scriptNonce?: string, urlOptions?: MarketingUrlOptions): string {
   const path = normalizeMarketingPath(pathname);
   const site = loadSeo();
-  const page = site.pages[path] ?? null;
-  const title = page ? page.title : "KAROBIX Workspace";
-  const description = page ? page.description : "Sign in to the KAROBIX restaurant workspace.";
+  const isDemo = !!urlOptions?.publicDemo;
+  const page = isDemo ? null : site.pages[path] ?? null;
+  const title = page ? page.title : isDemo ? "KAROBIX Demo | Guided restaurant walkthrough" : "KAROBIX Workspace";
+  const description = page
+    ? page.description
+    : isDemo
+      ? "Try a guided sample of KAROBIX: overview, ordering, kitchen, billing and inventory. Synthetic data only."
+      : "Sign in to the KAROBIX restaurant workspace.";
   const image = page ? page.image : site.site.defaultImage;
   const canonical = page && origin ? absolute(origin, marketingUrlPath(path, urlOptions)) : "";
   const imageUrl = origin ? absolute(origin, image) : image;
 
   const tags: string[] = [];
+  if (isDemo) tags.push(`<meta name="karobix-public-demo" content="true" />`);
   tags.push(`<meta data-kb-seo="1" name="robots" content="${page ? "index,follow" : "noindex,nofollow"}" />`);
   if (canonical) tags.push(`<link data-kb-seo="1" rel="canonical" href="${esc(canonical)}" />`);
   tags.push(`<meta data-kb-seo="1" property="og:site_name" content="${esc(site.site.name)}" />`);

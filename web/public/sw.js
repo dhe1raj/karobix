@@ -1,6 +1,6 @@
 /* KAROBIX service worker: caches the app shell and static assets.
    API calls are never cached here — waiter orders are queued in IndexedDB and synced by the app. */
-const CACHE = "karobix-shell-v2";
+const CACHE = "karobix-shell-v3";
 const SHELL = [
   "/",
   "/index.html",

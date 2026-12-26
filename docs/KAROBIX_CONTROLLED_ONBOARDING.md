@@ -39,6 +39,7 @@ workspace and invite its owner. This keeps onboarding controlled, secure and per
 | Add a branch | `POST /api/platform/tenants/:id/branches` | `BRANCH_CREATED_BY_PLATFORM` |
 | Change service modes | `PATCH /api/platform/tenants/:id/settings` | `TENANT_SETTINGS_UPDATED_BY_PLATFORM` |
 | Runtime identity report | `GET /api/platform/diagnostics` | `PLATFORM_DIAGNOSTICS_VIEWED` |
+| Send a delivery test email | `POST /api/platform/test-email` | `PLATFORM_TEST_EMAIL_SENT` / `PLATFORM_TEST_EMAIL_NOT_SENT` |
 
 All routes require a signed-in platform administrator and are disabled on the public demo.
 Platform administrators have no restaurant role and cannot open a restaurant's operational pages.
@@ -70,6 +71,12 @@ INVITATION_TTL_HOURS=72
 When these values are absent, the platform and employee screens show “Email delivery is not
 configured” and provide the secure link for manual sharing. Actual live delivery must be
 tested after the mailbox credentials are set.
+
+For the exact Hostinger steps, environment variables, restart and verification flow, read
+[`KAROBIX_EMAIL_DELIVERY_SETUP.md`](./KAROBIX_EMAIL_DELIVERY_SETUP.md). Platform administrators
+can send one labelled test message from **Platform → Provisioning → Test email**. The action is
+platform-only, limited to 5 sends per 10 minutes per administrator, audited, and reports the
+real configured/sent state without claiming inbox delivery.
 
 ## Security properties
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Building2, CheckCircle2, Copy, Mail, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { Building2, CheckCircle2, Copy, Mail, Plus, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import { errorMessage, get, patch, post } from "../lib/api";
 import { fmtDateTime } from "../lib/format";
 import {
@@ -69,6 +69,40 @@ export default function PlatformProvisioning() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+
+  // ---- Test email ----
+  const [testOpen, setTestOpen] = useState(false);
+  const [testTo, setTestTo] = useState("");
+  const [testBusy, setTestBusy] = useState(false);
+  const [testError, setTestError] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<{ to: string; configured: boolean; sent: boolean; error?: string } | null>(null);
+
+  const openTestEmail = () => {
+    setTestTo("");
+    setTestError(null);
+    setTestResult(null);
+    setTestOpen(true);
+  };
+
+  const sendTestEmail = async (event?: FormEvent) => {
+    event?.preventDefault();
+    setTestError(null);
+    setTestResult(null);
+    const to = testTo.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+      setTestError("Enter a valid recipient email address.");
+      return;
+    }
+    setTestBusy(true);
+    try {
+      const res = await post("/api/platform/test-email", { to });
+      setTestResult({ to: res.to ?? to, configured: !!res.configured, sent: !!res.sent, error: res.error });
+    } catch (e) {
+      setTestError(errorMessage(e));
+    } finally {
+      setTestBusy(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setError(null);
@@ -249,6 +283,7 @@ export default function PlatformProvisioning() {
           <Badge tone={emailConfigured ? "green" : "amber"}>
             <Mail className="h-3 w-3" /> {emailConfigured ? "Email delivery configured" : "Email delivery not configured"}
           </Badge>
+          <Button variant="secondary" size="sm" icon={<Send className="h-3.5 w-3.5" />} onClick={openTestEmail}>Test email</Button>
           <Button variant="secondary" size="sm" icon={<RefreshCw className="h-3.5 w-3.5" />} onClick={load} loading={loading}>Refresh</Button>
           <Button size="sm" icon={<Plus className="h-3.5 w-3.5" />} onClick={openForm}>Provision restaurant</Button>
         </div>
@@ -494,6 +529,56 @@ export default function PlatformProvisioning() {
           </label>
           <InfoNote>Guest QR self-ordering is not available. It is not exposed as an option.</InfoNote>
         </div>
+      </Modal>
+
+      {/* Test email modal */}
+      <Modal
+        open={testOpen}
+        onClose={() => setTestOpen(false)}
+        title="Send a test email"
+        subtitle="Checks the server's SMTP connection and sends one clearly labelled test message from the KAROBIX mailbox."
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setTestOpen(false)} disabled={testBusy}>Close</Button>
+            <Button loading={testBusy} onClick={() => sendTestEmail()} icon={<Send className="h-4 w-4" />}>Send test email</Button>
+          </>
+        }
+      >
+        <form onSubmit={sendTestEmail} className="space-y-3">
+          {!emailConfigured && (
+            <InfoNote tone="warning">
+              Email delivery is not configured on this server yet. A test will report that no email was sent. Add the SMTP variables in Hostinger, restart the app, then reload this page.
+            </InfoNote>
+          )}
+          <Field label="Recipient email" required hint="Use a mailbox you control. Sending is limited to 5 tests per 10 minutes for each platform administrator.">
+            <Input
+              type="email"
+              value={testTo}
+              onChange={(e) => { setTestTo(e.target.value); setTestError(null); setTestResult(null); }}
+              placeholder="you@example.com"
+              autoComplete="off"
+              disabled={testBusy}
+            />
+          </Field>
+          {testError && <InfoNote tone="warning">{testError}</InfoNote>}
+          {testResult && (
+            testResult.sent ? (
+              <InfoNote tone="success">
+                The mail server accepted the test email for delivery to {testResult.to}. Check that inbox and the spam folder. Server acceptance does not guarantee inbox delivery.
+              </InfoNote>
+            ) : (
+              <InfoNote tone="warning">
+                {testResult.configured
+                  ? `The test email was not sent${testResult.error ? `: ${testResult.error}` : "."}`
+                  : "Email delivery is not configured on this server. No email was sent."}
+              </InfoNote>
+            )
+          )}
+          <p className="text-[11px] leading-relaxed text-muted">
+            Every test send is recorded in the platform audit trail. The message contains no customer data or secrets.
+          </p>
+        </form>
       </Modal>
 
       {/* Add branch modal */}

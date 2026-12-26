@@ -7,6 +7,13 @@ export type SiteMode = "app" | "marketing";
 const rawSiteMode = (import.meta.env.VITE_SITE_MODE as string | undefined)?.trim().toLowerCase();
 export const SITE_MODE: SiteMode = rawSiteMode === "marketing" ? "marketing" : "app";
 export const IS_MARKETING_SITE = SITE_MODE === "marketing";
+/**
+ * Public demo runtime (demo.karobix.in). The server injects a meta flag so the same app build
+ * can serve the small guided demo journey on the demo domain and the full product on the app domain.
+ */
+const metaPublicDemo =
+  typeof document !== "undefined" && document.querySelector('meta[name="karobix-public-demo"]')?.getAttribute("content") === "true";
+export const IS_PUBLIC_DEMO_SITE = !IS_MARKETING_SITE && metaPublicDemo;
 
 function cleanOrigin(value: unknown, fallback: string): string {
   const raw = typeof value === "string" ? value.trim().replace(/\/+$/, "") : "";

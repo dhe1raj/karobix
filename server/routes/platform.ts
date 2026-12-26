@@ -5,7 +5,8 @@ import type { AppEnv, Auth } from "../lib/auth";
 import { readJsonWithLimit } from "../lib/body";
 import { assertRuntimeIdentity, KAROBIX_PROJECT_REFS, projectRefFromDatabaseUrl } from "../lib/environment";
 import { demoEnabled, publicDemoInstance } from "../lib/instance";
-import { mailConfigured } from "../lib/mailer";
+import { mailConfigured, sendMail } from "../lib/mailer";
+import { BoundedRateLimiter } from "../lib/rate-limit";
 import { fail, now } from "../lib/util";
 import {
   completeTenantOnboarding,
@@ -21,6 +22,9 @@ import {
 } from "../services/provisioning";
 
 const platformRoutes = new Hono<AppEnv>();
+
+// The test-email action is platform-only and rate-limited to stop accidental or abusive sends.
+const testEmailLimiter = new BoundedRateLimiter({ limit: 5, windowMs: 10 * 60 * 1000, maxKeys: 500 });
 
 const platformOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (publicDemoInstance()) fail(403, "Platform administration is not available on the public demo instance", "DEMO_INSTANCE");
@@ -94,6 +98,66 @@ platformRoutes.patch("/api/platform/tenants/:id/settings", platformOnly, async (
   const body = await readJsonWithLimit(c);
   const result = await updateTenantSettings(actorFromRequest(c, auth), c.req.param("id"), body);
   return c.json({ ok: true, ...result });
+});
+
+/**
+ * Send one clearly labelled SMTP delivery test to a mailbox chosen by a platform administrator.
+ * Returns the real configured/sent state, never claims delivery, and records an audit event.
+ */
+platformRoutes.post("/api/platform/test-email", platformOnly, async (c) => {
+  const auth = c.get("auth")!;
+  const body = await readJsonWithLimit(c, 4 * 1024);
+  const to = String(body.to ?? "").trim().toLowerCase();
+  if (!to || to.length > 254 || /[\r\n]/.test(to) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    fail(400, "Enter a valid recipient email address", "VALIDATION");
+  }
+  const limit = testEmailLimiter.consume(`test-email:${auth.user.id}`);
+  if (!limit.allowed) {
+    fail(429, "Too many test emails. Wait a few minutes before trying again.", "RATE_LIMITED");
+  }
+  const checkedAt = now();
+  const result = await sendMail({
+    to,
+    subject: "KAROBIX email delivery test",
+    text: [
+      "Hello,",
+      "",
+      "This is a delivery test from KAROBIX.",
+      `A KAROBIX platform administrator asked the server to send this message to ${to} at ${checkedAt}.`,
+      "",
+      "If this message reached your inbox, invitation and account emails can be sent from this mailbox.",
+      "If you did not expect this test, you can ignore it.",
+      "",
+      "KAROBIX · hello@karobix.in · +91 6281778146",
+    ].join("\n"),
+    html: [
+      "<p>Hello,</p>",
+      "<p>This is a delivery test from KAROBIX.</p>",
+      `<p>A KAROBIX platform administrator asked the server to send this message to ${to.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] as string))} at ${checkedAt}.</p>`,
+      "<p>If this message reached your inbox, invitation and account emails can be sent from this mailbox.</p>",
+      "<p>If you did not expect this test, you can ignore it.</p>",
+      "<p>KAROBIX · hello@karobix.in · +91 6281778146</p>",
+    ].join(""),
+  });
+  await logAudit({
+    tenantId: auth.tenantId,
+    userId: auth.user.id,
+    userName: auth.user.name,
+    eventType: result.sent ? "PLATFORM_TEST_EMAIL_SENT" : "PLATFORM_TEST_EMAIL_NOT_SENT",
+    entityType: "system",
+    entityId: null,
+    metadata: { to, configured: result.configured, sent: result.sent, reason: result.sent ? undefined : result.error },
+    ip: (c.req.header("x-forwarded-for") ?? "").split(",")[0]?.trim() || null,
+    correlationId: c.get("correlationId") ?? null,
+  });
+  return c.json({
+    ok: true,
+    to,
+    configured: result.configured,
+    sent: result.sent,
+    error: result.sent ? undefined : result.error,
+    checkedAt,
+  });
 });
 
 /**

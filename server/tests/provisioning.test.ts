@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { sendMail } from "../lib/mailer";
 import {
   ensureSqlitePlatformAdmin,
   httpCall,
@@ -573,5 +574,46 @@ describe("controlled onboarding and owner invitations", () => {
     expect(text).not.toContain(TEST_PASSWORD);
     expect(text).not.toContain(state.inviteToken);
     expect(dbAll("SELECT id FROM audit_logs WHERE event_type = 'PLATFORM_DIAGNOSTICS_VIEWED'").length).toBeGreaterThan(0);
+  });
+
+  test("platform test-email action is protected, rate-limited, audited and honest", async () => {
+    const anon = await httpCall(BASE, "POST", "/api/platform/test-email", { to: "qa@example.test" });
+    expect(anon.status).toBe(401);
+    expect((await httpCall(BASE, "POST", "/api/platform/test-email", { to: "qa@example.test" }, state.ownerCookie)).status).toBe(403);
+
+    const invalid = await httpCall(BASE, "POST", "/api/platform/test-email", { to: "not-an-email" }, platformCookie);
+    expect(invalid.status).toBe(400);
+    expect(invalid.data.code).toBe("VALIDATION");
+
+    const recipient = `delivery.test.${Date.now()}@qa.onepos.test`;
+    const before = smtpMessages.length;
+    const sent = await httpCall(BASE, "POST", "/api/platform/test-email", { to: recipient }, platformCookie);
+    expect(sent.status).toBe(200);
+    expect(sent.data.configured).toBe(true);
+    expect(sent.data.sent).toBe(true);
+    expect(sent.data.to).toBe(recipient);
+    expect(JSON.stringify(sent.data)).not.toContain("SMTP_PASS");
+
+    const messages = await waitForMail(before + 1);
+    const message = messages[messages.length - 1];
+    expect(message.to).toContain(recipient);
+    expect(message.raw).toContain("Subject: KAROBIX email delivery test");
+    expect(message.raw.toLowerCase()).toContain("delivery test from karobix");
+    expect(dbAll("SELECT id FROM audit_logs WHERE event_type = 'PLATFORM_TEST_EMAIL_SENT'").length).toBeGreaterThan(0);
+
+    // The limiter allows 5 sends per 10 minutes for each platform administrator.
+    for (let i = 0; i < 4; i++) {
+      expect((await httpCall(BASE, "POST", "/api/platform/test-email", { to: recipient }, platformCookie)).status).toBe(200);
+    }
+    const limited = await httpCall(BASE, "POST", "/api/platform/test-email", { to: recipient }, platformCookie);
+    expect(limited.status).toBe(429);
+    expect(limited.data.code).toBe("RATE_LIMITED");
+  });
+
+  test("mailer reports not configured and never pretends to send", async () => {
+    const result = await sendMail({ to: "qa@example.test", subject: "Test", text: "Hello" }, {});
+    expect(result.sent).toBe(false);
+    expect(result.configured).toBe(false);
+    expect(result.error).toBe("Email delivery is not configured on this server.");
   });
 });
