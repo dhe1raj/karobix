@@ -43,7 +43,71 @@ export function publicAppBaseUrl(env: Record<string, string | undefined> = proce
   return `http://localhost:${env.PORT ?? "3000"}`;
 }
 
+export interface MenuSeedItem {
+  category: string;
+  name: string;
+  pricePaise: number;
+  taxRateBps: number;
+  isVeg: boolean;
+}
+
+/** Parse the optional starter menu (Category, Name, Price, Tax %, Veg) supplied by a platform admin. */
+export function parseInitialMenu(body: any, defaultTaxBps: number): MenuSeedItem[] {
+  const raw = body.initialMenu;
+  if (raw === undefined || raw === null) return [];
+  const text = Array.isArray(raw) ? raw.map((v: unknown) => String(v)).join("\n") : typeof raw === "string" ? raw : fail(400, "initialMenu must be text", "VALIDATION");
+  if (text.length > 20000) fail(400, "Initial menu is too large. Use at most 200 lines.", "VALIDATION");
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 200) fail(400, "Initial menu is too large. Use at most 200 lines.", "VALIDATION");
+  const items: MenuSeedItem[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const lineNo = i + 1;
+    const cells: string[] = [];
+    let cur = "";
+    let quoted = false;
+    for (let j = 0; j < lines[i].length; j++) {
+      const ch = lines[i][j];
+      if (quoted) {
+        if (ch === '"') { if (lines[i][j + 1] === '"') { cur += '"'; j++; } else quoted = false; }
+        else cur += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ",") { cells.push(cur); cur = ""; }
+      else cur += ch;
+    }
+    if (quoted) fail(400, `Menu line ${lineNo}: unterminated quote`, "VALIDATION");
+    cells.push(cur);
+    const trimmed = cells.map((c) => c.trim());
+    const lower = trimmed.map((c) => c.toLowerCase());
+    if (i === 0 && lower.some((c) => c === "name" || c === "item" || c === "item name") && lower.some((c) => c.startsWith("price"))) continue;
+    if (trimmed.length < 3) fail(400, `Menu line ${lineNo}: use Category, Name, Price, Tax %, Veg`, "VALIDATION");
+    const category = (trimmed[0] || "Menu").slice(0, 60);
+    const name = trimmed[1];
+    if (!name || name.length > 80) fail(400, `Menu line ${lineNo}: enter an item name up to 80 characters`, "VALIDATION");
+    const priceRaw = trimmed[2];
+    if (!/^\d+(?:\.\d{1,2})?$/.test(priceRaw)) fail(400, `Menu line ${lineNo}: price must be a rupee amount like 280 or 99.50`, "VALIDATION");
+    const pricePaise = Math.round(Number(priceRaw) * 100);
+    if (!Number.isFinite(pricePaise) || pricePaise > 10_000_000) fail(400, `Menu line ${lineNo}: price is too large`, "VALIDATION");
+    const taxRaw = (trimmed[3] ?? "").replace(/%$/, "").trim();
+    let taxRateBps = defaultTaxBps;
+    if (taxRaw) {
+      const tax = Number(taxRaw);
+      if (!Number.isFinite(tax) || tax < 0 || tax > 50) fail(400, `Menu line ${lineNo}: tax must be between 0 and 50 percent`, "VALIDATION");
+      taxRateBps = Math.round(tax * 100);
+    }
+    const vegRaw = (trimmed[4] ?? "").trim().toLowerCase();
+    let isVeg = true;
+    if (vegRaw) {
+      if (["yes", "y", "true", "1", "veg", "vegetarian"].includes(vegRaw)) isVeg = true;
+      else if (["no", "n", "false", "0", "non-veg", "nonveg", "non veg", "non_veg", "egg", "eggetarian"].includes(vegRaw)) isVeg = false;
+      else fail(400, `Menu line ${lineNo}: Veg must be yes or no`, "VALIDATION");
+    }
+    items.push({ category, name, pricePaise, taxRateBps, isVeg });
+  }
+  return items;
+}
+
 export interface ProvisionInput {
+  initialMenu?: MenuSeedItem[];
   ownerName: string;
   ownerEmail: string;
   businessName: string;
@@ -90,7 +154,10 @@ export function parseProvisionInput(body: any): ProvisionInput {
   const planCode: ProvisionInput["planCode"] = planRaw === "growth" || planRaw === "pro" ? planRaw : "starter";
   const serviceChargeEnabled = reqBool(body.serviceChargeEnabled);
   const serviceChargeBps = reqInt(body, "serviceChargeBps", { min: 0, max: 2000, default: 0 });
+  const taxRateBps = reqInt(body, "taxRateBps", { min: 0, max: 5000, default: 500 });
+  const initialMenu = parseInitialMenu(body, taxRateBps);
   return {
+    initialMenu,
     ownerName,
     ownerEmail,
     businessName,
@@ -107,7 +174,7 @@ export function parseProvisionInput(body: any): ProvisionInput {
     branchName: reqStr(body, "branchName", { max: 120 }),
     branchCode: optStr(body, "branchCode", { max: 6 }),
     invoicePrefix: optStr(body, "invoicePrefix", { max: 8 }),
-    taxRateBps: reqInt(body, "taxRateBps", { min: 0, max: 5000, default: 500 }),
+    taxRateBps,
     taxName: optStr(body, "taxName", { max: 40 }),
     serviceChargeEnabled,
     serviceChargeBps: serviceChargeEnabled ? serviceChargeBps : 0,
@@ -173,6 +240,7 @@ export interface ProvisionResult {
   ownerName: string;
   ownerEmail: string;
   serviceModes: ServiceMode[];
+  menuItemsCreated: number;
   invitation: { id: string; expiresAt: string; inviteUrl: string; emailConfigured: boolean; emailSent: boolean; emailError?: string };
 }
 
@@ -211,14 +279,38 @@ export async function provisionRestaurant(actor: PlatformActor, input: Provision
       `INSERT INTO branches (id, tenant_id, name, code, address, city, phone, gstin, state_code, open_time, close_time, invoice_prefix, is_active, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       branchId, tenantId, input.branchName, branchCode, `${input.addressLine1}, ${input.city}`, input.city, input.phone ?? null, input.gstin ?? null, input.stateCode ?? null, "10:00", "23:00", invoicePrefix, 1, ts,
     );
+    let mainStationId = "";
     for (const [code, name, order] of [["MAIN", "Main Kitchen", 1], ["BEV", "Beverages", 2], ["DES", "Desserts", 3], ["BAKE", "Bakery", 4]] as [string, string, number][]) {
-      await run(`INSERT INTO kitchen_stations (id, tenant_id, name, code, sort_order, is_active, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), tenantId, name, code, order, 1, ts);
+      const stationId = uid();
+      if (code === "MAIN") mainStationId = stationId;
+      await run(`INSERT INTO kitchen_stations (id, tenant_id, name, code, sort_order, is_active, created_at) VALUES (?,?,?,?,?,?,?)`, stationId, tenantId, name, code, order, 1, ts);
     }
     await run(`INSERT INTO dining_areas (id, tenant_id, branch_id, name, sort_order) VALUES (?,?,?,?,?)`, uid(), tenantId, branchId, "Main Hall", 1);
     await run(`INSERT INTO tax_components (id, tenant_id, name, rate_bps, is_default, is_active) VALUES (?,?,?,?,?,?)`, uid(), tenantId, taxName, taxRateBps, 1, 1);
     if (taxRateBps !== 500) await run(`INSERT INTO tax_components (id, tenant_id, name, rate_bps, is_default, is_active) VALUES (?,?,?,?,?,?)`, uid(), tenantId, "GST 5%", 500, 0, 1);
     if (taxRateBps !== 1200) await run(`INSERT INTO tax_components (id, tenant_id, name, rate_bps, is_default, is_active) VALUES (?,?,?,?,?,?)`, uid(), tenantId, "GST 12%", 1200, 0, 1);
     if (taxRateBps !== 1800) await run(`INSERT INTO tax_components (id, tenant_id, name, rate_bps, is_default, is_active) VALUES (?,?,?,?,?,?)`, uid(), tenantId, "GST 18%", 1800, 0, 1);
+    const categoryIds = new Map<string, string>();
+    let categoryOrder = 0;
+    let productOrder = 0;
+    for (const item of input.initialMenu ?? []) {
+      const key = item.category.toLowerCase();
+      let categoryId = categoryIds.get(key);
+      if (!categoryId) {
+        categoryId = uid();
+        categoryIds.set(key, categoryId);
+        categoryOrder += 1;
+        await run(`INSERT INTO categories (id, tenant_id, name, sort_order, is_active, created_at) VALUES (?,?,?,?,?,?)`, categoryId, tenantId, item.category, categoryOrder, 1, ts);
+      }
+      productOrder += 1;
+      const productId = uid();
+      await run(
+        `INSERT INTO products (id, tenant_id, category_id, station_id, name, sku, description, price_paise, tax_rate_bps, is_veg, is_available, color, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        productId, tenantId, categoryId, mainStationId || null, item.name, null, null, item.pricePaise, item.taxRateBps, item.isVeg ? 1 : 0, 1, item.isVeg ? "#15803d" : "#b45309", productOrder, ts, ts,
+      );
+      if (mainStationId) await run(`INSERT INTO product_station_mappings (product_id, station_id) VALUES (?,?)`, productId, mainStationId);
+      await run(`INSERT INTO menu_price_history (id, tenant_id, product_id, old_price_paise, new_price_paise, changed_by, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), tenantId, productId, null, item.pricePaise, actor.userName || "Platform provisioning", ts);
+    }
     const plan = await get<{ id: string }>(`SELECT id FROM plans WHERE code = ?`, input.planCode);
     if (plan) {
       await run(`INSERT INTO subscriptions (id, tenant_id, plan_id, status, started_at, renews_at, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), tenantId, plan.id, "trialing", ts, null, ts);
@@ -239,7 +331,7 @@ export async function provisionRestaurant(actor: PlatformActor, input: Provision
     eventType: "ORGANISATION_PROVISIONED",
     entityType: "tenant",
     entityId: tenantId,
-    metadata: { businessName: input.businessName, branchName: input.branchName, ownerEmail: input.ownerEmail, serviceModes: input.serviceModes, planCode: input.planCode },
+    metadata: { businessName: input.businessName, branchName: input.branchName, ownerEmail: input.ownerEmail, serviceModes: input.serviceModes, planCode: input.planCode, menuItemsCreated: (input.initialMenu ?? []).length },
     ip: actor.ip ?? null,
     correlationId: actor.correlationId ?? null,
   });
@@ -252,6 +344,7 @@ export async function provisionRestaurant(actor: PlatformActor, input: Provision
     ownerName: input.ownerName,
     ownerEmail: input.ownerEmail,
     serviceModes: input.serviceModes,
+    menuItemsCreated: (input.initialMenu ?? []).length,
     invitation: {
       id: inv.id,
       expiresAt: inv.expires_at,

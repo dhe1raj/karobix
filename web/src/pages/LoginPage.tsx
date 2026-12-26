@@ -130,6 +130,9 @@ export default function LoginPage() {
                 <Input type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-9" />
               </div>
             </Field>
+            <div className="-mt-2 text-right">
+              <Link to="/forgot-password" className="text-xs font-semibold text-brand-700 hover:underline">Forgot password?</Link>
+            </div>
             {error && <InfoNote tone="warning">{error}</InfoNote>}
             <Button type="submit" block size="lg" loading={busy === "form"} icon={<ArrowRight className="h-4 w-4" />}>
               Sign in

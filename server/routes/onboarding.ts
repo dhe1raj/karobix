@@ -35,7 +35,9 @@ async function detailFor(requestId: string) {
 // ---------- Owner: request white-glove onboarding ----------
 onboardingRoutes.post("/api/onboarding-requests", authed, async (c) => {
   const auth = c.get("auth")!;
-  if (auth.tenantId && !auth.permissions.has("onboarding.manage")) fail(403, "Only an owner or company administrator can request white-glove onboarding", "FORBIDDEN");
+  // Tenant staff with a workspace need onboarding.manage. Signed-in prospects without a workspace may still request
+  // white-glove onboarding (platform administrators and implementation specialists may not).
+  if (auth.tenantId ? !auth.permissions.has("onboarding.manage") : auth.isPlatformAdmin) fail(403, "Only an owner or company administrator can request white-glove onboarding", "FORBIDDEN");
   if (auth.permissions.has("implementation.access")) fail(403, "Specialist accounts cannot create customer onboarding requests", "FORBIDDEN");
   const existing = await get<any>(`SELECT id FROM onboarding_requests WHERE user_id = ? AND status NOT IN ('LAUNCHED','CANCELLED') ORDER BY created_at DESC LIMIT 1`, auth.user.id);
   if (existing) fail(409, "You already have an open onboarding request", "ACTIVE_REQUEST", { requestId: existing.id });

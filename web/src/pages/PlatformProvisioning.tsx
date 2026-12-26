@@ -16,6 +16,7 @@ import {
   Select,
   TableWrap,
   Td,
+  Textarea,
   Th,
   toneForStatus,
 } from "../components/ui";
@@ -41,6 +42,7 @@ const EMPTY_FORM = {
   planCode: "starter",
   tableService: true,
   counterService: true,
+  initialMenu: "",
 };
 
 const MODE_LABEL: Record<string, string> = { TABLE: "Table service", COUNTER: "Counter / walk-up" };
@@ -177,6 +179,7 @@ export default function PlatformProvisioning() {
         serviceChargeBps: Math.round(Number(form.serviceChargePct || 0) * 100),
         serviceModes: modes,
         planCode: form.planCode,
+        initialMenu: form.initialMenu,
       });
       setFormOpen(false);
       setCopied(false);
@@ -406,7 +409,7 @@ export default function PlatformProvisioning() {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title="Provision a restaurant"
-        subtitle="Creates the isolated workspace, first branch, tax defaults, service modes and the owner invitation."
+        subtitle="Creates the isolated workspace, first branch, tax defaults, service modes, optional starter menu and the owner invitation."
         size="xl"
         footer={
           <>
@@ -472,6 +475,19 @@ export default function PlatformProvisioning() {
               <input type="checkbox" checked={form.serviceChargeEnabled} onChange={(e) => upd("serviceChargeEnabled", e.target.checked)} className="h-4 w-4" /> Apply service charge to dine-in bills
             </label>
           </div>
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Initial menu (optional)</h3>
+            <Field label="Menu lines" hint="One item per line: Category, Name, Price, Tax %, Veg. The header row is optional. Maximum 200 items. Leave empty to let the owner add the menu later.">
+              <Textarea
+                rows={4}
+                value={form.initialMenu}
+                onChange={(e) => upd("initialMenu", e.target.value)}
+                placeholder={"Category,Name,Price,Tax %,Veg\nStarters,Paneer Tikka,280,5,yes\nBeverages,Masala Chai,40,5,yes"}
+                className="font-mono text-xs"
+              />
+            </Field>
+            <p className="mt-1.5 text-[11px] text-muted">Items are created in the new workspace before the owner is invited, so the restaurant can take orders from day one.</p>
+          </div>
         </form>
       </Modal>
 
@@ -494,6 +510,9 @@ export default function PlatformProvisioning() {
                   ? "The invitation email could not be sent. Share this single-use link with the owner privately."
                   : "Email delivery is not configured on this server. Share this single-use link with the owner privately."}
               </InfoNote>
+            )}
+            {typeof result.menuItemsCreated === "number" && (
+              <p className="text-xs text-muted">{result.menuItemsCreated > 0 ? `${result.menuItemsCreated} initial menu item(s) were added to the workspace.` : "No initial menu items were added. The owner can add or import the menu after activation."}</p>
             )}
             <Field label="Secure owner invitation link" hint={`Single-use link. Expires ${result.invitation?.expiresAt ? fmtDateTime(result.invitation.expiresAt) : "soon"}. This is shown only now.`}>
               <div className="flex gap-2">

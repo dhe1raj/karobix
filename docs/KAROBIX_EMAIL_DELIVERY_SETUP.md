@@ -1,7 +1,8 @@
 # KAROBIX — Email Delivery Setup (Hostinger mailbox)
 
-KAROBIX sends owner invitations, staff invitations and platform test emails through the
-existing Hostinger mailbox `hello@karobix.in` using SMTP. No other email provider is needed.
+KAROBIX sends owner invitations, staff invitations, password-reset links and platform test emails
+through the existing Hostinger mailbox `hello@karobix.in` using SMTP. No other email provider
+is needed.
 
 The server reads these values from environment variables. Never commit `SMTP_PASS`, never put
 it in a `VITE_*` variable, and never paste it into tickets, chat or videos.
@@ -45,6 +46,7 @@ administration and must not send invitation emails.
    SMTP_PASS=<the mailbox password or app password>
    MAIL_FROM=KAROBIX <hello@karobix.in>
    INVITATION_TTL_HOURS=72
+   PASSWORD_RESET_TTL_MINUTES=30
    ```
 
 4. Save and wait for the confirmation message.
@@ -76,6 +78,10 @@ administration and must not send invitation emails.
 8. After the test email arrives, provision a test restaurant (or resend an owner invitation)
    to a controlled mailbox and confirm that the invitation email arrives, the link opens
    `/invite/<token>`, and the owner can activate the account.
+9. Open `/forgot-password`, enter the same controlled mailbox and confirm that the reset email
+   arrives with a link to `/reset-password/<token>`. After a password reset, old sessions are
+   revoked and the link cannot be used again. `PASSWORD_RESET_TTL_MINUTES` is optional
+   (default 30, range 10-120).
 
 ## 4. What not to do
 
@@ -87,5 +93,6 @@ administration and must not send invitation emails.
 ## 5. Local checks (no real email)
 
 `bun test server/tests/provisioning.test.ts` starts a local fake SMTP server and verifies
-invitation delivery, the platform test-email action, rate limiting and the honest
-"not configured" state without sending real email.
+invitation delivery, password-reset delivery (single use, expiry, resend revocation, session
+revocation), the platform test-email action, rate limiting and the honest "not configured"
+state without sending real email.

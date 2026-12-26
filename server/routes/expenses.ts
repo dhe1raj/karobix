@@ -48,7 +48,15 @@ function expenseInput(body: any) {
 expenseRoutes.post("/api/expenses", perm("expenses.manage"), async (c) => {
   const auth = c.get("auth")!;
   const body = await c.req.json().catch(() => ({}));
-  const branchId = await requireBranch(auth, body.branchId);
+  // The form says "All branches" records against the first branch; honour that for tenant-wide roles.
+  let branchId: string;
+  if (body.branchId || auth.roleScope === "branch") {
+    branchId = await requireBranch(auth, body.branchId);
+  } else {
+    const first = await get<{ id: string }>(`SELECT id FROM branches WHERE tenant_id = ? AND is_active = 1 ORDER BY created_at, id LIMIT 1`, auth.tenantId);
+    if (!first) fail(400, "Create a branch before recording an expense", "BRANCH_REQUIRED");
+    branchId = first.id;
+  }
   const input = expenseInput(body);
   if (Number.isNaN(input.paidAt.getTime())) fail(400, "Enter a valid expense date", "VALIDATION");
   const id = uid();

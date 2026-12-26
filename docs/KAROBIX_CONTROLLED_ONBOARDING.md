@@ -12,16 +12,22 @@ workspace and invite its owner. This keeps onboarding controlled, secure and per
    - restaurant name, address and GSTIN,
    - first branch, invoice prefix, default GST rate and plan,
    - service modes: **Table service** and/or **Counter / walk-up**,
-   - optional service charge.
+   - optional service charge,
+   - optional **initial menu** (CSV lines `Category, Name, Price, Tax %, Veg`, up to 200 items).
 4. KAROBIX creates the isolated workspace (status: onboarding) and a single-use owner
    invitation. The token is stored only as a SHA-256 hash and expires after 72 hours by default.
+   When initial menu lines are supplied, categories, products, station mappings and price
+   history are created in the same transaction as the workspace.
 5. If SMTP is configured, the invitation email is sent from `MAIL_FROM`. The platform screen
    reports whether the mail server accepted the message. If SMTP is not configured, the screen
    says so and shows the secure link to share privately. KAROBIX never claims delivery when
    none happened.
 6. The owner opens `/invite/<token>`, sets a password and activates the workspace as **Owner**.
-7. The owner configures the menu, tables, staff and settings. Staff invitations use the same
-   secure-link mechanism with the role chosen by the owner or manager.
+7. The owner reviews the seeded menu, then configures tables, staff and settings (and can add
+   more menu items or use Smart Import). Staff invitations use the same
+   secure-link mechanism with the role chosen by the owner or manager. Users can recover a
+   forgotten password from `/forgot-password`; reset links use the same SMTP configuration,
+   expire (default 30 minutes), are single-use and revoke existing sessions.
 8. KAROBIX tracks the invitation (pending, accepted, expired, revoked), adds branches, changes
    service modes, suspends or reactivates the workspace, and marks onboarding complete.
    Suspending cuts live sessions immediately and blocks login until reactivation.
@@ -66,6 +72,7 @@ SMTP_USER=hello@karobix.in
 SMTP_PASS=<mailbox password — never commit or log>
 MAIL_FROM=KAROBIX <hello@karobix.in>
 INVITATION_TTL_HOURS=72
+PASSWORD_RESET_TTL_MINUTES=30
 ```
 
 When these values are absent, the platform and employee screens show “Email delivery is not
@@ -92,6 +99,8 @@ real configured/sent state without claiming inbox delivery.
 
 - Live SMTP delivery is not yet verified on production until Hostinger mailbox credentials are
   set in server environment variables. The mailer was tested against a local SMTP test server.
-- Product/menu import is completed by the owner (Smart Import) or by the KAROBIX implementation
-  team; platform administrators do not read or write tenant operational data.
+- Platform administrators can enter an optional initial menu (CSV lines, up to 200 items) during
+  provisioning; menu changes after handover are done by the owner (Menu page, Smart Import) or
+  by the KAROBIX implementation team with owner authorisation. Platform administrators do not
+  browse tenant orders, bills or other operational data.
 - Guest QR ordering and live payment-gateway settlement are not implemented and are not offered.

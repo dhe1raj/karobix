@@ -427,6 +427,48 @@ describe("controlled onboarding and owner invitations", () => {
     }
   });
 
+  test("platform provisioning seeds an optional initial menu and rejects malformed lines", async () => {
+    const ownerEmail = `menu.owner.${Date.now()}@qa.onepos.test`;
+    const base = {
+      ownerName: "Menu Owner", ownerEmail, businessName: "Menu QA Kitchen",
+      addressLine1: "9 Menu Street", city: "Hyderabad", state: "Telangana", pincode: "500003", branchName: "Menu Main",
+      taxRateBps: 500,
+    };
+    const badPrice = await httpCall(BASE, "POST", "/api/platform/tenants", { ...base, initialMenu: "Starters,Paneer Tikka,abc,5,yes" }, platformCookie);
+    expect(badPrice.status).toBe(400);
+    const badVeg = await httpCall(BASE, "POST", "/api/platform/tenants", { ...base, initialMenu: "Starters,Paneer Tikka,280,5,maybe" }, platformCookie);
+    expect(badVeg.status).toBe(400);
+    const badTax = await httpCall(BASE, "POST", "/api/platform/tenants", { ...base, initialMenu: "Starters,Paneer Tikka,280,99,yes" }, platformCookie);
+    expect(badTax.status).toBe(400);
+
+    const mailBefore = smtpMessages.length;
+    const created = await httpCall(BASE, "POST", "/api/platform/tenants", {
+      ...base,
+      initialMenu: [
+        "Category,Name,Price,Tax %,Veg",
+        "Starters,Paneer Tikka,280,5,yes",
+        "Beverages,Masala Chai,40,,yes",
+        '"Chef Specials","Dal Makhani",320.50,5,no',
+      ].join("\n"),
+    }, platformCookie);
+    expect(created.status).toBe(201);
+    expect(created.data.menuItemsCreated).toBe(3);
+    const tid = created.data.tenantId;
+    const categories = dbAll<{ name: string }>("SELECT name FROM categories WHERE tenant_id = ? ORDER BY sort_order", tid).map((r) => r.name);
+    expect(categories).toEqual(["Starters", "Beverages", "Chef Specials"]);
+    const products = dbAll<any>("SELECT name, price_paise, tax_rate_bps, is_veg FROM products WHERE tenant_id = ? ORDER BY sort_order", tid);
+    expect(products.map((p) => [p.name, p.price_paise, p.tax_rate_bps, p.is_veg])).toEqual([
+      ["Paneer Tikka", 28000, 500, 1],
+      ["Masala Chai", 4000, 500, 1],
+      ["Dal Makhani", 32050, 500, 0],
+    ]);
+    const stations = dbAll<any>("SELECT COUNT(*) AS c FROM product_station_mappings WHERE product_id IN (SELECT id FROM products WHERE tenant_id = ?)", tid);
+    expect(stations[0].c).toBe(3);
+    const audit = dbAll<any>("SELECT metadata_json FROM audit_logs WHERE tenant_id = ? AND event_type = 'ORGANISATION_PROVISIONED'", tid)[0];
+    expect(JSON.parse(audit.metadata_json).menuItemsCreated).toBe(3);
+    await waitForMail(mailBefore + 1);
+  });
+
   test("service modes control order entry and a restaurant works without a dedicated cashier", async () => {
     const ownerEmail = `counter.owner.${Date.now()}@qa.onepos.test`;
     const prov = await provisionOwnerViaPlatform(BASE, {
@@ -615,5 +657,89 @@ describe("controlled onboarding and owner invitations", () => {
     expect(result.sent).toBe(false);
     expect(result.configured).toBe(false);
     expect(result.error).toBe("Email delivery is not configured on this server.");
+  });
+
+  test("password recovery: emailed link, expiry, resend revocation, single use, session revocation and rate limits", async () => {
+    const oldPassword = state.ownerPassword;
+    const before = smtpMessages.length;
+    const forgot = await httpCall(BASE, "POST", "/api/auth/forgot-password", { email: state.ownerEmail });
+    expect(forgot.status).toBe(200);
+    expect(forgot.data.emailConfigured).toBe(true);
+    expect(forgot.data.message).not.toContain("not configured");
+    const mails = await waitForMail(before + 1);
+    const mail1 = mails[mails.length - 1];
+    expect(mail1.to).toContain(state.ownerEmail);
+    expect(mail1.raw).toContain("Subject: Reset your KAROBIX password");
+    const match1 = /\/reset-password\/([a-f0-9]{32,128})/.exec(mail1.raw);
+    expect(match1).toBeTruthy();
+    const token1 = match1![1];
+
+    const info = await httpCall(BASE, "GET", `/api/auth/reset-password/${token1}`);
+    expect(info.status).toBe(200);
+    expect(info.data.reset.emailMasked).toContain("***@");
+    expect(JSON.stringify(info.data)).not.toContain(state.ownerEmail);
+
+    // A second request revokes the first pending link.
+    const before2 = smtpMessages.length;
+    expect((await httpCall(BASE, "POST", "/api/auth/forgot-password", { email: state.ownerEmail })).status).toBe(200);
+    const mails2 = await waitForMail(before2 + 1);
+    const match2 = /\/reset-password\/([a-f0-9]{32,128})/.exec(mails2[mails2.length - 1].raw);
+    expect(match2).toBeTruthy();
+    const token2 = match2![1];
+    expect(token2).not.toBe(token1);
+    const revoked = await httpCall(BASE, "GET", `/api/auth/reset-password/${token1}`);
+    expect(revoked.status).toBe(410);
+    expect(revoked.data.code).toBe("RESET_REVOKED");
+
+    // Weak passwords are rejected; a valid reset works once and revokes sessions.
+    expect((await httpCall(BASE, "POST", `/api/auth/reset-password/${token2}`, { password: "weak" })).status).toBe(400);
+    const newPassword = `Reset-${randomUUID()}`;
+    const done = await httpCall(BASE, "POST", `/api/auth/reset-password/${token2}`, { password: newPassword });
+    expect(done.status).toBe(200);
+    const reuse = await httpCall(BASE, "POST", `/api/auth/reset-password/${token2}`, { password: `Again-${randomUUID()}` });
+    expect(reuse.status).toBe(409);
+    expect(reuse.data.code).toBe("RESET_USED");
+    expect((await httpCall(BASE, "GET", `/api/auth/reset-password/${token2}`)).status).toBe(409);
+
+    expect((await httpCall(BASE, "POST", "/api/auth/login", { email: state.ownerEmail, password: oldPassword })).status).toBe(401);
+    expect((await httpCall(BASE, "GET", "/api/auth/me", undefined, state.ownerCookie)).status).toBe(401);
+    const newCookie = await loginWithCookie(BASE, state.ownerEmail, newPassword);
+    expect((await httpCall(BASE, "GET", "/api/auth/me", undefined, newCookie)).status).toBe(200);
+
+    // Expired links are rejected and marked expired.
+    const before3 = smtpMessages.length;
+    expect((await httpCall(BASE, "POST", "/api/auth/forgot-password", { email: state.ownerEmail })).status).toBe(200);
+    const mails3 = await waitForMail(before3 + 1);
+    const match3 = /\/reset-password\/([a-f0-9]{32,128})/.exec(mails3[mails3.length - 1].raw);
+    expect(match3).toBeTruthy();
+    dbRun("UPDATE password_reset_tokens SET expires_at = ? WHERE user_id = (SELECT id FROM users WHERE email = ?) AND status = 'PENDING'", new Date(Date.now() - 60_000).toISOString(), state.ownerEmail);
+    const expired = await httpCall(BASE, "GET", `/api/auth/reset-password/${match3![1]}`);
+    expect(expired.status).toBe(410);
+    expect(expired.data.code).toBe("RESET_EXPIRED");
+
+    // Unknown emails get the same shape of response and no email is sent.
+    const unknownEmail = `nobody.${Date.now()}@qa.onepos.test`;
+    const beforeUnknown = smtpMessages.length;
+    const unknown = await httpCall(BASE, "POST", "/api/auth/forgot-password", { email: unknownEmail });
+    expect(unknown.status).toBe(200);
+    await Bun.sleep(150);
+    expect(smtpMessages.length).toBe(beforeUnknown);
+    expect(JSON.stringify(unknown.data)).not.toContain(unknownEmail);
+
+    // Per-email rate limit.
+    const rateEmail = `reset.limit.${Date.now()}@qa.onepos.test`;
+    for (let i = 0; i < 5; i++) expect((await httpCall(BASE, "POST", "/api/auth/forgot-password", { email: rateEmail })).status).toBe(200);
+    const limited = await httpCall(BASE, "POST", "/api/auth/forgot-password", { email: rateEmail });
+    expect(limited.status).toBe(429);
+    expect(limited.data.code).toBe("RATE_LIMITED");
+
+    // Audit trail records requests and completion; raw tokens are never stored.
+    const events = dbAll<{ event_type: string }>("SELECT event_type FROM audit_logs WHERE event_type IN ('PASSWORD_RESET_REQUESTED','PASSWORD_RESET_COMPLETED')").map((e) => e.event_type);
+    expect(events).toContain("PASSWORD_RESET_REQUESTED");
+    expect(events).toContain("PASSWORD_RESET_COMPLETED");
+    const stored = dbAll<{ token_hash: string }>("SELECT token_hash FROM password_reset_tokens");
+    expect(stored.length).toBeGreaterThan(0);
+    expect(stored.some((r) => r.token_hash === token1 || r.token_hash === token2 || r.token_hash === match3![1])).toBe(false);
+    expect(stored.every((r) => /^[a-f0-9]{64}$/.test(r.token_hash))).toBe(true);
   });
 });

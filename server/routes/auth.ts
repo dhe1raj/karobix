@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { all, get, run } from "../db";
+import { all, get, run, tx } from "../db";
 import { logAudit } from "../lib/audit";
 import {
   SESSION_COOKIE, actorFrom, attachAuth, authed, clearSessionCookie, createSession, hashToken, listBranchesFor, setSessionCookie,
@@ -11,6 +11,8 @@ import { DEMO_ACCOUNTS, resetDatabase, seedBase, seedDemo } from "../seed";
 import { getCookie } from "hono/cookie";
 import { readJsonWithLimit } from "../lib/body";
 import { BoundedRateLimiter, positiveIntEnv, type RateLimitResult } from "../lib/rate-limit";
+import { mailConfigured, sendPasswordResetEmail } from "../lib/mailer";
+import { publicAppBaseUrl } from "../services/provisioning";
 
 const authRoutes = new Hono<AppEnv>();
 
@@ -19,6 +21,8 @@ const LOGIN_WINDOW_MS = positiveIntEnv(process.env, "AUTH_LOGIN_WINDOW_SECONDS",
 const loginIpLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_IP_LIMIT", 60, 10_000), windowMs: LOGIN_WINDOW_MS });
 const loginEmailLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_EMAIL_LIMIT", 20, 10_000), windowMs: LOGIN_WINDOW_MS });
 const loginPairLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_PAIR_LIMIT", 8, 10_000), windowMs: LOGIN_WINDOW_MS });
+const resetIpLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_RESET_IP_LIMIT", 20, 10_000), windowMs: LOGIN_WINDOW_MS });
+const resetEmailLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_RESET_EMAIL_LIMIT", 5, 10_000), windowMs: LOGIN_WINDOW_MS });
 function rateLimited(c: any, result: RateLimitResult, message: string): never {
   c.header("retry-after", String(Math.max(1, Math.ceil(result.retryAfterMs / 1000))));
   fail(429, message, "RATE_LIMITED");
@@ -205,6 +209,107 @@ authRoutes.post("/api/auth/change-password", authed, async (c) => {
   // Revoke every other session for this user.
   await run(`UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL`, now(), auth.user.id, auth.sessionId);
   await logAudit({ tenantId: auth.tenantId, userId: auth.user.id, userName: auth.user.name, eventType: "PASSWORD_CHANGED", entityType: "user", entityId: auth.user.id, correlationId: c.get("correlationId") });
+  return c.json({ ok: true });
+});
+
+function passwordResetTtlMinutes(): number {
+  const raw = Number((process.env.PASSWORD_RESET_TTL_MINUTES ?? "30").trim());
+  if (!Number.isFinite(raw)) return 30;
+  return Math.min(120, Math.max(10, Math.trunc(raw)));
+}
+
+function maskEmail(email: string): string {
+  const [local = "", domain = ""] = String(email).split("@");
+  return `${local.slice(0, 1)}***@${domain}`;
+}
+
+async function findPasswordResetToken(token: string) {
+  if (!/^[a-f0-9]{32,128}$/i.test(token)) fail(404, "This password reset link is not valid. Request a new one.", "RESET_NOT_FOUND");
+  const row = await get<any>(
+    `SELECT pr.*, u.name AS user_name, u.email AS user_email, u.is_active AS user_active
+       FROM password_reset_tokens pr JOIN users u ON u.id = pr.user_id WHERE pr.token_hash = ?`,
+    hashToken(token),
+  );
+  if (!row) fail(404, "This password reset link is not valid. Request a new one.", "RESET_NOT_FOUND");
+  if (row.status === "USED") fail(409, "This password reset link has already been used. Request a new one or sign in.", "RESET_USED");
+  if (row.status === "REVOKED") fail(410, "This password reset link is no longer active. Request a new one.", "RESET_REVOKED");
+  if (row.status === "EXPIRED" || row.expires_at <= now()) {
+    if (row.status === "PENDING") await run(`UPDATE password_reset_tokens SET status = 'EXPIRED' WHERE id = ?`, row.id);
+    fail(410, "This password reset link has expired. Request a new one.", "RESET_EXPIRED");
+  }
+  if (!row.user_active) fail(410, "This account is not active. Contact KAROBIX support.", "ACCOUNT_INACTIVE");
+  return row;
+}
+
+// Public password recovery. Responses never reveal whether an email belongs to an account.
+authRoutes.post("/api/auth/forgot-password", async (c) => {
+  if (publicDemoInstance()) fail(403, "Password recovery is disabled on the public demo instance", "DEMO_INSTANCE");
+  const ip = clientIp(c);
+  const ipLimit = resetIpLimiter.consume(`reset-ip:${ip}`);
+  if (!ipLimit.allowed) rateLimited(c, ipLimit, "Too many password reset requests. Try again in a few minutes.");
+  const body = await readJsonWithLimit(c);
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!isEmail(email) || email.length > 254) fail(400, "Enter a valid email address", "VALIDATION");
+  const emailLimit = resetEmailLimiter.consume(`reset-email:${email}`);
+  if (!emailLimit.allowed) rateLimited(c, emailLimit, "Too many password reset requests for this email. Try again in a few minutes.");
+  const configured = mailConfigured();
+  const ttlMinutes = passwordResetTtlMinutes();
+  const user = await get<any>(`SELECT id, name, email, is_active FROM users WHERE lower(email) = ?`, email);
+  if (user && user.is_active) {
+    const ts = now();
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60000).toISOString();
+    const token = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "");
+    await run(`UPDATE password_reset_tokens SET status = 'REVOKED' WHERE user_id = ? AND status = 'PENDING'`, user.id);
+    await run(
+      `INSERT INTO password_reset_tokens (id, user_id, token_hash, status, expires_at, requested_ip, created_at) VALUES (?,?,?,?,?,?,?)`,
+      uid(), user.id, hashToken(token), "PENDING", expiresAt, ip, ts,
+    );
+    const resetUrl = `${publicAppBaseUrl()}/reset-password/${token}`;
+    const mail = await sendPasswordResetEmail({ to: user.email, recipientName: user.name, resetUrl, expiresAt });
+    await logAudit({
+      tenantId: null, userId: user.id, userName: user.name,
+      eventType: "PASSWORD_RESET_REQUESTED", entityType: "user", entityId: user.id,
+      metadata: { configured: mail.configured, sent: mail.sent, reason: mail.sent ? undefined : mail.error },
+      ip, correlationId: c.get("correlationId"),
+    });
+  }
+  const message = configured
+    ? `If an active account matches that email, a password reset link will be sent to it. Check your inbox and spam folder. The link expires in ${ttlMinutes} minutes. If the email does not arrive, contact hello@karobix.in.`
+    : "Email delivery is not configured on this server, so no reset email was sent. Contact KAROBIX at hello@karobix.in to recover access.";
+  return c.json({ ok: true, emailConfigured: configured, message });
+});
+
+authRoutes.get("/api/auth/reset-password/:token", async (c) => {
+  if (publicDemoInstance()) fail(403, "Password recovery is disabled on the public demo instance", "DEMO_INSTANCE");
+  const row = await findPasswordResetToken(c.req.param("token"));
+  return c.json({
+    ok: true,
+    reset: { recipientName: row.user_name, emailMasked: maskEmail(row.user_email), expiresAt: row.expires_at },
+  });
+});
+
+authRoutes.post("/api/auth/reset-password/:token", async (c) => {
+  if (publicDemoInstance()) fail(403, "Password recovery is disabled on the public demo instance", "DEMO_INSTANCE");
+  const ip = clientIp(c);
+  const ipLimit = resetIpLimiter.consume(`reset-complete-ip:${ip}`);
+  if (!ipLimit.allowed) rateLimited(c, ipLimit, "Too many password reset attempts. Try again in a few minutes.");
+  const row = await findPasswordResetToken(c.req.param("token"));
+  const body = await readJsonWithLimit(c);
+  const password = String(body?.password ?? "");
+  assertPasswordPolicy(password, "New password");
+  const passwordHash = await Bun.password.hash(password, { algorithm: "argon2id" });
+  const ts = now();
+  await tx(async () => {
+    const used = await run(`UPDATE password_reset_tokens SET status = 'USED', used_at = ? WHERE id = ? AND status = 'PENDING'`, ts, row.id);
+    if (used.changes !== 1) fail(409, "This password reset link has already been used. Request a new one or sign in.", "RESET_USED");
+    await run(`UPDATE users SET password_hash = ? WHERE id = ?`, passwordHash, row.user_id);
+    await run(`UPDATE password_reset_tokens SET status = 'REVOKED' WHERE user_id = ? AND status = 'PENDING' AND id != ?`, row.user_id, row.id);
+    await run(`UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL`, ts, row.user_id);
+  });
+  await logAudit({
+    tenantId: null, userId: row.user_id, userName: row.user_name, eventType: "PASSWORD_RESET_COMPLETED",
+    entityType: "user", entityId: row.user_id, metadata: { sessionsRevoked: true }, ip, correlationId: c.get("correlationId"),
+  });
   return c.json({ ok: true });
 });
 

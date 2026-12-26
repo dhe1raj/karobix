@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
-import { RequireAuth, RequirePerm, RequirePlatform, RequireSignedIn, HomeRedirect } from "./components/guards";
+import { RequireAuth, RequirePerm, RequireOnboardingAccess, RequirePlatform, RequireSignedIn, HomeRedirect } from "./components/guards";
 import { Spinner } from "./components/ui";
 import AdminLayout from "./layouts/AdminLayout";
 import GoLayout from "./layouts/GoLayout";
@@ -22,6 +22,7 @@ const BookDemoPage = lazy(() => import("./pages/website/BookDemoPage"));
 const LegalPage = lazy(() => import("./pages/website/LegalPage"));
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
+const PasswordResetPage = lazy(() => import("./pages/PasswordResetPage"));
 const PlatformPage = lazy(() => import("./pages/PlatformPage"));
 const StaffLogin = lazy(() => import("./pages/StaffLogin"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -154,6 +155,8 @@ export default function App() {
         {/* Application entry and authentication */}
         <Route path="/app" element={<HomeRedirect />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<PasswordResetPage />} />
+        <Route path="/reset-password/:token" element={<PasswordResetPage />} />
         <Route path="/register" element={<Navigate to="/login" replace />} />
         <Route path="/go/login" element={<StaffLogin mode="go" />} />
         <Route path="/kitchen/login" element={<StaffLogin mode="kitchen" />} />
@@ -161,9 +164,9 @@ export default function App() {
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route path="/platform" element={<RequirePlatform><PlatformPage /></RequirePlatform>} />
 
-        {/* Signed-in users, with or without a workspace: white-glove onboarding tracker */}
+        {/* Signed-in owner/company administrator, or a signed-in prospect with no workspace: white-glove onboarding tracker */}
         <Route element={<RequireSignedIn />}>
-          <Route path="/onboarding-tracker" element={<OnboardingTrackerPage />} />
+          <Route path="/onboarding-tracker" element={<RequireOnboardingAccess><OnboardingTrackerPage /></RequireOnboardingAccess>} />
         </Route>
 
         {/* Signed-in users with a tenant */}
@@ -172,8 +175,8 @@ export default function App() {
           <Route path="/kitchen" element={<Navigate to="/kitchen/board" replace />} />
           <Route path="/kitchen/board" element={<RequirePerm perm="kot.view"><KitchenBoardPage /></RequirePerm>} />
 
-          {/* KAROBIX Go waiter app (mobile shell) */}
-          <Route path="/go" element={<RequirePerm perm={["go.access", "orders.create", "tables.view"]}><GoLayout /></RequirePerm>}>
+          {/* KAROBIX Go waiter app (mobile shell). Only roles with go.access may enter. */}
+          <Route path="/go" element={<RequirePerm perm="go.access"><GoLayout /></RequirePerm>}>
             <Route index element={<Navigate to="/go/tables" replace />} />
             <Route path="tables" element={<GoTablesPage />} />
             <Route path="menu" element={<GoMenuPage />} />

@@ -67,6 +67,18 @@ export function RequirePerm({ perm, children }: { perm: string | string[]; child
   return <>{children}</>;
 }
 
+/** Onboarding tracker: owner/company admin, or a signed-in prospect who has no workspace yet. */
+export function RequireOnboardingAccess({ children }: { children: ReactNode }) {
+  const { me, can } = useAuth();
+  if (me?.tenant) {
+    if (!can("onboarding.manage")) return <AccessDenied />;
+    return <>{children}</>;
+  }
+  if (me?.isPlatformAdmin) return <Navigate to="/platform" replace />;
+  if (can("implementation.access")) return <AccessDenied />;
+  return <>{children}</>;
+}
+
 export function RequirePlatform({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth();
   if (loading) return <FullScreenLoader />;

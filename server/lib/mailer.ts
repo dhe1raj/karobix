@@ -288,3 +288,37 @@ export async function sendInvitationEmail(input: InvitationEmailInput, env: Reco
   ].join("");
   return await sendMail({ to: input.to, subject, text, html }, env);
 }
+
+export interface PasswordResetEmailInput {
+  to: string;
+  recipientName: string;
+  resetUrl: string;
+  expiresAt: string;
+}
+
+export async function sendPasswordResetEmail(input: PasswordResetEmailInput, env: Record<string, string | undefined> = process.env): Promise<MailResult> {
+  const subject = "Reset your KAROBIX password";
+  const expiry = String(input.expiresAt).slice(0, 16).replace("T", " ") + " UTC";
+  const text = [
+    `Hello ${input.recipientName},`,
+    "",
+    "We received a request to reset the password for your KAROBIX account.",
+    "",
+    `Open this secure, single-use link to choose a new password: ${input.resetUrl}`,
+    "",
+    `The link expires on ${expiry}. Using it signs out all existing sessions for your account.`,
+    "",
+    "If you did not request this, you can ignore this email. Your password will not change.",
+    "",
+    "KAROBIX · hello@karobix.in · +91 6281778146",
+  ].join("\n");
+  const html = [
+    `<p>Hello ${escapeHtml(input.recipientName)},</p>`,
+    "<p>We received a request to reset the password for your KAROBIX account.</p>",
+    `<p><a href="${escapeHtml(input.resetUrl)}">Choose a new password</a></p>`,
+    `<p>The link is single-use and expires on ${escapeHtml(expiry)}. Using it signs out all existing sessions for your account.</p>`,
+    "<p>If you did not request this, you can ignore this email. Your password will not change.</p>",
+    "<p>KAROBIX · hello@karobix.in · +91 6281778146</p>",
+  ].join("");
+  return await sendMail({ to: input.to, subject, text, html }, env);
+}

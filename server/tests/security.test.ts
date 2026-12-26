@@ -451,6 +451,79 @@ describe("KAROBIX API security and financial regression", () => {
     expect((await auditor.post(`/api/invoices/${state.inclusiveInvoice.id}/payments`, { method: "CASH", amountPaise: 100 })).status).toBe(403);
   });
 
+  test("onboarding tracker request creation is owner/company-admin only", async () => {
+    // state.managerA and state.cashierB already exist; auditor is created below in this file.
+    for (const client of [state.managerA, state.cashierB]) {
+      const res = await client.post("/api/onboarding-requests", { businessName: "Should Not Exist" });
+      expect(res.status).toBe(403);
+    }
+    const count = new Database(TEST_DB, { readonly: true });
+    const n = (count.query("SELECT COUNT(*) AS c FROM onboarding_requests WHERE lower(business_name) = 'should not exist'").get() as any).c;
+    count.close();
+    expect(n).toBe(0);
+  });
+
+  test("expenses default to the first branch when All branches is selected", async () => {
+    const res = await state.owner.post("/api/expenses", { category: "Rent", description: "QA default branch expense", amountPaise: 5000, paymentMethod: "CASH", paidAt: new Date().toISOString() });
+    expect(res.status).toBe(201);
+    const db = new Database(TEST_DB, { readonly: true });
+    const row = db.query("SELECT branch_id FROM expenses WHERE id = ?").get(res.data.id) as any;
+    db.close();
+    expect(row.branch_id).toBe(state.branchA);
+  });
+
+  test("company admin, accountant and auditor permissions are enforced by the API", async () => {
+    const adminEmail = `sec.admin.${stamp}@qa.onepos.test`;
+    const accountantEmail = `sec.accountant.${stamp}@qa.onepos.test`;
+    const auditorEmail = `sec.auditor2.${stamp}@qa.onepos.test`;
+    for (const [name, email, roleCode] of [
+      ["QA Company Admin", adminEmail, "admin"],
+      ["QA Accountant", accountantEmail, "accountant"],
+      ["QA Auditor", auditorEmail, "auditor"],
+    ]) {
+      const created = await state.owner.post("/api/employees", { name, email, password: TEST_PASSWORD, roleCode, branchId: state.branchA });
+      expect(created.status).toBe(201);
+    }
+    const admin = await login(adminEmail, TEST_PASSWORD);
+    const accountant = await login(accountantEmail, TEST_PASSWORD);
+    const auditor = await login(auditorEmail, TEST_PASSWORD);
+    const expense = { category: "Utilities", description: "QA power bill", amountPaise: 12550, paymentMethod: "CASH", paidAt: new Date().toISOString(), branchId: state.branchA };
+
+    // Company admin: tenant-wide business permissions, never platform routes or other tenants.
+    expect((await admin.get("/api/organisation")).status).toBe(200);
+    expect((await admin.get("/api/audit-logs")).status).toBe(200);
+    const adminExpense = await admin.post("/api/expenses", expense);
+    expect(adminExpense.status).toBe(201);
+    expect((await admin.post("/api/categories", { name: `QA Admin Cat ${stamp}` })).status).toBe(201);
+    expect((await admin.get("/api/platform/tenants")).status).toBe(403);
+    expect((await admin.get(`/api/invoices/${state.inclusiveInvoice.id}`)).status).toBe(200);
+    expect((await state.other.get(`/api/invoices/${state.inclusiveInvoice.id}`)).status).toBe(404);
+
+    // Accountant: manages expenses and views financial records; no payments, staff, menu or settings changes.
+    expect((await accountant.get("/api/expenses")).status).toBe(200);
+    expect((await accountant.get("/api/audit-logs")).status).toBe(200);
+    expect((await accountant.post("/api/expenses", { ...expense, description: "QA accountant expense" })).status).toBe(201);
+    expect((await accountant.post(`/api/invoices/${state.inclusiveInvoice.id}/payments`, { method: "CASH", amountPaise: 100 })).status).toBe(403);
+    expect((await accountant.post("/api/categories", { name: `QA Accountant Cat ${stamp}` })).status).toBe(403);
+    expect((await accountant.post("/api/employees", { name: "Nope", email: `nope.acc.${stamp}@qa.onepos.test`, password: TEST_PASSWORD, roleCode: "waiter", branchId: state.branchA })).status).toBe(403);
+    expect((await accountant.put("/api/organisation", { tradeName: "Hacked" })).status).toBe(403);
+    expect((await accountant.get("/api/platform/tenants")).status).toBe(403);
+
+    // Auditor: read-only; cannot modify money, expenses, documents, staff or settings.
+    expect((await auditor.get("/api/expenses")).status).toBe(200);
+    expect((await auditor.get("/api/audit-logs")).status).toBe(200);
+    expect((await auditor.get("/api/employees")).status).toBe(200);
+    expect((await auditor.post("/api/expenses", expense)).status).toBe(403);
+    expect((await auditor.post("/api/categories", { name: `QA Auditor Cat ${stamp}` })).status).toBe(403);
+    expect((await auditor.post("/api/employees", { name: "Nope", email: `nope.aud.${stamp}@qa.onepos.test`, password: TEST_PASSWORD, roleCode: "waiter", branchId: state.branchA })).status).toBe(403);
+    expect((await auditor.post("/api/onboarding-requests", { businessName: "Auditor Request" })).status).toBe(403);
+    expect((await auditor.get("/api/platform/tenants")).status).toBe(403);
+
+    // Cross-tenant isolation for every new tenant-wide role.
+    expect((await state.other.get(`/api/invoices/${state.inclusiveInvoice.id}`)).status).toBe(404);
+    expect((await state.other.get(`/api/documents/${state.branchBDoc}`)).status).toBe(404);
+  });
+
   test("branch managers cannot reconcile another branch but can reconcile their own", async () => {
     const cross = await state.managerA.post("/api/payments/reconciliations", {
       branchId: state.branchB, provider: "CASH", settlementRef: `CROSS-${stamp}`, periodStart: "2026-01-01", periodEnd: "2026-01-02", settledAmountPaise: 0,

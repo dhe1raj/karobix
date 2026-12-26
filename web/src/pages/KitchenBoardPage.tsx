@@ -34,6 +34,7 @@ const STATUS_TONE: Record<string, "green" | "amber" | "red" | "blue" | "slate" |
 
 export default function KitchenBoardPage() {
   const { me, branchId, can, logout } = useAuth();
+  const canUpdate = can("kot.update");
   const toast = useToast();
   const navigate = useNavigate();
   const [data, setData] = useState<any>(null);
@@ -258,7 +259,7 @@ export default function KitchenBoardPage() {
                               {t.notes && <div className="mt-3 flex items-start gap-1.5 rounded-[6px] border border-amber-300 bg-amber-50 px-2.5 py-2 text-[12.5px] font-semibold text-amber-900"><BellRing className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {t.notes}</div>}
                             </div>
                             <div className="flex items-center gap-2 border-t border-line bg-canvas/70 px-3 py-2.5">
-                              {action || (isMod && t.status === "NEW") ? (
+                              {canUpdate && (action || (isMod && t.status === "NEW")) ? (
                                 <button
                                   type="button"
                                   onClick={() => advance(t)}
@@ -272,7 +273,9 @@ export default function KitchenBoardPage() {
                                   {isMod && t.status === "NEW" ? "Acknowledge change" : t.status === "SERVED" ? "Served" : action?.label}
                                 </button>
                               ) : (
-                                <span className="flex-1 text-center text-[12.5px] font-medium text-muted">Served · waiting for counter</span>
+                                <span className="flex-1 text-center text-[12.5px] font-medium text-muted">
+                                  {canUpdate ? "Served · waiting for counter" : "View only · kitchen staff update tickets"}
+                                </span>
                               )}
                               <button type="button" onClick={() => doPrint(t)} className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-[8px] border border-line-strong bg-white text-ink-700 hover:bg-brand-50" title="Print KOT" aria-label="Print KOT"><Printer className="h-5 w-5" aria-hidden="true" /></button>
                             </div>

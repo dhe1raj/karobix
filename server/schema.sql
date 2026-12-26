@@ -1132,6 +1132,20 @@ CREATE TABLE IF NOT EXISTS help_articles (
   updated_at TEXT NOT NULL
 );
 
+-- ============ PASSWORD RESET TOKENS ============
+-- Single-use, short-lived, stored hashed. Global (user-level) table; never tenant-readable.
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  token_hash TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','USED','REVOKED','EXPIRED')),
+  expires_at TEXT NOT NULL,
+  requested_ip TEXT,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_reset_tokens(user_id, created_at);
+
 -- ============ PUBLIC WEBSITE LEADS ============
 -- Tenant-independent enquiries and demo requests. Accessed only through
 -- platform-administrator APIs; never exposed by a public read endpoint.
