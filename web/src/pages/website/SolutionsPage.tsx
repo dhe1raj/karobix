@@ -120,7 +120,7 @@ export default function SolutionsPage() {
         }
         lead="A restaurant, a café and a cloud kitchen do not share the same day. KAROBIX adapts to the parts that matter while keeping one consistent record underneath."
       >
-        <nav aria-label="Industry solutions" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#eadbcb] pt-5 text-[13.5px] font-semibold text-ink-700">
+        <nav aria-label="Industry solutions" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[color:var(--mk-line)] pt-5 text-[13.5px] font-semibold text-ink-700">
           {SEGMENTS.map((segment) => (
             <a key={segment.id} href={`#${segment.id}`} className="hover:text-brand-800 hover:underline hover:underline-offset-4">
               {segment.name}
@@ -130,7 +130,7 @@ export default function SolutionsPage() {
       </PageIntro>
 
       {SEGMENTS.map((segment, index) => (
-        <section key={segment.id} id={segment.id} className={`scroll-mt-24 border-b border-[#eadbcb] ${index % 2 === 0 ? "bg-white" : "bg-canvas"}`}>
+        <section key={segment.id} id={segment.id} className={`scroll-mt-24 border-b border-[color:var(--mk-line)] ${index % 2 === 0 ? "bg-white" : "bg-canvas"}`}>
           <Container className="py-14 sm:py-20">
             <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
               <div>
@@ -148,7 +148,7 @@ export default function SolutionsPage() {
                   </ul>
                 </div>
 
-                <div className="mt-7 grid gap-6 border-t border-[#eadbcb] pt-5 sm:grid-cols-2">
+                <div className="mt-7 grid gap-6 border-t border-[color:var(--mk-line)] pt-5 sm:grid-cols-2">
                   <div>
                     <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-brand-800">How KAROBIX helps</h3>
                     <ul className="mt-3 space-y-2.5">
@@ -197,16 +197,16 @@ export default function SolutionsPage() {
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-300">Common ground</p>
               <h2 className="mk-display-sm mt-4 !text-white">Every food business wants the same few things right.</h2>
             </div>
-            <div className="grid gap-x-10 gap-y-0 border-t border-[#544c45] sm:grid-cols-2">
+            <div className="grid gap-x-10 gap-y-0 border-t border-[rgba(244,239,230,0.14)] sm:grid-cols-2">
               {[
                 ["Orders that reach the kitchen", "A clear ticket and a status everyone can trust, whether the floor has twenty tables or none."],
                 ["Bills that add up", "Tax, discounts and payments recorded on the invoice, with a printable copy."],
                 ["Stock that explains itself", "A ledger behind the number, so the owner can see what was used, bought, wasted or moved."],
                 ["Owners who can check", "Sales, payments and exceptions from real records, on a phone or a desk."],
               ].map(([title, text]) => (
-                <div key={title} className="border-b border-[#544c45] py-5">
+                <div key={title} className="border-b border-[rgba(244,239,230,0.14)] py-5">
                   <h3 className="text-[16px] font-bold text-white">{title}</h3>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#c8beb5]">{text}</p>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-[rgba(244,239,230,0.66)]">{text}</p>
                 </div>
               ))}
             </div>

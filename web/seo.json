@@ -6,7 +6,7 @@
   "pages": {
     "/": {
       "title": "KAROBIX | Restaurant operating system for Indian restaurants",
-      "description": "Run your restaurant on one connected platform. KAROBIX brings billing, orders, kitchen, inventory, staff and insights together.",
+      "description": "Your restaurant, running in sync. KAROBIX brings orders, kitchen, billing, stock, staff and reports together for Indian restaurants.",
       "image": "/og/og-home.png",
       "changefreq": "weekly",
       "priority": "1.0"
@@ -62,7 +62,7 @@
     },
     "/contact": {
       "title": "Contact KAROBIX | Talk to the team",
-      "description": "Send an enquiry to the KAROBIX team. Share your restaurant details and question. Contact details are published once approved.",
+      "description": "Contact the KAROBIX team by email, phone or the enquiry form. Share your restaurant details and tell us what you need.",
       "image": "/og/og-demo.png",
       "changefreq": "monthly",
       "priority": "0.8"

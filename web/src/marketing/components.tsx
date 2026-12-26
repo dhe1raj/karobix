@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
+import { DEMO_SITE_URL } from "../config";
+import { Magnetic } from "./Living";
 
-export const btnPrimary =
-  "inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-[7px] bg-brand-500 px-5 text-[14px] font-bold leading-none text-[#211e1b] transition-colors duration-150 hover:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
-export const btnSecondary =
-  "inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-[#8f8276] bg-white px-5 text-[14px] font-bold leading-none text-ink-900 transition-colors duration-150 hover:border-ink-900 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
-export const btnDark =
-  "inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-[7px] bg-ink-900 px-5 text-[14px] font-bold leading-none text-white transition-colors duration-150 hover:bg-ink-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300";
+export const btnPrimary = "mk-btn mk-btn-primary";
+export const btnSecondary = "mk-btn mk-btn-secondary";
+export const btnDark = "mk-btn mk-btn-ink";
 
 export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`mk-wrap ${className}`}>{children}</div>;
@@ -49,16 +48,21 @@ export function PageIntro({
   aside?: ReactNode;
 }) {
   return (
-    <section className="border-b border-[#eadbcb] pb-12 pt-12 sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-20">
+    <section className="mk-page-intro mk-on-dark">
+      <div className="mk-page-intro-lines" aria-hidden="true" />
       <Container>
-        <div className={aside ? "grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)] lg:items-end" : ""}>
-          <div className="max-w-3xl">
-            <Eyebrow>{eyebrow}</Eyebrow>
-            <h1 className="mk-display mt-5">{title}</h1>
+        <div className="mk-page-intro-route">
+          <span>{eyebrow}</span>
+          <i aria-hidden="true" />
+          <span>KAROBIX / restaurant operating system</span>
+        </div>
+        <div className={aside ? "mk-page-intro-grid" : ""}>
+          <div className="mk-page-intro-main">
+            <h1 className="mk-display">{title}</h1>
             {lead && <p className="mk-lead mt-6 max-w-2xl">{lead}</p>}
             {children && <div className="mt-7">{children}</div>}
           </div>
-          {aside && <div>{aside}</div>}
+          {aside && <div className="mk-page-intro-aside">{aside}</div>}
         </div>
       </Container>
     </section>
@@ -66,14 +70,17 @@ export function PageIntro({
 }
 
 const PRODUCT_IMAGE_SIZE: Record<string, [number, number]> = {
-  "/product/dashboard.webp": [938, 580],
-  "/product/billing.webp": [1050, 732],
-  "/product/kitchen.webp": [1050, 733],
-  "/product/tables.webp": [938, 580],
-  "/product/inventory.webp": [938, 580],
-  "/product/reports.webp": [938, 580],
-  "/product/branches.webp": [938, 580],
-  "/product/smart-import.webp": [1050, 732],
+  "/product/dashboard.webp": [1920, 1200],
+  "/product/billing.webp": [1920, 1200],
+  "/product/kitchen.webp": [1920, 1200],
+  "/product/tables.webp": [1920, 1200],
+  "/product/inventory.webp": [1920, 1200],
+  "/product/reports.webp": [1920, 1200],
+  "/product/branches.webp": [1920, 1200],
+  "/product/smart-import.webp": [1920, 1200],
+  "/product/invoice.webp": [1920, 1200],
+  "/product/go-tables.webp": [780, 1688],
+  "/product/go-menu.webp": [780, 1688],
 };
 
 export function ProductShot({
@@ -84,6 +91,7 @@ export function ProductShot({
   width,
   height,
   priority = false,
+  tone = "light",
   className = "",
 }: {
   src: string;
@@ -93,32 +101,27 @@ export function ProductShot({
   width?: number;
   height?: number;
   priority?: boolean;
+  tone?: "light" | "dark";
   className?: string;
 }) {
-  const fallback = PRODUCT_IMAGE_SIZE[src] ?? [938, 580];
+  const fallback = PRODUCT_IMAGE_SIZE[src] ?? [1920, 1200];
   const imgWidth = width ?? fallback[0];
   const imgHeight = height ?? fallback[1];
   return (
-    <figure className={className}>
-      <div className="overflow-hidden rounded-[10px] border border-[#d9c8b7] bg-white shadow-[0_22px_55px_-30px_rgba(41,37,33,0.45)]">
-        <div className="flex items-center gap-1.5 border-b border-[#eadbcb] bg-[#fbf4ec] px-3 py-2.5">
-          <span className="h-2 w-2 rounded-full bg-[#d9c8b7]" aria-hidden="true" />
-          <span className="h-2 w-2 rounded-full bg-[#d9c8b7]" aria-hidden="true" />
-          <span className="h-2 w-2 rounded-full bg-[#d9c8b7]" aria-hidden="true" />
-          <span className="ml-2 truncate text-[11px] font-semibold text-ink-600">{label}</span>
-          <span className="ml-auto hidden shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted sm:inline">Actual KAROBIX screen</span>
+    <figure className={`mk-shot ${tone === "dark" ? "mk-shot-dark" : ""} ${className}`}>
+      <div className="mk-shot-frame">
+        <div className="mk-shot-bar">
+          <span className="mk-shot-signal" aria-hidden="true" />
+          <span className="mk-shot-label">{label}</span>
+          <span className="mk-shot-meta hidden shrink-0 sm:inline">Actual KAROBIX screen</span>
         </div>
-        <img
-          src={src}
-          alt={alt}
-          width={imgWidth}
-          height={imgHeight}
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
-          className="block h-auto w-full"
-        />
+        <div className="mk-shot-screen">
+          <img src={src} alt={alt} width={imgWidth} height={imgHeight} loading={priority ? "eager" : "lazy"} decoding="async" />
+        </div>
+        <span className="mk-shot-tick mk-shot-tick-tl" aria-hidden="true" />
+        <span className="mk-shot-tick mk-shot-tick-br" aria-hidden="true" />
       </div>
-      {caption && <figcaption className="mt-2.5 text-[12px] leading-relaxed text-muted">{caption}</figcaption>}
+      {caption && <figcaption className="mk-shot-caption">{caption}</figcaption>}
     </figure>
   );
 }
@@ -135,11 +138,11 @@ export function PhoneShot({
   className?: string;
 }) {
   return (
-    <figure className={className}>
-      <div className="overflow-hidden rounded-[24px] border border-[#d9c8b7] bg-white p-1.5 shadow-[0_22px_45px_-24px_rgba(41,37,33,0.45)]">
-        <img src={src} alt={alt} width={315} height={621} loading="lazy" decoding="async" className="block h-auto w-full rounded-[18px]" />
+    <figure className={`mk-phone ${className}`}>
+      <div className="mk-phone-frame">
+        <img src={src} alt={alt} width={780} height={1688} loading="lazy" decoding="async" className="block h-auto w-full" />
       </div>
-      {caption && <figcaption className="mt-2.5 text-[12px] leading-relaxed text-muted">{caption}</figcaption>}
+      {caption && <figcaption className="mk-shot-caption">{caption}</figcaption>}
     </figure>
   );
 }
@@ -154,21 +157,16 @@ export function FaqAccordion({
   defaultOpenFirst?: boolean;
 }) {
   return (
-    <div className="border-t border-[#eadbcb]">
+    <div className="mk-faq">
       {items.map((item, index) => (
-        <details key={`${idPrefix}-${index}`} className="group border-b border-[#eadbcb]" open={defaultOpenFirst && index === 0}>
-          <summary className="flex cursor-pointer list-none items-start justify-between gap-5 py-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 [&::-webkit-details-marker]:hidden">
-            <span className="flex items-baseline gap-3">
-              <span className="hidden w-6 shrink-0 text-[12px] font-semibold tabular-nums text-brand-700 sm:inline" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="text-[16px] font-semibold leading-snug text-ink-900 sm:text-[17px]">{item.q}</span>
-            </span>
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#d9c8b7] bg-white text-ink-700 transition-colors group-open:border-brand-600 group-open:bg-brand-100 group-open:text-brand-900">
-              <Plus className="h-4 w-4 transition-transform duration-150 group-open:rotate-45" aria-hidden="true" />
+        <details key={`${idPrefix}-${index}`} className="group mk-faq-item" open={defaultOpenFirst && index === 0}>
+          <summary className="mk-faq-summary">
+            <span className="mk-faq-q">{item.q}</span>
+            <span className="mk-faq-icon" aria-hidden="true">
+              <Plus className="h-4 w-4 transition-transform duration-200 group-open:rotate-45" />
             </span>
           </summary>
-          <div className="pb-6 pl-0 pr-8 text-[15px] leading-[1.7] text-ink-600 sm:pl-9">
+          <div className="mk-faq-a">
             <div className="max-w-[68ch]">{item.a}</div>
           </div>
         </details>
@@ -179,38 +177,49 @@ export function FaqAccordion({
 
 export function CheckRow({ children }: { children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3 text-[14.5px] leading-relaxed text-ink-700">
-      <span className="mt-[9px] h-[5px] w-[5px] shrink-0 rounded-full bg-brand-600" aria-hidden="true" />
+    <li className="mk-check">
+      <span className="mk-check-dot" aria-hidden="true" />
       <span>{children}</span>
     </li>
   );
 }
 
 export function CtaBand({
-  eyebrow = "See it with your own menu",
-  title = "Bring your restaurant into one connected system.",
-  text = "Book a walkthrough. We will look at your floor, menu and reporting needs, then show how KAROBIX fits them.",
+  eyebrow = "A closer look",
+  title = "See how your restaurant could run.",
+  text = "Open the live demo with synthetic data, or tell us how your service runs today.",
 }: {
   eyebrow?: string;
   title?: string;
   text?: string;
 }) {
   return (
-    <section className="bg-ink-900 text-white">
-      <Container className="py-14 sm:py-20">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_auto] lg:items-end">
-          <div className="max-w-3xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-300">{eyebrow}</p>
-            <h2 className="mk-display-sm mt-4 !text-white">{title}</h2>
-            <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-[#e0d8d0]">{text}</p>
+    <section className="mk-cta-band" aria-label="Explore KAROBIX">
+      <div className="mk-cta-mark" aria-hidden="true">
+        K
+      </div>
+      <Container className="relative">
+        <div className="mk-cta-route">
+          <span>{eyebrow}</span>
+          <i aria-hidden="true" />
+          <span>Live demo / synthetic data</span>
+        </div>
+        <div className="mk-cta-grid">
+          <div className="mk-cta-copy">
+            <h2 className="mk-display-sm">{title}</h2>
+            <p className="mk-lead">{text}</p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
-            <Link to="/book-demo" className={btnPrimary}>
-              Book a demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link to="/contact" className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-[#6b625a] px-5 text-[14px] font-bold text-white transition-colors hover:border-brand-300 hover:text-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300">
-              Contact the team
-            </Link>
+          <div className="mk-cta-actions">
+            <Magnetic strength={9}>
+              <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className="mk-btn mk-btn-ink">
+                Explore the demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </Magnetic>
+            <Magnetic strength={7}>
+              <Link to="/contact" className="mk-btn mk-btn-ember-outline">
+                Talk to our team
+              </Link>
+            </Magnetic>
           </div>
         </div>
       </Container>

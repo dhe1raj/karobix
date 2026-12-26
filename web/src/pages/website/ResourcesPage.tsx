@@ -85,7 +85,7 @@ export default function ResourcesPage() {
         }
         lead="Short, honest guides written for owners and managers preparing to use KAROBIX. No gated PDFs and no inflated promises — everything is on this page."
       >
-        <nav aria-label="Resource guides" className="grid gap-x-6 gap-y-2 border-t border-[#eadbcb] pt-5 sm:grid-cols-2 lg:grid-cols-3">
+        <nav aria-label="Resource guides" className="grid gap-x-6 gap-y-2 border-t border-[color:var(--mk-line)] pt-5 sm:grid-cols-2 lg:grid-cols-3">
           {GUIDES.map((guide) => (
             <a key={guide.id} href={`#${guide.id}`} className="flex items-baseline gap-2 py-1 text-[13.5px] font-semibold text-ink-700 hover:text-brand-800 hover:underline hover:underline-offset-4">
               <span className="text-[10.5px] font-bold tabular-nums text-brand-700">{guide.number}</span>
@@ -95,7 +95,7 @@ export default function ResourcesPage() {
         </nav>
       </PageIntro>
 
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-10 sm:py-14">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.55fr)_minmax(0,1.45fr)] lg:gap-14">
             {/* Side index */}
@@ -105,7 +105,7 @@ export default function ResourcesPage() {
                 <ol className="mt-3 space-y-3">
                   {GUIDES.map((guide) => (
                     <li key={guide.id}>
-                      <a href={`#${guide.id}`} className="block border-b border-[#eadbcb] pb-3 hover:text-brand-800">
+                      <a href={`#${guide.id}`} className="block border-b border-[color:var(--mk-line)] pb-3 hover:text-brand-800">
                         <span className="text-[10.5px] font-bold tabular-nums text-brand-700">{guide.number}</span>
                         <span className="mt-0.5 block text-[13.5px] font-semibold leading-snug text-ink-800">{guide.title}</span>
                       </a>
@@ -129,7 +129,7 @@ export default function ResourcesPage() {
                 </p>
                 <ol className="mt-6 grid gap-x-8 gap-y-0 border-t border-ink-900 sm:grid-cols-2">
                   {CHECKLIST.map((item, index) => (
-                    <li key={item} className="flex gap-3 border-b border-[#eadbcb] py-3.5">
+                    <li key={item} className="flex gap-3 border-b border-[color:var(--mk-line)] py-3.5">
                       <span className="w-5 shrink-0 pt-0.5 text-[11px] font-bold tabular-nums text-brand-700">{String(index + 1).padStart(2, "0")}</span>
                       <span className="text-[13.5px] leading-relaxed text-ink-700">{item}</span>
                     </li>
@@ -141,7 +141,7 @@ export default function ResourcesPage() {
               </article>
 
               {/* 02 */}
-              <article id="module-order" className="scroll-mt-28 border-t border-[#eadbcb] pt-10">
+              <article id="module-order" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 02</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Choosing modules without switching everything on at once</h2>
                 <p className="mk-lead mt-4">
@@ -166,7 +166,7 @@ export default function ResourcesPage() {
               </article>
 
               {/* 03 */}
-              <article id="offline-go" className="scroll-mt-28 border-t border-[#eadbcb] pt-10">
+              <article id="offline-go" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 03</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">How KAROBIX Go behaves when the network drops</h2>
                 <p className="mk-lead mt-4">
@@ -180,14 +180,14 @@ export default function ResourcesPage() {
                   <Bullet><span><strong className="text-ink-900">Adding a round:</strong> needs a connection to the existing order; only new orders are queued offline.</span></Bullet>
                   <Bullet><span><strong className="text-ink-900">Other screens:</strong> billing, KAROBIX Kitchen, inventory, reports and owner screens need network access.</span></Bullet>
                 </ul>
-                <div className="mt-6 border border-[#e3d3c3] bg-canvas p-4 text-[13.5px] leading-relaxed text-ink-700">
+                <div className="mt-6 border border-[color:var(--mk-line-strong)] bg-canvas p-4 text-[13.5px] leading-relaxed text-ink-700">
                   <strong className="text-ink-900">For staff training:</strong> if a phone shows an unsynced order, do not re-enter it at the counter. Let it sync, or ask the cashier to check the orders list first. KAROBIX Go is an installable web app today; no native Android package is distributed.
                 </div>
                 <div className="mt-4"><ArrowLink to="/product#module-go">See the KAROBIX Go module</ArrowLink></div>
               </article>
 
               {/* 04 */}
-              <article id="payments-refunds" className="scroll-mt-28 border-t border-[#eadbcb] pt-10">
+              <article id="payments-refunds" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 04</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Payments and refunds, explained plainly</h2>
                 <p className="mk-lead mt-4">
@@ -215,7 +215,7 @@ export default function ResourcesPage() {
               </article>
 
               {/* 05 */}
-              <article id="smart-import" className="scroll-mt-28 border-t border-[#eadbcb] pt-10">
+              <article id="smart-import" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 05</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Bringing your existing data in with Smart Import</h2>
                 <p className="mk-lead mt-4">
@@ -236,7 +236,7 @@ export default function ResourcesPage() {
                     <p className="mt-3 text-[13.5px] leading-relaxed text-ink-600">Menu categories, products, employees, suppliers, customers, expenses, opening stock, purchase invoices and recipes. A full menu import can combine categories and products in one file.</p>
                   </div>
                 </div>
-                <ul className="mt-6 space-y-3 border-t border-[#eadbcb] pt-5">
+                <ul className="mt-6 space-y-3 border-t border-[color:var(--mk-line)] pt-5">
                   <Bullet><span><strong className="text-ink-900">Nothing goes live blindly:</strong> each row is shown as a draft with a confidence score and warnings. Duplicates are flagged. You approve all, approve selected or reject rows.</span></Bullet>
                   <Bullet><span><strong className="text-ink-900">Scanned PDFs:</strong> a PDF without a text layer cannot be read as text. Upload a clear image instead, or paste the list.</span></Bullet>
                   <Bullet><span><strong className="text-ink-900">Employee imports are restricted:</strong> only work details are read. Password, Aadhaar, PAN, bank and UPI columns are skipped.</span></Bullet>
@@ -246,7 +246,7 @@ export default function ResourcesPage() {
               </article>
 
               {/* 06 */}
-              <article id="access-control" className="scroll-mt-28 border-t border-[#eadbcb] pt-10">
+              <article id="access-control" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 06</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Who can see what: roles, branches and audit</h2>
                 <p className="mk-lead mt-4">
@@ -260,7 +260,7 @@ export default function ResourcesPage() {
                     ["Specialist access", "An implementation specialist can enter a workspace only after the owner authorises time-limited access and chooses separately whether financial and employee data are visible. Access can be revoked early and every action is logged."],
                     ["Audit trail", "Logins, invoice cancellations, discount and refund decisions, payments, stock movements and permission changes are recorded with the actor and time. Entries are append-only."],
                   ].map(([title, text]) => (
-                    <div key={title} className="grid gap-2 border-b border-[#eadbcb] pb-5 sm:grid-cols-[170px_minmax(0,1fr)] sm:gap-6">
+                    <div key={title} className="grid gap-2 border-b border-[color:var(--mk-line)] pb-5 sm:grid-cols-[170px_minmax(0,1fr)] sm:gap-6">
                       <h3 className="text-[14.5px] font-bold text-ink-900">{title}</h3>
                       <p className="text-[14px] leading-relaxed text-ink-600">{text}</p>
                     </div>

@@ -24,14 +24,15 @@ const FALLBACK: SeoFile = {
   pages: {
     "/": {
       title: "KAROBIX | Restaurant operating system for Indian restaurants",
-      description: "Run your restaurant on one connected platform. KAROBIX brings billing, orders, kitchen, inventory, staff and insights together.",
+      description: "Your restaurant, running in sync. KAROBIX brings orders, kitchen, billing, stock, staff and reports together for Indian restaurants.",
       image: "/og/og-home.png",
     },
   },
 };
 
 function loadSeo(): SeoFile {
-  const candidates = [resolve(process.cwd(), "dist/seo.json"), resolve(process.cwd(), "web/seo.json")];
+  // Prefer the source manifest so builds never inherit a stale dist/seo.json; fall back for runtime bundles.
+  const candidates = [resolve(process.cwd(), "web/seo.json"), resolve(process.cwd(), "dist/seo.json")];
   for (const path of candidates) {
     try {
       if (!existsSync(path)) continue;

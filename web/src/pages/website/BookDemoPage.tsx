@@ -27,7 +27,7 @@ export default function BookDemoPage() {
         }
         lead="Request a working walkthrough of KAROBIX. Tell us a little about your restaurant and a preferred date. The KAROBIX team then contacts you personally to confirm the time."
         aside={
-          <div className="border border-[#e3d3c3] bg-white p-5">
+          <div className="border border-[color:var(--mk-line-strong)] bg-white p-5">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-800">How this works</p>
             <ol className="mt-3.5 space-y-3">
               {[
@@ -42,14 +42,14 @@ export default function BookDemoPage() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 border-t border-[#eadbcb] pt-3 text-[12px] leading-relaxed text-muted">
+            <p className="mt-4 border-t border-[color:var(--mk-line)] pt-3 text-[12px] leading-relaxed text-muted">
               This form is a request, not a calendar. No meeting is booked until the team confirms with you.
             </p>
           </div>
         }
       />
 
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-12 sm:py-16 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,0.72fr)] lg:gap-14">
             <div>
@@ -68,7 +68,7 @@ export default function BookDemoPage() {
                 <Eyebrow>What the walkthrough covers</Eyebrow>
                 <div className="mt-4 border-t-2 border-ink-900">
                   {AGENDA.map(([title, text], index) => (
-                    <div key={title} className="flex gap-3.5 border-b border-[#eadbcb] py-4">
+                    <div key={title} className="flex gap-3.5 border-b border-[color:var(--mk-line)] py-4">
                       <span className="mk-serif w-6 shrink-0 text-[19px] italic leading-none text-brand-600" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                       <div>
                         <h3 className="text-[14.5px] font-bold text-ink-900">{title}</h3>
@@ -79,7 +79,7 @@ export default function BookDemoPage() {
                 </div>
               </div>
 
-              <div className="border border-[#e3d3c3] bg-canvas p-5">
+              <div className="border border-[color:var(--mk-line-strong)] bg-canvas p-5">
                 <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-900">Useful to keep ready</h3>
                 <ul className="mt-3 space-y-2.5">
                   <CheckRow>An idea of your monthly order volume</CheckRow>
@@ -98,7 +98,7 @@ export default function BookDemoPage() {
                 </p>
               </div>
 
-              <div className="border-t border-[#eadbcb] pt-4">
+              <div className="border-t border-[color:var(--mk-line)] pt-4">
                 <h3 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Or reach us directly</h3>
                 <dl className="mt-2.5 space-y-2 text-[13.5px]">
                   <div className="flex gap-2"><dt className="text-ink-600">Email:</dt><dd className="font-semibold text-ink-900">{config.contact.email ? <a href={`mailto:${config.contact.email}`} className="text-brand-800 underline underline-offset-2">{config.contact.email}</a> : "Not published yet"}</dd></div>

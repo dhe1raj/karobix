@@ -38,7 +38,7 @@ export default function AboutPage() {
       />
 
       {/* Who we are */}
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-14 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
             <div>
@@ -61,7 +61,7 @@ export default function AboutPage() {
       </section>
 
       {/* Why */}
-      <section className="border-b border-[#eadbcb] bg-canvas">
+      <section className="border-b border-[color:var(--mk-line)] bg-canvas">
         <Container className="py-14 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div>
@@ -73,7 +73,7 @@ export default function AboutPage() {
             </div>
             <div className="border-t border-ink-900">
               {FOCUS.map(([title, text], index) => (
-                <div key={title} className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-[#eadbcb] py-5 sm:grid-cols-[46px_minmax(0,1fr)]">
+                <div key={title} className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 border-b border-[color:var(--mk-line)] py-5 sm:grid-cols-[46px_minmax(0,1fr)]">
                   <span className="mk-serif text-[22px] italic leading-none text-brand-600" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                   <div>
                     <h3 className="text-[16px] font-bold text-ink-900">{title}</h3>
@@ -87,7 +87,7 @@ export default function AboutPage() {
       </section>
 
       {/* Principles */}
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-14 sm:py-20">
           <div className="max-w-3xl">
             <Eyebrow>What we believe</Eyebrow>
@@ -96,7 +96,7 @@ export default function AboutPage() {
           </div>
           <div className="mt-10 grid gap-x-12 gap-y-0 border-t border-ink-900 md:grid-cols-2">
             {PRINCIPLES.map(([title, text]) => (
-              <div key={title} className="border-b border-[#eadbcb] py-6">
+              <div key={title} className="border-b border-[color:var(--mk-line)] py-6">
                 <h3 className="flex items-start gap-2.5 text-[16px] font-bold text-ink-900">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                   {title}
@@ -109,7 +109,7 @@ export default function AboutPage() {
       </section>
 
       {/* Vision */}
-      <section className="border-b border-[#eadbcb] bg-brand-100/55">
+      <section className="border-b border-[color:var(--mk-line)] bg-brand-100/55">
         <Container className="py-14 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
             <div>
@@ -136,7 +136,7 @@ export default function AboutPage() {
       </section>
 
       {/* Company facts placeholders */}
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-14 sm:py-20">
           <div className="max-w-3xl">
             <Eyebrow>Company information</Eyebrow>
@@ -154,7 +154,7 @@ export default function AboutPage() {
               ["Founder biographies", "Not published until approved"],
               ["Incorporation and registrations", "Not published until approved"],
             ].map(([label, value]) => (
-              <div key={label} className="border-b border-[#eadbcb] py-4 sm:odd:border-r sm:odd:pr-8 sm:even:pl-8">
+              <div key={label} className="border-b border-[color:var(--mk-line)] py-4 sm:odd:border-r sm:odd:pr-8 sm:even:pl-8">
                 <dt className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">{label}</dt>
                 <dd className={`mt-1 text-[15px] font-semibold ${value === pending || value.startsWith("Not published") ? "text-ink-600" : "text-ink-900"}`}>{label === "Official email" && config.contact.email ? <a href={`mailto:${config.contact.email}`} className="text-brand-800 underline underline-offset-2">{value}</a> : label === "Official phone" && config.contact.phone ? <a href={`tel:${config.contact.phone.replace(/[^\d+]/g, "")}`} className="text-brand-800 underline underline-offset-2">{value}</a> : value}</dd>
               </div>

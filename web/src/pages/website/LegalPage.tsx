@@ -326,14 +326,14 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
   return (
     <>
       <PageIntro eyebrow={meta.eyebrow} title={meta.title} lead={meta.lead}>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#eadbcb] pt-4 text-[12.5px] text-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[color:var(--mk-line)] pt-4 text-[12.5px] text-muted">
           <span>Working draft · Updated {UPDATED}</span>
-          <span className="hidden h-3 w-px bg-[#d9c8b7] sm:inline-block" aria-hidden="true" />
+          <span className="hidden h-3 w-px bg-[var(--mk-line-strong)] sm:inline-block" aria-hidden="true" />
           <span>Legal review pending</span>
         </div>
       </PageIntro>
 
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-10 sm:py-14">
           <div className="mb-9 border-l-2 border-brand-500 bg-canvas px-4 py-4 sm:px-5">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-800">Legal review placeholder</p>
@@ -349,7 +349,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
                 <ol className="mt-3 space-y-2">
                   {sections.map((section) => (
                     <li key={section.id}>
-                      <a href={`#${section.id}`} className="block border-b border-[#eadbcb] py-2 text-[13px] font-semibold leading-snug text-ink-700 hover:text-brand-800">
+                      <a href={`#${section.id}`} className="block border-b border-[color:var(--mk-line)] py-2 text-[13px] font-semibold leading-snug text-ink-700 hover:text-brand-800">
                         {section.title}
                       </a>
                     </li>
@@ -367,7 +367,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
             </aside>
 
             <div>
-              <div className="rounded-[8px] border border-[#e3d3c3] bg-canvas p-5">
+              <div className="rounded-[8px] border border-[color:var(--mk-line-strong)] bg-canvas p-5">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-900">Contact and identity placeholders</p>
                 {contactBlock(config)}
                 <p className="mt-3 text-[12px] leading-relaxed text-muted">These values are filled automatically from the site configuration once approved. Pending fields are not contact details.</p>
@@ -394,7 +394,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
                 ))}
               </div>
 
-              <div className="mt-10 flex flex-wrap gap-4 border-t border-[#eadbcb] pt-6">
+              <div className="mt-10 flex flex-wrap gap-4 border-t border-[color:var(--mk-line)] pt-6">
                 <ArrowLink to="/contact">Contact the KAROBIX team</ArrowLink>
                 <ArrowLink to="/faq">Read the FAQ</ArrowLink>
               </div>

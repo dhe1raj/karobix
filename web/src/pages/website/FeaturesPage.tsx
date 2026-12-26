@@ -490,7 +490,7 @@ const GROUPS: FeatureGroup[] = [
 function FeatureGlyph({ kind }: { kind: GlyphKind }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[#efdccb] bg-canvas text-brand-800" aria-hidden="true">
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--mk-line)] bg-canvas text-brand-800" aria-hidden="true">
       <svg viewBox="0 0 40 40" className="h-7 w-7" {...common}>
         {kind === "receipt" && (
           <>
@@ -576,7 +576,7 @@ export default function FeaturesPage() {
         }
         lead="Ten groups of features, each explained in plain terms: what it does, which restaurant problem it addresses and what staff or owners get from it. Product views are real screens from the current KAROBIX build."
       >
-        <nav aria-label="Feature groups" className="grid gap-x-6 gap-y-1.5 border-t border-[#eadbcb] pt-5 text-[13px] font-semibold text-ink-700 sm:grid-cols-2 lg:grid-cols-5">
+        <nav aria-label="Feature groups" className="grid gap-x-6 gap-y-1.5 border-t border-[color:var(--mk-line)] pt-5 text-[13px] font-semibold text-ink-700 sm:grid-cols-2 lg:grid-cols-5">
           {GROUPS.map((group) => (
             <a key={group.id} href={`#${group.id}`} className="flex items-baseline gap-2 py-1 hover:text-brand-800 hover:underline hover:underline-offset-4">
               <span className="text-[10.5px] font-bold tabular-nums text-brand-700">{group.number}</span>
@@ -587,7 +587,7 @@ export default function FeaturesPage() {
       </PageIntro>
 
       {GROUPS.map((group, index) => (
-        <section key={group.id} id={group.id} className={`scroll-mt-24 border-b border-[#eadbcb] ${index % 2 === 0 ? "bg-white" : "bg-canvas"}`}>
+        <section key={group.id} id={group.id} className={`scroll-mt-24 border-b border-[color:var(--mk-line)] ${index % 2 === 0 ? "bg-white" : "bg-canvas"}`}>
           <Container className="py-14 sm:py-20">
             <div className="grid gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.88fr)] lg:items-start lg:gap-14">
               <div>
@@ -632,7 +632,7 @@ export default function FeaturesPage() {
 
             <div className="mt-10 border-t-2 border-ink-900">
               {group.features.map((feature) => (
-                <article key={feature.name} className="grid gap-5 border-b border-[#eadbcb] py-7 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-12">
+                <article key={feature.name} className="grid gap-5 border-b border-[color:var(--mk-line)] py-7 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-12">
                   <div className="flex items-start gap-4">
                     <FeatureGlyph kind={feature.glyph} />
                     <div>
@@ -664,7 +664,7 @@ export default function FeaturesPage() {
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-300">Use what fits today</p>
               <h2 className="mk-display-sm mt-4 !text-white">Start with the floor. Add the rest as you go.</h2>
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[#d4cbc2]">
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[rgba(244,239,230,0.68)]">
                 You do not have to switch on every module on day one. Many restaurants begin with billing, tables and the kitchen board, then bring inventory, recipes and reports into the routine once staff are comfortable.
               </p>
             </div>
@@ -672,7 +672,7 @@ export default function FeaturesPage() {
               <Link to="/book-demo" className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-brand-500 px-6 text-[14px] font-bold text-ink-900 hover:bg-brand-400">
                 Book a demo
               </Link>
-              <Link to="/product" className="inline-flex min-h-12 items-center justify-center rounded-[8px] border border-[#6b625a] px-6 text-[14px] font-bold text-white hover:border-brand-300 hover:text-brand-300">
+              <Link to="/product" className="inline-flex min-h-12 items-center justify-center rounded-[8px] border border-[rgba(244,239,230,0.28)] px-6 text-[14px] font-bold text-white hover:border-brand-300 hover:text-brand-300">
                 Explore the modules
               </Link>
             </div>

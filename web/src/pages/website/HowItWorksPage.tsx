@@ -84,7 +84,7 @@ export default function HowItWorksPage() {
         }
         lead="Eight clear steps from discovering KAROBIX to running your day on it. Some restaurants set up themselves; others ask for white-glove help. Either way, the owner decides how access and data are shared."
         aside={
-          <div className="border border-[#e3d3c3] bg-white p-5">
+          <div className="border border-[color:var(--mk-line-strong)] bg-white p-5">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-800">No instant booking claim</p>
             <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink-600">
               Submitting a demo request sends your details to the KAROBIX team. It does not create a calendar booking. A person confirms the appointment with you.
@@ -96,11 +96,11 @@ export default function HowItWorksPage() {
         }
       />
 
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-12 sm:py-16">
           <ol className="border-t-2 border-ink-900">
             {JOURNEY.map((step) => (
-              <li key={step.number} id={`step-${step.number}`} className="scroll-mt-24 grid gap-5 border-b border-[#eadbcb] py-7 lg:grid-cols-[120px_minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-10">
+              <li key={step.number} id={`step-${step.number}`} className="scroll-mt-24 grid gap-5 border-b border-[color:var(--mk-line)] py-7 lg:grid-cols-[120px_minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-10">
                 <div>
                   <span className="mk-serif block text-[34px] italic leading-none text-brand-600" aria-hidden="true">{step.number}</span>
                   <span className="mt-2 inline-block text-[10.5px] font-bold uppercase tracking-[0.15em] text-muted">{step.phase}</span>
@@ -121,7 +121,7 @@ export default function HowItWorksPage() {
       </section>
 
       {/* Implementation help */}
-      <section className="border-b border-[#eadbcb] bg-canvas">
+      <section className="border-b border-[color:var(--mk-line)] bg-canvas">
         <Container className="py-14 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
             <div>
@@ -156,7 +156,7 @@ export default function HowItWorksPage() {
       </section>
 
       {/* Before you start */}
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-14 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
             <div>

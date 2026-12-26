@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="KAROBIX mark">
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="#101413" stroke="#FF7038" stroke-opacity="0.6" stroke-width="1.2"/>
+  <path d="M21 16.5v31" stroke="#FF7038" stroke-width="6.6" stroke-linecap="round"/>
+  <path d="M21 32.2 38 17" stroke="#F3EEE4" stroke-width="6.2" stroke-linecap="round"/>
+  <path d="M21 32.2 42 47.5" stroke="#FF7038" stroke-width="6.2" stroke-linecap="round"/>
+  <circle cx="40.5" cy="15.6" r="4.6" fill="#F3EEE4"/>
+  <circle cx="44.5" cy="49" r="4.6" fill="#FF7038"/>
+  <circle cx="9" cy="9" r="1.6" fill="#FF7038"/>
+</svg>

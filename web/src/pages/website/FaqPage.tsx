@@ -16,7 +16,7 @@ export default function FaqPage() {
         }
         lead="Straight answers about what KAROBIX does today, what it does not do yet and how setup, payments, offline service and data access work."
       >
-        <nav aria-label="FAQ sections" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#eadbcb] pt-5 text-[13.5px] font-semibold text-ink-700">
+        <nav aria-label="FAQ sections" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[color:var(--mk-line)] pt-5 text-[13.5px] font-semibold text-ink-700">
           {FAQ_GROUPS.map((group) => (
             <a key={group.id} href={`#${group.id}`} className="hover:text-brand-800 hover:underline hover:underline-offset-4">
               {group.title}
@@ -25,7 +25,7 @@ export default function FaqPage() {
         </nav>
       </PageIntro>
 
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-10 sm:py-14">
           <div className="space-y-12">
             {FAQ_GROUPS.map((group, groupIndex) => (
@@ -47,7 +47,7 @@ export default function FaqPage() {
         </Container>
       </section>
 
-      <section className="border-b border-[#eadbcb] bg-canvas">
+      <section className="border-b border-[color:var(--mk-line)] bg-canvas">
         <Container className="py-12 sm:py-16">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
             <div>

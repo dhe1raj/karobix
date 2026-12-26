@@ -6,6 +6,24 @@ import { resolve } from "node:path";
 import { addMetaCsp, buildRobotsTxt, buildSitemapXml, renderHtmlWithMeta, seoPages } from "./server/lib/website-meta";
 
 /**
+ * Restyle the first-paint splash for the marketing build only, so app and demo shells stay untouched.
+ */
+function marketingSplash(isMarketing: boolean): Plugin {
+  return {
+    name: "karobix-marketing-splash",
+    transformIndexHtml(html) {
+      if (!isMarketing) return html;
+      return html
+        .replace("background: #fff8f1;", "background: #0a0d0d;")
+        .replace("color: #292521;", "color: #f3eee4;")
+        .replace("color: #79716b;", "color: rgba(243, 238, 228, 0.62);")
+        .replace('<img src="/logo.svg" alt="" />', '<img src="/brand/karobix-mark.svg" alt="" />')
+        .replace("Every Business. One Platform.", "Restaurant operating system");
+    },
+  };
+}
+
+/**
  * App/demo builds copy the shared SEO route manifest into dist so the Bun server can inject route metadata.
  * The marketing build statically renders one HTML file per route plus sitemap.xml and robots.txt.
  */
@@ -49,7 +67,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     root: resolve(__dirname, "web"),
-    plugins: [react(), tailwindcss(), buildOutputs(isMarketing, outDir, marketingOrigin, apiOrigin)],
+    plugins: [react(), tailwindcss(), marketingSplash(isMarketing), buildOutputs(isMarketing, outDir, marketingOrigin, apiOrigin)],
     define: {
       // Build-time site mode: `vite build --mode marketing` produces the static company site;
       // the default build produces the full app (used by app.karobix.in and demo.karobix.in).

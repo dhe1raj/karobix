@@ -167,19 +167,19 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
 
   if (done) {
     return (
-      <div className="border border-[#b9dccb] bg-[#f0f8f3] p-6 sm:p-8" role="status" aria-live="polite">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#25845b] text-white">
+      <div className="rounded-[8px] border border-[color:var(--mk-line-strong)] bg-[var(--mk-paper)] p-6 sm:p-8" role="status" aria-live="polite">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--mk-copper-deep)] text-white">
           <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
         </span>
         <h2 className="mk-h3 mt-5">{done.duplicate ? "Your request was already saved" : isDemo ? "Demo request received" : "Enquiry received"}</h2>
         <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-700">
           {done.duplicate ? "We already have this request from you. The KAROBIX team will contact you using the details you shared." : done.message}
         </p>
-        <div className="mt-5 inline-flex flex-wrap items-center gap-2 border border-[#b9dccb] bg-white px-4 py-3">
+        <div className="mt-5 inline-flex flex-wrap items-center gap-2 rounded-[5px] border border-[color:var(--mk-line)] bg-white px-4 py-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Reference</span>
           <span className="font-mono text-[15px] font-bold tracking-wide text-ink-900">{done.reference}</span>
         </div>
-        <div className="mt-5 border-t border-[#cfe5d8] pt-4 text-[12.5px] leading-relaxed text-ink-600">
+        <div className="mt-5 border-t border-[color:var(--mk-line)] pt-4 text-[12.5px] leading-relaxed text-ink-600">
           <p>
             This website saves your request in the KAROBIX system. It does not send an automatic email or calendar invitation.
             {isDemo ? " No meeting is booked until the KAROBIX team confirms a date and time with you." : " The team will respond using the phone number or email you shared."}
@@ -193,7 +193,7 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
   }
 
   return (
-    <form onSubmit={submit} noValidate className="relative border border-[#e3d3c3] bg-white p-5 shadow-[0_18px_45px_-32px_rgba(41,37,33,0.35)] sm:p-8">
+    <form onSubmit={submit} noValidate className="relative rounded-[8px] border border-[color:var(--mk-line)] bg-[var(--mk-paper)] p-5 shadow-[0_24px_60px_-38px_rgba(25,23,21,0.28)] sm:p-8">
       <div className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
         <label htmlFor="lead-website">Website</label>
         <input
@@ -306,7 +306,7 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
       </div>
 
       {isDemo && (
-        <div className="mt-5 grid gap-5 border-t border-[#f0e2d5] pt-5 sm:grid-cols-2">
+        <div className="mt-5 grid gap-5 border-t border-[color:var(--mk-line)] pt-5 sm:grid-cols-2">
           <MkField id="lead-preferredDate" label="Preferred date" error={errors.preferredDate} hint="Optional. A request only; the team confirms the slot with you.">
             <input
               id="lead-preferredDate"
@@ -365,12 +365,12 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
       </div>
 
       {serverError && (
-        <div className="mt-5 border border-[#e7b4b4] bg-[#fdf0f0] px-4 py-3 text-[13.5px] leading-relaxed text-red-800" role="alert">
+        <div className="mt-5 rounded-[5px] border border-[#d6a3a3] bg-[#fbefee] px-4 py-3 text-[13.5px] leading-relaxed text-[#7a2b2b]" role="alert">
           {serverError}
         </div>
       )}
 
-      <div className="mt-6 flex flex-col gap-4 border-t border-[#f0e2d5] pt-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-6 flex flex-col gap-4 border-t border-[color:var(--mk-line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-md text-[12px] leading-relaxed text-muted">
           Your request is saved in KAROBIX and used only to respond to you. Read the{" "}
           <a href="/privacy" className="font-semibold text-brand-800 underline underline-offset-2">Privacy Policy</a>.

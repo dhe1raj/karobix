@@ -77,7 +77,7 @@ export default function ProductPage() {
         }
         lead="KAROBIX connects the work of a restaurant from the first order to the owner's review. Start with the modules you need today, then add more without moving to another system."
         aside={
-          <div className="border border-[#e3d3c3] bg-white p-5">
+          <div className="border border-[color:var(--mk-line-strong)] bg-white p-5">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-800">Current release</p>
             <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink-600">
               Every module on this page is present in the current KAROBIX application. Capabilities that are planned or not included are listed separately near the bottom.
@@ -91,7 +91,7 @@ export default function ProductPage() {
       />
 
       {/* What is KAROBIX */}
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-14 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
             <div>
@@ -118,7 +118,7 @@ export default function ProductPage() {
       </section>
 
       {/* Module index */}
-      <section className="border-b border-[#eadbcb] bg-canvas">
+      <section className="border-b border-[color:var(--mk-line)] bg-canvas">
         <Container className="py-10 sm:py-12">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="mk-h3">Explore the 16 modules</h2>
@@ -129,7 +129,7 @@ export default function ProductPage() {
               <a
                 key={module.slug}
                 href={`#module-${module.slug}`}
-                className="group flex items-baseline gap-2 border-b border-[#eadbcb] py-2 text-[13.5px] font-semibold text-ink-700 hover:text-brand-800"
+                className="group flex items-baseline gap-2 border-b border-[color:var(--mk-line)] py-2 text-[13.5px] font-semibold text-ink-700 hover:text-brand-800"
               >
                 <span className="w-5 shrink-0 text-[10.5px] font-bold tabular-nums text-brand-700">{String(index + 1).padStart(2, "0")}</span>
                 <span className="group-hover:underline group-hover:underline-offset-4">{module.name}</span>
@@ -143,7 +143,7 @@ export default function ProductPage() {
       <section className="bg-white">
         <Container className="py-6 sm:py-10">
           {MODULES.map((module, index) => (
-            <article key={module.slug} id={`module-${module.slug}`} className="scroll-mt-28 border-b border-[#eadbcb] py-10 first:pt-4 sm:py-14">
+            <article key={module.slug} id={`module-${module.slug}`} className="scroll-mt-28 border-b border-[color:var(--mk-line)] py-10 first:pt-4 sm:py-14">
               <div className={module.image ? "grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-14" : "max-w-4xl"}>
                 <div className={module.image && index % 2 === 1 ? "lg:order-2" : ""}>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-800">
@@ -168,8 +168,8 @@ export default function ProductPage() {
                           src="/product/go-tables.webp"
                           label="KAROBIX Go · Floor plan"
                           alt={module.imageAlt ?? ""}
-                          width={315}
-                          height={621}
+                          width={780}
+                          height={1688}
                           caption={module.imageCaption}
                         />
                         <div className="pt-10">
@@ -177,8 +177,8 @@ export default function ProductPage() {
                             src="/product/go-menu.webp"
                             label="KAROBIX Go · Menu"
                             alt="KAROBIX Go menu on a phone showing dish categories, prices and add buttons"
-                            width={315}
-                            height={621}
+                            width={780}
+                            height={1688}
                           />
                         </div>
                       </div>
@@ -199,7 +199,7 @@ export default function ProductPage() {
       </section>
 
       {/* Data flow */}
-      <section id="data-flow" className="scroll-mt-24 border-y border-[#eadbcb] bg-brand-100/55">
+      <section id="data-flow" className="scroll-mt-24 border-y border-[color:var(--mk-line)] bg-brand-100/55">
         <Container className="mk-section">
           <div className="max-w-3xl">
             <Eyebrow>How information flows</Eyebrow>
@@ -233,7 +233,7 @@ export default function ProductPage() {
             </div>
             <div className="border-t border-ink-900 bg-canvas">
               {FLOW_LEDGER.map(([record, updates]) => (
-                <div key={record} className="grid gap-1 border-b border-[#eadbcb] px-4 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
+                <div key={record} className="grid gap-1 border-b border-[color:var(--mk-line)] px-4 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
                   <dt className="text-[13px] font-bold text-ink-900">{record}</dt>
                   <dd className="text-[13.5px] leading-relaxed text-ink-600">{updates}</dd>
                 </div>
@@ -255,7 +255,7 @@ export default function ProductPage() {
           </div>
           <div className="mt-9 grid border-t border-ink-900 sm:grid-cols-2">
             {NOT_IN_BUILD.map(([title, text], index) => (
-              <div key={title} className={`border-b border-[#eadbcb] py-5 sm:odd:border-r sm:odd:pr-8 sm:even:pl-8 ${index % 2 === 0 ? "" : ""}`}>
+              <div key={title} className={`border-b border-[color:var(--mk-line)] py-5 sm:odd:border-r sm:odd:pr-8 sm:even:pl-8 ${index % 2 === 0 ? "" : ""}`}>
                 <div className="flex items-baseline gap-2.5">
                   <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">Not in this build</span>
                 </div>

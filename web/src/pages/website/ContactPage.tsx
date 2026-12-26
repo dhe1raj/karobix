@@ -21,7 +21,7 @@ export default function ContactPage() {
         lead="Ask a question about the product, onboarding, data import or your restaurant's workflow. Your message is saved in the KAROBIX system and the team replies using the details you share."
       />
 
-      <section className="border-b border-[#eadbcb] bg-white">
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-12 sm:py-16 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-14">
             <div>
@@ -37,7 +37,7 @@ export default function ContactPage() {
                   { icon: Phone, label: "Phone", value: config.contact.phone, href: config.contact.phone ? `tel:${config.contact.phone.replace(/[^\d+]/g, "")}` : null },
                   { icon: MapPin, label: "Office address", value: config.contact.address, href: null },
                 ].map((item) => (
-                  <div key={item.label} className="flex items-start gap-3 border-b border-[#eadbcb] py-4">
+                  <div key={item.label} className="flex items-start gap-3 border-b border-[color:var(--mk-line)] py-4">
                     <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-brand-100 text-brand-800">
                       <item.icon className="h-4 w-4" aria-hidden="true" />
                     </span>
