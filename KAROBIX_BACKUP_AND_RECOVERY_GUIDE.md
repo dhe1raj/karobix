@@ -167,3 +167,11 @@ Document metadata lives in PostgreSQL `documents`; private objects live in bucke
 5. Restore Storage objects to a private bucket and verify authenticated downloads/access logs.
 6. Rotate compromised credentials; never print secrets in terminal output or reports.
 7. Record incident, data-loss window (if any), recovery time and verification output.
+
+
+## Addendum — 2026-12-27 (release `fe147e0`, migration 0010)
+
+- Fresh encrypted logical exports + isolated PGlite restore drills were completed for live production (330 rows, 0 Storage objects) and demo (3,550 rows, 1 Storage object) at 2026-12-27T06:21Z, both including migration `0010_pos_preferences.sql`. All drill checks passed; these were temporary local restores, not live restores. Details and SHA-256 values are in `KAROBIX_RELEASE_EVIDENCE/DATABASE_RECOVERY/backup-restore-summary.md` and the archives/drills copied there.
+- **RPO is not guaranteed**: backups are manual; latest recoverable point is 2026-12-27T06:21Z. **RTO** is demonstrated only as a local logical restore drill in seconds; full hosted recovery (new Supabase project, Storage re-upload, Hostinger env/secrets update) has not been rehearsed. **Zero data loss is not claimed.**
+- Backups include database rows and Storage objects, not Hostinger environment variables/secrets or the backup passphrase. Backups exist on this computer only (working copy plus evidence copy); off-machine retention is not configured.
+- Required before real customer data: schedule the existing export+encrypt scripts via Hostinger cron, copy encrypted archives to a separate private object storage account, retain 7 daily + 4 weekly copies, monitor failures, keep the passphrase separately, and rehearse one live recovery. This checklist items 25 and 36–38 below remain open until then.
