@@ -233,7 +233,7 @@ export default function InvoiceDetailPage() {
   return (
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link to="/invoices" className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-white px-2.5 py-1.5 text-xs font-medium text-ink-600 hover:bg-canvas"><ArrowLeft className="h-3.5 w-3.5" /> Invoices</Link>
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-ink-900">Invoice {invoice.invoice_number}</h1>

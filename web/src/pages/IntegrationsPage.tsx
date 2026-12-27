@@ -129,7 +129,7 @@ export default function IntegrationsPage() {
 
             <SectionCard title="Webhook receiver" subtitle="Server-side signature checks with duplicate protection" bodyClassName="space-y-3">
               <div className="space-y-2 text-xs text-ink-600">
-                <p className="flex items-start gap-2"><Webhook className="mt-0.5 h-4 w-4 shrink-0 text-muted" /><span>Endpoint: <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px]">POST {webhookBase}/&#123;razorpay|cashfree|payu&#125;</code></span></p>
+                <p className="flex items-start gap-2"><Webhook className="mt-0.5 h-4 w-4 shrink-0 text-muted" /><span className="min-w-0">Endpoint: <code className="break-all rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px]">POST {webhookBase}/&#123;razorpay|cashfree|payu&#125;</code></span></p>
                 <p><strong>Signature verification:</strong> Razorpay uses <code className="font-mono text-[11px]">X-Razorpay-Signature</code> (HMAC-SHA256 hex of the raw body); Cashfree uses <code className="font-mono text-[11px]">x-webhook-signature</code> over timestamp + body (base64); PayU uses <code className="font-mono text-[11px]">x-payu-signature</code> (HMAC-SHA256 hex). Invalid signatures are rejected with 400 and recorded.</p>
                 <p><strong>Idempotency:</strong> every event is stored in <code className="font-mono text-[11px]">webhook_events</code> with a unique (provider, event_id); duplicates are acknowledged without reprocessing.</p>
                 <p><strong>Scope:</strong> webhooks only confirm <em>LIVE</em> gateway payments - sandbox payments are completed only by the simulator. Without a configured secret the endpoint refuses events.</p>

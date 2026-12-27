@@ -99,11 +99,18 @@ tableRoutes.post("/api/tables", perm("tables.manage"), async (c) => {
   const tableNumber = reqStr(body, "tableNumber", { min: 1, max: 12 });
   const areaId = optStr(body, "areaId");
   if (areaId && !(await get(`SELECT id FROM dining_areas WHERE id = ? AND tenant_id = ? AND branch_id = ?`, areaId, auth.tenantId, branchId))) fail(404, "Dining area not found", "NOT_FOUND");
-  const dup = await get(`SELECT id FROM tables WHERE tenant_id = ? AND branch_id = ? AND table_number = ?`, auth.tenantId, branchId, tableNumber);
-  if (dup) fail(409, `Table ${tableNumber} already exists in this branch`, "DUPLICATE");
+  const existing = await get<any>(`SELECT * FROM tables WHERE tenant_id = ? AND branch_id = ? AND table_number = ?`, auth.tenantId, branchId, tableNumber);
+  if (existing && existing.is_active) fail(409, `Table ${tableNumber} already exists in this branch`, "DUPLICATE");
+  const capacity = reqInt(body, "capacity", { min: 1, max: 50, default: 4 });
+  if (existing) {
+    // A removed table is soft-deactivated, so its row still owns the unique (branch, table_number) slot. Re-activate it instead of inserting a duplicate.
+    await run(`UPDATE tables SET area_id = ?, capacity = ?, is_active = 1 WHERE id = ?`, areaId, capacity, existing.id);
+    await audit(c, "TABLE_CREATED", "table", existing.id, { tableNumber, capacity, reactivated: true }, branchId);
+    return c.json({ ok: true, id: existing.id, reactivated: true }, 201);
+  }
   const id = uid();
-  await run(`INSERT INTO tables (id, tenant_id, branch_id, area_id, table_number, capacity, is_active, created_at) VALUES (?,?,?,?,?,?,?,?)`, id, auth.tenantId, branchId, areaId, tableNumber, reqInt(body, "capacity", { min: 1, max: 50, default: 4 }), 1, now());
-  await audit(c, "TABLE_CREATED", "table", id, { tableNumber, capacity: body.capacity ?? 4 }, branchId);
+  await run(`INSERT INTO tables (id, tenant_id, branch_id, area_id, table_number, capacity, is_active, created_at) VALUES (?,?,?,?,?,?,?,?)`, id, auth.tenantId, branchId, areaId, tableNumber, capacity, 1, now());
+  await audit(c, "TABLE_CREATED", "table", id, { tableNumber, capacity }, branchId);
   return c.json({ ok: true, id }, 201);
 });
 
