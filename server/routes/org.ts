@@ -6,6 +6,13 @@ import { demoEnabled, publicDemoInstance } from "../lib/instance";
 import { fail, isEmail, isValidGstin, now, optStr, reqBool, reqInt, reqStr, uid } from "../lib/util";
 import { mePayload, demoResetAllowed } from "./auth";
 import { parseServiceModes, serviceModesFromJson } from "../services/provisioning";
+import {
+  channelsForServiceModes,
+  normalizePosPreferences,
+  posPreferencesFromJson,
+  serviceModesForPreferences,
+  type PosPreferences,
+} from "../services/pos-preferences";
 
 const orgRoutes = new Hono<AppEnv>();
 
@@ -34,6 +41,7 @@ orgRoutes.get("/api/organisation", perm("settings.view"), async (c) => {
     profile.tax_inclusive = !!profile.tax_inclusive;
     profile.payment_methods = JSON.parse(profile.payment_methods_json || '["CASH","UPI","CARD"]');
     profile.service_modes = serviceModesFromJson(profile.service_modes_json);
+    profile.pos_preferences = posPreferencesFromJson(profile.pos_preferences_json, profile.service_modes_json);
   }
   const tenant = await get<any>(`SELECT id, slug, name, status, is_demo, created_at FROM tenants WHERE id = ?`, auth.tenantId);
   const subscription = await get<any>(
@@ -79,18 +87,26 @@ orgRoutes.put("/api/organisation", perm("settings.manage"), async (c) => {
     if (!parsed.length) fail(400, "Keep at least one service mode enabled: table service or counter service", "VALIDATION");
     serviceModes = parsed;
   }
+  let posPreferences: PosPreferences = posPreferencesFromJson(current.pos_preferences_json, current.service_modes_json);
+  const rawPrefs = body.pos_preferences ?? body.posPreferences;
+  if (rawPrefs !== undefined) {
+    posPreferences = normalizePosPreferences(rawPrefs, posPreferences);
+    serviceModes = serviceModesForPreferences(posPreferences);
+  } else {
+    posPreferences = { ...posPreferences, orderChannels: channelsForServiceModes(serviceModes) };
+  }
   await run(
-    `UPDATE business_profiles SET legal_name = ?, trade_name = ?, gstin = ?, pan = ?, category = ?, currency = ?, currency_symbol = ?, timezone = ?, state_code = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?, pincode = ?, phone = ?, email = ?, invoice_prefix = ?, tax_inclusive = ?, service_charge_enabled = ?, service_charge_bps = ?, loyalty_enabled = ?, loyalty_points_per_100_paise = ?, loyalty_point_value_paise = ?, payment_methods_json = ?, service_modes_json = ?, updated_at = ? WHERE tenant_id = ?`,
+    `UPDATE business_profiles SET legal_name = ?, trade_name = ?, gstin = ?, pan = ?, category = ?, currency = ?, currency_symbol = ?, timezone = ?, state_code = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?, pincode = ?, phone = ?, email = ?, invoice_prefix = ?, tax_inclusive = ?, service_charge_enabled = ?, service_charge_bps = ?, loyalty_enabled = ?, loyalty_points_per_100_paise = ?, loyalty_point_value_paise = ?, payment_methods_json = ?, service_modes_json = ?, pos_preferences_json = ?, updated_at = ? WHERE tenant_id = ?`,
     legalName, tradeName, gstin, optStr(body, "pan", { max: 12 })?.toUpperCase() ?? current.pan, optStr(body, "category", { max: 40 }) ?? current.category,
     (optStr(body, "currency", { max: 3 }) ?? current.currency).toUpperCase(), current.currency_symbol, optStr(body, "timezone", { max: 60 }) ?? current.timezone,
     optStr(body, "state_code", { max: 2 }) ?? current.state_code, optStr(body, "address_line1", { max: 200 }) ?? current.address_line1, optStr(body, "address_line2", { max: 200 }) ?? current.address_line2,
     optStr(body, "city", { max: 80 }) ?? current.city, optStr(body, "state", { max: 80 }) ?? current.state, optStr(body, "pincode", { max: 10 }) ?? current.pincode,
     optStr(body, "phone", { max: 20 }) ?? current.phone, optStr(body, "email", { max: 120 }) ?? current.email, prefix, reqBool(body.tax_inclusive) ? 1 : 0,
-    reqBool(body.service_charge_enabled) ? 1 : 0, scBps, reqBool(body.loyalty_enabled) ? 1 : 0, loyaltyRate, loyaltyValue, JSON.stringify(methods), JSON.stringify(serviceModes), now(), auth.tenantId,
+    reqBool(body.service_charge_enabled) ? 1 : 0, scBps, reqBool(body.loyalty_enabled) ? 1 : 0, loyaltyRate, loyaltyValue, JSON.stringify(methods), JSON.stringify(serviceModes), JSON.stringify(posPreferences), now(), auth.tenantId,
   );
   if (tradeName !== current.trade_name) await run(`UPDATE tenants SET name = ? WHERE id = ?`, tradeName, auth.tenantId);
-  await audit(c, "SETTINGS_UPDATED", "business_profile", current.id, { tradeName, gstin, serviceCharge: reqBool(body.service_charge_enabled), loyalty: reqBool(body.loyalty_enabled), paymentMethods: methods, serviceModes });
-  return c.json({ ok: true });
+  await audit(c, "SETTINGS_UPDATED", "business_profile", current.id, { tradeName, gstin, serviceCharge: reqBool(body.service_charge_enabled), loyalty: reqBool(body.loyalty_enabled), paymentMethods: methods, serviceModes, orderChannels: posPreferences.orderChannels, printerWidth: posPreferences.printer.width });
+  return c.json({ ok: true, posPreferences, serviceModes });
 });
 
 // ---------- Tax components ----------

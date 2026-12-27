@@ -32,6 +32,7 @@ import invitationRoutes from "./routes/invitations";
 import helpRoutes from "./routes/help";
 import leadRoutes from "./routes/leads";
 import platformRoutes from "./routes/platform";
+import posRoutes from "./routes/pos";
 import { buildRobotsTxt, buildSitemapXml, publicOrigin, renderHtmlWithMeta } from "./lib/website-meta";
 
 // No top-level await here: Hostinger's LiteSpeed launcher loads the entry graph with require(),
@@ -162,6 +163,7 @@ app.route("/", invitationRoutes);
 app.route("/", helpRoutes);
 app.route("/", leadRoutes);
 app.route("/", platformRoutes);
+app.route("/", posRoutes);
 
 app.onError((err, c) => {
   if (err instanceof HttpError) {

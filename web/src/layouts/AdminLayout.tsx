@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, BarChart3, Bell, Building2, CalendarCheck, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard, FileBarChart, FileText, FileUp, FolderOpen, FolderTree, HelpCircle, LayoutDashboard, LogOut, Megaphone, Menu as MenuIcon, MoreHorizontal, Package, Plug, Receipt, Rocket, Settings, ShoppingBag, Smartphone, Soup, Table2, Truck, UserRound, Users, Wallet, Wrench, X,
+  Activity, BarChart3, Bell, Building2, CalendarCheck, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard, FileBarChart, FileText, FileUp, FolderOpen, FolderTree, HelpCircle, LayoutDashboard, LogOut, Megaphone, Menu as MenuIcon, MoreHorizontal, Package, Plug, PlusCircle, Receipt, Rocket, Settings, ShoppingBag, Smartphone, Soup, Table2, Truck, UserRound, Users, Wallet, Wrench, X,
 } from "lucide-react";
 import { BRAND, MARKETING_SITE_ORIGIN } from "../config";
 import { useAuth } from "../lib/auth";
@@ -19,38 +19,48 @@ interface NavItem {
   perm?: string;
   end?: boolean;
 }
-const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  { label: "Overview", items: [{ to: "/dashboard", label: "Overview", icon: LayoutDashboard, perm: "dashboard.view" }] },
+
+/**
+ * POS navigation: a small set of primary work areas, plus secondary tools only when permitted.
+ * Waiter ordering stays in KAROBIX Go; the waiter workspace link appears separately.
+ */
+const PRIMARY_NAV: NavItem[] = [
+  { to: "/pos", label: "Take order", icon: PlusCircle, perm: "orders.create" },
+  { to: "/orders", label: "Orders", icon: ClipboardList, perm: "orders.view" },
+  { to: "/kitchen/board", label: "Kitchen", icon: Soup, perm: "kot.view" },
+  { to: "/billing", label: "Billing", icon: Receipt, perm: "billing.view" },
+  { to: "/menu", label: "Menu", icon: ShoppingBag, perm: "menu.view" },
+  { to: "/inventory", label: "Stock", icon: Package, perm: "inventory.view" },
+  { to: "/employees", label: "Team", icon: Users, perm: "employees.view" },
+  { to: "/reports", label: "Reports", icon: FileBarChart, perm: "reports.view" },
+  { to: "/settings", label: "Settings", icon: Settings, perm: "settings.view" },
+];
+
+const SECONDARY_NAV: { label: string; items: NavItem[] }[] = [
   {
-    label: "Operations",
-    items: [
-      { to: "/orders", label: "Orders", icon: ClipboardList, perm: "orders.view" },
-      { to: "/tables", label: "Tables", icon: Table2, perm: "tables.view" },
-      { to: "/billing", label: "Billing", icon: Receipt, perm: "billing.view" },
-      { to: "/kitchen/board", label: "Kitchen", icon: Soup, perm: "kot.view" },
-      { to: "/menu", label: "Menu", icon: ShoppingBag, perm: "menu.view" },
-    ],
+    label: "Overview",
+    items: [{ to: "/dashboard", label: "Restaurant overview", icon: LayoutDashboard, perm: "dashboard.view" }],
   },
   {
-    label: "Finance",
+    label: "Floor & service",
     items: [
+      { to: "/tables", label: "Tables", icon: Table2, perm: "tables.view" },
       { to: "/invoices", label: "Invoices", icon: FileText, perm: "billing.view" },
       { to: "/payments", label: "Payments", icon: CreditCard, perm: "payments.view" },
       { to: "/expenses", label: "Expenses", icon: Wallet, perm: "expenses.view" },
     ],
   },
   {
-    label: "Supply chain",
+    label: "Stock & menu tools",
     items: [
-      { to: "/inventory", label: "Inventory", icon: Package, perm: "inventory.view" },
       { to: "/suppliers", label: "Suppliers", icon: Truck, perm: "suppliers.view" },
+      { to: "/imports", label: "Smart Import", icon: FileUp, perm: "imports.view" },
     ],
   },
   {
     label: "People",
     items: [
-      { to: "/customers", label: "Customers", icon: Users, perm: "customers.view" },
-      { to: "/employees", label: "Employees", icon: UserRound, perm: "employees.view" },
+      { to: "/customers", label: "Customers", icon: UserRound, perm: "customers.view" },
       { to: "/attendance", label: "Attendance", icon: CalendarCheck, perm: "attendance.view" },
     ],
   },
@@ -58,7 +68,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Insights",
     items: [
       { to: "/analytics", label: "Analytics", icon: BarChart3, perm: "analytics.view" },
-      { to: "/reports", label: "Reports", icon: FileBarChart, perm: "reports.view" },
       { to: "/audit", label: "Activity log", icon: Activity, perm: "audit.view" },
     ],
   },
@@ -67,17 +76,15 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/branches", label: "Branches", icon: Building2, perm: "branches.view" },
       { to: "/integrations", label: "Integrations", icon: Plug, perm: "integrations.view" },
-      { to: "/settings", label: "Settings", icon: Settings, perm: "settings.view" },
+      { to: "/documents", label: "Documents", icon: FolderOpen, perm: "documents.view" },
+      { to: "/help", label: "Help & Support", icon: HelpCircle, perm: "help.view" },
     ],
   },
   {
-    label: "Setup & help",
+    label: "KAROBIX setup",
     items: [
-      { to: "/imports", label: "Smart Import", icon: FileUp, perm: "imports.view" },
-      { to: "/documents", label: "Documents", icon: FolderOpen, perm: "documents.view" },
       { to: "/onboarding-tracker", label: "Onboarding tracker", icon: Rocket, perm: "onboarding.manage" },
       { to: "/implementation", label: "Implementation", icon: Wrench, perm: "implementation.access" },
-      { to: "/help", label: "Help & Support", icon: HelpCircle, perm: "help.view" },
     ],
   },
 ];
@@ -290,17 +297,54 @@ export default function AdminLayout() {
   if (!me) return null;
 
   const isBranchPinned = me.role?.scope === "branch";
-  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || can(i.perm)) })).filter((g) => g.items.length > 0);
+  const roleCode = me.role?.code ?? "";
+  const specialistShell = roleCode === "implementation_specialist";
+  const isWaiter = roleCode === "waiter";
+  // Waiter ordering lives in KAROBIX Go, so the shared POS tile is hidden for waiters.
+  const primaryItems = specialistShell ? [] : PRIMARY_NAV.filter((i) => (!i.perm || can(i.perm)) && !(isWaiter && i.to === "/pos"));
+  const primaryPaths = new Set(PRIMARY_NAV.map((i) => i.to));
+  // Secondary groups avoid repeating anything already shown as a primary area.
+  const secondaryGroups = specialistShell
+    ? [{ label: "KAROBIX setup", items: [{ to: "/implementation", label: "Customer setups", icon: Wrench, perm: "implementation.access" }, { to: "/help", label: "Help & Support", icon: HelpCircle, perm: "help.view" }] }]
+        .map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || can(i.perm)) })).filter((g) => g.items.length > 0)
+    : SECONDARY_NAV.map((g) => ({ ...g, items: g.items.filter((i) => (!i.perm || can(i.perm)) && !primaryPaths.has(i.to)) })).filter((g) => g.items.length > 0);
   const activeBranch = me.branches.find((b) => b.id === branchId);
+  const homePath = specialistShell ? "/implementation" : isWaiter ? "/go/tables" : "/dashboard";
+
+  const navLink = (item: NavItem, primary = false) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        title={item.label}
+        className={({ isActive }) =>
+          cx(
+            "kb-side-link relative flex items-center gap-2.5 rounded-[7px] transition-colors",
+            primary ? "min-h-[46px] px-3 text-[14px]" : "min-h-[40px] px-2.5 text-[13px]",
+            isActive ? "active font-bold" : "font-medium",
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <Icon className={cx(primary ? "h-[18px] w-[18px]" : "h-[16px] w-[16px]", "shrink-0", isActive ? "text-white" : "text-[#9fc4b3]")} aria-hidden="true" />
+            <span className="kb-side-label truncate">{item.label}</span>
+          </>
+        )}
+      </NavLink>
+    );
+  };
 
   const sidebar = (
-    <div className="k-dark flex h-full flex-col bg-ink-900 text-[#E8E1DB]">
+    <div className="pos-sidebar flex h-full flex-col">
       <div className="flex min-h-[64px] items-center justify-between gap-2 px-4 py-4">
-        <Link to={me.role?.code === "implementation_specialist" ? "/implementation" : "/dashboard"} className="flex items-center gap-2.5">
+        <Link to={homePath} className="flex items-center gap-2.5">
           <img src="/logo.svg" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-lg" />
           <div className="kb-side-brand-text leading-tight">
             <div className="text-[15px] font-extrabold tracking-[0.06em] text-white">{BRAND.name}</div>
-            <div className="max-w-[150px] truncate text-[11px] font-medium text-[#C4B8AD]">{BRAND.controlName.replace(BRAND.name, "").trim() || "Control"} · {me.tenant?.trade_name ?? me.tenant?.name ?? "Workspace"}</div>
+            <div className="max-w-[150px] truncate text-[11px] font-medium text-[#9fc4b3]">{me.tenant?.trade_name ?? me.tenant?.name ?? "Restaurant"}</div>
           </div>
         </Link>
         <button onClick={() => setMobileOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-white/10 lg:hidden" aria-label="Close menu"><X className="h-4 w-4" /></button>
@@ -321,49 +365,33 @@ export default function AdminLayout() {
           </select>
         </div>
       )}
-      <nav className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
-        {groups.map((g) => (
-          <div key={g.label} className="mb-4">
-            <p className="kb-side-group mb-1.5 border-t border-[#3B3530] px-2.5 pt-3 text-[11.5px] font-semibold text-[#B3A89E] first:border-t-0 first:pt-0">{g.label}</p>
-            <div className="space-y-0.5">
-              {g.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    title={item.label}
-                    className={({ isActive }) =>
-                      cx(
-                        "kb-side-link relative flex min-h-[44px] items-center gap-2.5 rounded-[7px] py-2 pl-3 pr-2.5 text-[13px] transition-colors lg:min-h-[38px]",
-                        isActive ? "bg-primary-soft font-bold text-ink-950 before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:bg-brand-700" : "font-medium text-[#E0D8D0] hover:bg-white/10 hover:text-white",
-                      )
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <Icon className={cx("h-[17px] w-[17px] shrink-0", isActive ? "text-brand-800" : "text-[#C4B8AD]")} aria-hidden="true" />
-                        <span className="kb-side-label truncate">{item.label}</span>
-                      </>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </div>
+      <nav className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4" aria-label="Main navigation">
+        {primaryItems.length > 0 && (
+          <div className="mb-4">
+            <p className="kb-side-group mb-1.5 px-3 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#7fa592]">Work areas</p>
+            <div className="space-y-0.5">{primaryItems.map((item) => navLink(item, true))}</div>
+          </div>
+        )}
+        {secondaryGroups.map((g) => (
+          <div key={g.label} className="kb-side-group mb-3">
+            <p className="mb-1 px-2.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#7fa592]">{g.label}</p>
+            <div className="space-y-0.5">{g.items.map((item) => navLink(item))}</div>
           </div>
         ))}
-        <div className="kb-side-group mt-2 rounded-lg border border-[#4A433D] p-3">
-          <p className="text-[12px] font-semibold text-white">{BRAND.goName} waiter app</p>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-[#C4B8AD]">Works offline on a phone. Queued orders send when the network returns.</p>
-          {me.permissions.includes("go.access") ? (
-            <Link to="/go/tables" className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#F2BB8B] hover:underline">
+        {!specialistShell && me.permissions.includes("go.access") && (
+          <div className="kb-side-group mt-2 rounded-lg border border-white/10 bg-white/[0.04] p-3">
+            <p className="text-[12px] font-semibold text-white">{BRAND.goName} waiter app</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[#9fc4b3]">Table ordering on a phone. Queued orders send when the network returns.</p>
+            <Link to="/go/tables" className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#8fe0bd] hover:underline">
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> Open {BRAND.goName}
             </Link>
-          ) : (
-            <p className="mt-2 text-[11px] text-[#C4B8AD]">Available for waiter accounts.</p>
-          )}
-        </div>
+          </div>
+        )}
+        {me.isPlatformAdmin && (
+          <div className="kb-side-group mt-2">
+            <Link to="/platform" className="flex min-h-[40px] items-center gap-2 rounded-[7px] px-2.5 text-[13px] font-medium hover:bg-white/10"><Building2 className="h-4 w-4" /> Platform overview</Link>
+          </div>
+        )}
       </nav>
       <div className="border-t border-[#48413C] px-3 py-2.5">
         <div className="kb-side-group flex items-center justify-between gap-2">
@@ -398,24 +426,42 @@ export default function AdminLayout() {
     </div>
   );
 
-  // Mobile bottom navigation: the most-used screens, plus a "More" button that opens the full menu.
-  const specialistShell = me.role?.code === "implementation_specialist";
-  const bottomItems: { to?: string; label: string; icon: any; onClick?: () => void; active?: boolean }[] = specialistShell
+  // Mobile bottom navigation: role-specific daily actions plus "More" for the full menu.
+  const roleHome = (() => {
+    if (specialistShell) return { to: "/implementation", label: "Customers", icon: Wrench };
+    if (isWaiter) return { to: "/go/tables", label: "Tables", icon: Table2 };
+    if (roleCode === "kitchen") return { to: "/kitchen/board", label: "Kitchen", icon: Soup };
+    if (roleCode === "cashier") return { to: "/pos", label: "Take order", icon: PlusCircle };
+    if (roleCode === "inventory_manager") return { to: "/inventory", label: "Stock", icon: Package };
+    if (roleCode === "accountant") return { to: "/billing", label: "Billing", icon: Receipt };
+    if (roleCode === "auditor") return { to: "/reports", label: "Reports", icon: FileBarChart };
+    return { to: "/orders", label: "Orders", icon: ClipboardList };
+  })();
+  const bottomCandidates: any[] = specialistShell
     ? [
         { to: "/implementation", label: "Customers", icon: Wrench },
         { to: "/help", label: "Help", icon: HelpCircle },
         { label: "More", icon: MoreHorizontal, onClick: () => setMobileOpen(true), active: mobileOpen },
       ]
-    : ([
-        can("dashboard.view") && { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-        can("orders.view") && { to: "/orders", label: "Orders", icon: ClipboardList },
-        can("billing.view") && { to: "/billing", label: "Billing", icon: Receipt },
-        can("kot.view") ? { to: "/kitchen/board", label: "Kitchen", icon: Soup } : can("tables.view") ? { to: "/tables", label: "Tables", icon: Table2 } : null,
+    : [
+        roleHome,
+        can("billing.view") && roleCode !== "accountant" && { to: "/billing", label: "Billing", icon: Receipt },
+        can("kot.view") && roleCode !== "kitchen" && { to: "/kitchen/board", label: "Kitchen", icon: Soup },
+        can("orders.create") && roleCode !== "cashier" && !isWaiter && { to: "/pos", label: "Take order", icon: PlusCircle },
+        can("dashboard.view") && roleCode === "owner" && { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
         { label: "More", icon: MoreHorizontal, onClick: () => setMobileOpen(true), active: mobileOpen },
-      ].filter(Boolean) as any[]);
+      ];
+  const seenTo = new Set<string>();
+  const bottomItems = bottomCandidates.filter((i) => {
+    if (!i) return false;
+    const key = i.to ?? `action:${i.label}`;
+    if (seenTo.has(key)) return false;
+    seenTo.add(key);
+    return true;
+  }).slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="pos-shell min-h-screen bg-canvas">
       {/* Desktop sidebar */}
       <aside className="kb-sidebar no-print fixed inset-y-0 left-0 z-40 hidden lg:block">{sidebar}</aside>
       {/* Mobile drawer */}
@@ -433,7 +479,7 @@ export default function AdminLayout() {
             <a href={MARKETING_SITE_ORIGIN} className="underline underline-offset-2">karobix.in</a>
           </div>
         )}
-        <header className="kb-header no-print safe-top sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-white px-2 sm:gap-3 sm:px-5">
+        <header className="kb-header pos-topbar no-print safe-top sticky top-0 z-30 flex items-center gap-2 border-b border-line px-2 sm:gap-3 sm:px-5">
           <button type="button" onClick={() => setMobileOpen(true)} className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-800 hover:bg-brand-50 lg:hidden" aria-label="Open navigation menu" aria-expanded={mobileOpen}><MenuIcon className="h-5 w-5" aria-hidden="true" /> Menu</button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 lg:hidden">

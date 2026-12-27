@@ -3881,3 +3881,127 @@ html:has(.mk-site) body {
     animation: none !important;
   }
 }
+
+/* ============================================================
+   KAROBIX POS operations theme
+   A distinct graphite + herb-green work surface for the commercial app.
+   Marketing and the guided demo keep their own identity.
+   ============================================================ */
+.pos-shell {
+  --color-primary: #0f6b4f;
+  --color-primary-soft: #dcefe6;
+  --color-canvas: #eef1ed;
+  --color-surface: #ffffff;
+  --color-ink: #17231d;
+  --color-muted: #5d6c63;
+  --color-line: #dbe2dc;
+  --color-line-strong: #7c8c82;
+  --color-success: #157a52;
+  --color-warning: #b86e0c;
+  --color-error: #b83f38;
+  --color-brand-50: #f1f7f4;
+  --color-brand-100: #dcefe6;
+  --color-brand-200: #b9dfcf;
+  --color-brand-300: #8acab1;
+  --color-brand-400: #52ae8c;
+  --color-brand-500: #0f6b4f;
+  --color-brand-600: #0c5c44;
+  --color-brand-700: #094c38;
+  --color-brand-800: #083f2f;
+  --color-brand-900: #073528;
+  --color-ink-50: #f5f7f5;
+  --color-ink-100: #e9eeea;
+  --color-ink-200: #d7dfd9;
+  --color-ink-300: #bac6be;
+  --color-ink-400: #8c9b92;
+  --color-ink-500: #5d6c63;
+  --color-ink-600: #48564e;
+  --color-ink-700: #37433c;
+  --color-ink-800: #253129;
+  --color-ink-900: #17231d;
+  --color-ink-950: #0d1612;
+  --color-slate-50: #f5f7f5;
+  --color-slate-100: #e9eeea;
+  --color-slate-200: #dbe2dc;
+  --color-slate-300: #c2cdc5;
+  --color-slate-400: #9aa8a0;
+  --color-slate-500: #66756c;
+  --color-slate-600: #4f5e55;
+  --color-slate-700: #3b4840;
+  --color-slate-800: #28352d;
+  --color-slate-900: #17231d;
+  --color-slate-950: #0d1612;
+  --kb-panel-r: 8px;
+  --kb-row-pad-y: 10px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+.pos-shell .kb-panel { box-shadow: 0 1px 0 rgba(16, 32, 25, 0.04); }
+.pos-shell .pos-sidebar {
+  background: #10231c;
+  color: #e6efe9;
+}
+.pos-shell .pos-sidebar a { color: #c8d8ce; }
+.pos-shell .pos-sidebar a:hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
+.pos-shell .pos-sidebar a.active { background: #0f6b4f; color: #ffffff; }
+.pos-shell .pos-topbar {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-line);
+}
+.pos-shell .pos-action-tile {
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  border-radius: 8px;
+  min-height: 72px;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.pos-shell .pos-action-tile:hover { border-color: var(--color-brand-500); background: var(--color-brand-50); }
+.pos-keypad-btn { min-height: 48px; }
+.pos-product-tile { min-height: 96px; text-align: left; }
+
+/* Thermal receipt & KOT preview paper. 58mm and 80mm have different character grids. */
+.thermal-paper {
+  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #ffffff;
+  color: #000000;
+  padding: 6mm 4mm;
+  box-shadow: 0 8px 28px rgba(13, 22, 18, 0.18);
+  border: 1px solid #cfd6d0;
+  white-space: pre;
+  line-height: 1.32;
+  margin: 0 auto;
+  max-width: 100%;
+  overflow-x: auto;
+  box-sizing: border-box;
+}
+/* Font sizes are chosen so 32 characters fit inside 58mm and 42 characters inside 80mm, including paper padding. */
+.thermal-paper[data-width="58"] { width: 58mm; font-size: 9.4px; padding: 5mm 4mm; }
+.thermal-paper[data-width="80"] { width: 80mm; font-size: 10.5px; padding: 6mm 4mm; }
+
+@media print {
+  body.thermal-print-active * {
+    visibility: hidden !important;
+  }
+  body.thermal-print-active .thermal-print-target,
+  body.thermal-print-active .thermal-print-target * {
+    visibility: visible !important;
+  }
+  body.thermal-print-active .thermal-print-target {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 2mm !important;
+    margin: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
+    font-family: "Courier New", monospace !important;
+    white-space: pre !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .thermal-print-target[data-width="58"] { width: 58mm !important; font-size: 9.6px !important; line-height: 1.3 !important; }
+  .thermal-print-target[data-width="80"] { width: 80mm !important; font-size: 10.7px !important; line-height: 1.32 !important; }
+}

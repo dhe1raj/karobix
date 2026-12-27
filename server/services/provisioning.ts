@@ -3,6 +3,14 @@ import { logAudit } from "../lib/audit";
 import { createInvitation } from "../lib/import-types";
 import { sendInvitationEmail, type MailResult } from "../lib/mailer";
 import { fail, isEmail, isValidGstin, now, optStr, reqBool, reqInt, reqStr, uid } from "../lib/util";
+import {
+  channelsForServiceModes,
+  defaultPosPreferences,
+  normalizePosPreferences,
+  posPreferencesFromJson,
+  serviceModesForPreferences,
+  type PosPreferences,
+} from "./pos-preferences";
 
 export const SERVICE_MODES = ["TABLE", "COUNTER"] as const;
 export type ServiceMode = (typeof SERVICE_MODES)[number];
@@ -129,6 +137,7 @@ export interface ProvisionInput {
   serviceChargeEnabled?: boolean;
   serviceChargeBps?: number;
   serviceModes: ServiceMode[];
+  posPreferences: PosPreferences;
   planCode: "starter" | "growth" | "pro";
 }
 
@@ -145,8 +154,11 @@ export function parseProvisionInput(body: any): ProvisionInput {
     gstin = g;
   }
   const rawModes = body.serviceModes === undefined ? ["TABLE", "COUNTER"] : body.serviceModes;
-  const serviceModes = parseServiceModes(rawModes);
-  if (!serviceModes.length) fail(400, "Choose at least one service mode: table service or counter service", "VALIDATION");
+  const requestedModes = parseServiceModes(rawModes);
+  if (!requestedModes.length) fail(400, "Choose at least one service mode: table service or counter service", "VALIDATION");
+  // Owner preferences are the source of truth: order channels drive the service-mode guard.
+  const posPreferences = normalizePosPreferences(body.posPreferences, defaultPosPreferences(requestedModes));
+  const serviceModes = serviceModesForPreferences(posPreferences);
   if (Array.isArray(rawModes) && rawModes.some((m: unknown) => String(m).toUpperCase() === "QR")) {
     fail(400, "Guest QR self-ordering is not available yet. Choose table service or counter service.", "VALIDATION");
   }
@@ -179,6 +191,7 @@ export function parseProvisionInput(body: any): ProvisionInput {
     serviceChargeEnabled,
     serviceChargeBps: serviceChargeEnabled ? serviceChargeBps : 0,
     serviceModes,
+    posPreferences,
     planCode,
   };
 }
@@ -240,6 +253,7 @@ export interface ProvisionResult {
   ownerName: string;
   ownerEmail: string;
   serviceModes: ServiceMode[];
+  posPreferences: PosPreferences;
   menuItemsCreated: number;
   invitation: { id: string; expiresAt: string; inviteUrl: string; emailConfigured: boolean; emailSent: boolean; emailError?: string };
 }
@@ -268,12 +282,12 @@ export async function provisionRestaurant(actor: PlatformActor, input: Provision
     // 'trial' is the existing schema value used while a KAROBIX workspace is being onboarded.
     await run(`INSERT INTO tenants (id, slug, name, status, is_demo, created_at) VALUES (?,?,?,?,?,?)`, tenantId, slug, input.businessName, "trial", 0, ts);
     await run(
-      `INSERT INTO business_profiles (id, tenant_id, legal_name, trade_name, gstin, pan, category, currency, currency_symbol, timezone, country, state_code, address_line1, city, state, pincode, phone, email, invoice_prefix, invoice_next_seq, service_charge_enabled, service_charge_bps, loyalty_enabled, loyalty_points_per_100_paise, loyalty_point_value_paise, payment_methods_json, service_modes_json, onboarding_complete, updated_at, created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO business_profiles (id, tenant_id, legal_name, trade_name, gstin, pan, category, currency, currency_symbol, timezone, country, state_code, address_line1, city, state, pincode, phone, email, invoice_prefix, invoice_next_seq, service_charge_enabled, service_charge_bps, loyalty_enabled, loyalty_points_per_100_paise, loyalty_point_value_paise, payment_methods_json, service_modes_json, pos_preferences_json, onboarding_complete, updated_at, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       uid(), tenantId, input.legalName ?? input.businessName, input.businessName, input.gstin ?? null, input.pan ?? null, input.category ?? "restaurant",
       "INR", "₹", "Asia/Kolkata", "India", input.stateCode ?? null, input.addressLine1, input.city, input.state, input.pincode,
       input.phone ?? null, input.ownerEmail, invoicePrefix, 1, input.serviceChargeEnabled ? 1 : 0, input.serviceChargeBps ?? 0,
-      0, 0, 0, JSON.stringify(["CASH", "UPI", "CARD"]), JSON.stringify(input.serviceModes), 0, ts, ts,
+      0, 0, 0, JSON.stringify(["CASH", "UPI", "CARD"]), JSON.stringify(input.serviceModes), JSON.stringify(input.posPreferences), 0, ts, ts,
     );
     await run(
       `INSERT INTO branches (id, tenant_id, name, code, address, city, phone, gstin, state_code, open_time, close_time, invoice_prefix, is_active, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -331,7 +345,7 @@ export async function provisionRestaurant(actor: PlatformActor, input: Provision
     eventType: "ORGANISATION_PROVISIONED",
     entityType: "tenant",
     entityId: tenantId,
-    metadata: { businessName: input.businessName, branchName: input.branchName, ownerEmail: input.ownerEmail, serviceModes: input.serviceModes, planCode: input.planCode, menuItemsCreated: (input.initialMenu ?? []).length },
+    metadata: { businessName: input.businessName, branchName: input.branchName, ownerEmail: input.ownerEmail, serviceModes: input.serviceModes, orderChannels: input.posPreferences.orderChannels, printerWidth: input.posPreferences.printer.width, planCode: input.planCode, menuItemsCreated: (input.initialMenu ?? []).length },
     ip: actor.ip ?? null,
     correlationId: actor.correlationId ?? null,
   });
@@ -344,6 +358,7 @@ export async function provisionRestaurant(actor: PlatformActor, input: Provision
     ownerName: input.ownerName,
     ownerEmail: input.ownerEmail,
     serviceModes: input.serviceModes,
+    posPreferences: input.posPreferences,
     menuItemsCreated: (input.initialMenu ?? []).length,
     invitation: {
       id: inv.id,
@@ -496,11 +511,13 @@ export async function createBranchForTenant(actor: PlatformActor, tenantId: stri
   return { id, name, code };
 }
 
-export async function updateTenantSettings(actor: PlatformActor, tenantId: string, body: any): Promise<{ serviceModes: ServiceMode[] }> {
+export async function updateTenantSettings(actor: PlatformActor, tenantId: string, body: any): Promise<{ serviceModes: ServiceMode[]; posPreferences: PosPreferences }> {
   const tenant = await requirePlatformTenant(tenantId);
-  const profile = await get<any>(`SELECT service_modes_json FROM business_profiles WHERE tenant_id = ?`, tenantId);
+  const profile = await get<any>(`SELECT service_modes_json, pos_preferences_json FROM business_profiles WHERE tenant_id = ?`, tenantId);
   if (!profile) fail(404, "Business profile not found", "NOT_FOUND");
   let next = serviceModesFromJson(profile.service_modes_json);
+  let prefs = posPreferencesFromJson(profile.pos_preferences_json, profile.service_modes_json);
+  let changed = false;
   if (body.serviceModes !== undefined) {
     if (Array.isArray(body.serviceModes) && body.serviceModes.some((m: unknown) => String(m).toUpperCase() === "QR")) {
       fail(400, "Guest QR self-ordering is not available yet. Choose table service or counter service.", "VALIDATION");
@@ -508,7 +525,19 @@ export async function updateTenantSettings(actor: PlatformActor, tenantId: strin
     const modes = parseServiceModes(body.serviceModes);
     if (!modes.length) fail(400, "Choose at least one service mode: table service or counter service", "VALIDATION");
     next = modes;
-    await run(`UPDATE business_profiles SET service_modes_json = ?, updated_at = ? WHERE tenant_id = ?`, JSON.stringify(next), now(), tenantId);
+    prefs = { ...prefs, orderChannels: channelsForServiceModes(modes) };
+    changed = true;
+  }
+  if (body.posPreferences !== undefined) {
+    prefs = normalizePosPreferences(body.posPreferences, prefs);
+    next = serviceModesForPreferences(prefs);
+    changed = true;
+  }
+  if (changed) {
+    await run(
+      `UPDATE business_profiles SET service_modes_json = ?, pos_preferences_json = ?, updated_at = ? WHERE tenant_id = ?`,
+      JSON.stringify(next), JSON.stringify(prefs), now(), tenantId,
+    );
   }
   await logAudit({
     tenantId,
@@ -517,17 +546,17 @@ export async function updateTenantSettings(actor: PlatformActor, tenantId: strin
     eventType: "TENANT_SETTINGS_UPDATED_BY_PLATFORM",
     entityType: "tenant",
     entityId: tenantId,
-    metadata: { businessName: tenant.name, serviceModes: next },
+    metadata: { businessName: tenant.name, serviceModes: next, orderChannels: prefs.orderChannels, printerWidth: prefs.printer.width },
     ip: actor.ip ?? null,
     correlationId: actor.correlationId ?? null,
   });
-  return { serviceModes: next };
+  return { serviceModes: next, posPreferences: prefs };
 }
 
 export async function listPlatformTenants(): Promise<any> {
   const rows = await all<any>(
     `SELECT t.id, t.name, t.slug, t.status, t.is_demo, t.created_at,
-            bp.trade_name, bp.onboarding_complete, bp.service_modes_json, bp.gstin, bp.city, bp.phone, bp.email AS business_email,
+            bp.trade_name, bp.onboarding_complete, bp.service_modes_json, bp.pos_preferences_json, bp.gstin, bp.city, bp.phone, bp.email AS business_email,
             (SELECT COUNT(*) FROM branches b WHERE b.tenant_id = t.id) AS branches,
             (SELECT COUNT(*) FROM employees e WHERE e.tenant_id = t.id AND e.is_active = 1) AS employees,
             (SELECT COUNT(*) FROM invoices i WHERE i.tenant_id = t.id AND i.status != 'CANCELLED') AS invoices,
@@ -545,6 +574,7 @@ export async function listPlatformTenants(): Promise<any> {
     onboarding_complete: !!t.onboarding_complete,
     is_demo: !!t.is_demo,
     serviceModes: serviceModesFromJson(t.service_modes_json),
+    posPreferences: posPreferencesFromJson(t.pos_preferences_json, t.service_modes_json),
     owner_email: t.owner_active_email ?? t.owner_email ?? null,
     owner_activated: !!t.owner_active_email,
   }));

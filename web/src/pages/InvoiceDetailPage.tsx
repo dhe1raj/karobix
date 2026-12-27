@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Ban, CheckCircle2, CreditCard, Printer, RotateCcw, ShieldAlert, Zap } from "lucide-react";
 import { ApiError, errorMessage, get, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -8,6 +8,7 @@ import { bpsLabel, fmtDateTime, humanize, inr, paiseToRupeeString, rupeesToPaise
 import {
   Badge, Button, Card, ErrorBanner, Field, InfoNote, Input, LoadingBlock, Modal, ModeBadge, SectionCard, Select, Textarea, cx, toneForStatus,
 } from "../components/ui";
+import ThermalPrintModal from "../components/ThermalPrintModal";
 
 const METHOD_LABEL: Record<string, string> = { CASH: "Cash", UPI: "UPI", CARD: "Card", OTHER: "Other" };
 
@@ -17,9 +18,11 @@ function uuid(): string {
 
 export default function InvoiceDetailPage() {
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { can } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const [printOpen, setPrintOpen] = useState(searchParams.get("receipt") === "1");
   const [invoice, setInvoice] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +56,14 @@ export default function InvoiceDetailPage() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (searchParams.get("receipt") === "1" && invoice) {
+      setPrintOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete("receipt");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, invoice, setSearchParams]);
   useEffect(() => {
     if (invoice) setAmount((a) => a || paiseToRupeeString(invoice.summary.due));
   }, [invoice]);
@@ -233,7 +244,7 @@ export default function InvoiceDetailPage() {
           {invoice.refund_status === "PARTIALLY_REFUNDED" && <Badge tone="amber" dot>Partially refunded</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" icon={<Printer className="h-3.5 w-3.5" />} onClick={() => window.print()}>Print / Save PDF</Button>
+          <Button variant="secondary" size="sm" icon={<Printer className="h-3.5 w-3.5" />} onClick={() => setPrintOpen(true)}>Print receipt</Button>
           {can("billing.cancel") && !isCancelled && invoice.status !== "PAID" && (
             <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" icon={<Ban className="h-3.5 w-3.5" />} onClick={() => setCancelOpen(true)}>Cancel invoice</Button>
           )}
@@ -593,6 +604,16 @@ export default function InvoiceDetailPage() {
           </div>
         )}
       </Modal>
+      <ThermalPrintModal
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+        kind="receipt"
+        invoice={invoice}
+        restaurantName={invoice.profile?.trade_name || invoice.profile?.legal_name}
+        branchName={branch.name}
+        title={`Customer receipt · ${invoice.invoice_number}`}
+        onPrint={(w) => post("/api/pos/print-events", { kind: "RECEIPT", id: invoice.id, width: w })}
+      />
     </div>
   );
 }

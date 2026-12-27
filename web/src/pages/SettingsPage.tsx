@@ -32,6 +32,9 @@ export default function SettingsPage() {
   const [taxForm, setTaxForm] = useState({ name: "", ratePct: "", isDefault: false, isActive: true });
   const [pwForm, setPwForm] = useState({ current: "", next: "", confirm: "" });
   const [resetOpen, setResetOpen] = useState(false);
+  const [posPrefs, setPosPrefs] = useState<any | null>(null);
+  const [posLoading, setPosLoading] = useState(false);
+  const [posError, setPosError] = useState<string | null>(null);
 
   const canManage = can("settings.manage");
 
@@ -50,6 +53,41 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const loadPosPrefs = useCallback(async () => {
+    setPosLoading(true);
+    setPosError(null);
+    try {
+      const res = await get("/api/pos/preferences");
+      setPosPrefs(res.preferences);
+    } catch (e) { setPosError(errorMessage(e)); } finally { setPosLoading(false); }
+  }, []);
+
+  useEffect(() => { if (tab === "pos") loadPosPrefs(); }, [tab, loadPosPrefs]);
+
+  const updPos = (fn: (draft: any) => void) => setPosPrefs((cur: any) => {
+    if (!cur) return cur;
+    const next = JSON.parse(JSON.stringify(cur));
+    fn(next);
+    return next;
+  });
+
+  const togglePosList = (key: "orderChannels" | "fulfilment", value: string) => updPos((d) => {
+    const list: string[] = Array.isArray(d[key]) ? d[key] : [];
+    d[key] = list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
+  });
+
+  const savePosPrefs = async () => {
+    if (!posPrefs) return;
+    if (!posPrefs.orderChannels?.length) return toast.warning("Choose at least one order channel: waiter or counter.");
+    if (!posPrefs.fulfilment?.length) return toast.warning("Choose at least one fulfilment type.");
+    setBusy("pos");
+    try {
+      const res = await put("/api/pos/preferences", { preferences: posPrefs });
+      setPosPrefs(res.preferences);
+      toast.success("POS and printing preferences saved. Order channels are synced.");
+    } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(null); }
+  };
 
   const upd = (k: string, v: any) => setP((prev: any) => ({ ...prev, [k]: v }));
 
@@ -126,6 +164,7 @@ export default function SettingsPage() {
   const tabs = [
     { id: "business", label: "Business profile" },
     { id: "billing", label: "Billing & tax" },
+    { id: "pos", label: "POS & printing" },
     { id: "loyalty", label: "Loyalty" },
     { id: "plan", label: "Plan" },
     { id: "account", label: "Account" },
@@ -240,6 +279,115 @@ export default function SettingsPage() {
                 )}
                 <p className="border-t border-line px-4 py-2.5 text-[11px] text-muted sm:px-5">Do not hardcode tax rates in operations - confirm applicable GST rates and HSN codes with your accountant. Invoices show a rate-wise tax summary.</p>
               </SectionCard>
+            </div>
+          )}
+
+          {tab === "pos" && (
+            <div className="space-y-4">
+              {posError && <ErrorBanner message={posError} onRetry={loadPosPrefs} />}
+              {posLoading && !posPrefs ? <LoadingBlock label="Loading POS preferences…" /> : posPrefs && (
+                <>
+                  <SectionCard title="How this restaurant takes orders" subtitle="Only enabled choices appear to staff in Take order and billing." bodyClassName="p-4 sm:p-5">
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <div className="rounded-[10px] border border-line bg-canvas p-3.5">
+                        <p className="mb-2 text-sm font-semibold text-ink-800">Order channels</p>
+                        <div className="space-y-2">
+                          {([["WAITER", "Waiter takes orders at tables"], ["COUNTER", "Counter / walk-up ordering"]] as const).map(([code, label]) => (
+                            <label key={code} className="flex items-start gap-2 text-xs text-ink-700">
+                              <input type="checkbox" disabled={!canManage} checked={posPrefs.orderChannels?.includes(code)} onChange={() => togglePosList("orderChannels", code)} className="mt-0.5 h-4 w-4" />
+                              <span><strong className="font-semibold text-ink-900">{label}</strong></span>
+                            </label>
+                          ))}
+                          <p className="text-[11px] text-muted">Guest QR self-ordering is not implemented and is not offered. Keep at least one channel enabled.</p>
+                        </div>
+                      </div>
+                      <div className="rounded-[10px] border border-line bg-canvas p-3.5">
+                        <p className="mb-2 text-sm font-semibold text-ink-800">Fulfilment types</p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                          {([["DINE_IN", "Dine-in"], ["TAKEAWAY", "Takeaway / parcel"], ["DELIVERY", "Delivery"]] as const).map(([code, label]) => (
+                            <label key={code} className="flex items-center gap-2 text-xs text-ink-700">
+                              <input type="checkbox" disabled={!canManage} checked={posPrefs.fulfilment?.includes(code)} onChange={() => togglePosList("fulfilment", code)} className="h-4 w-4" />
+                              <span>{label}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <p className="mt-2 text-[11px] text-muted">Dine-in needs a table. Takeaway and delivery go straight to the kitchen and bill.</p>
+                      </div>
+                    </div>
+                  </SectionCard>
+
+                  <SectionCard title="Kitchen, billing and staff model" subtitle="Recorded from the owner's preferences. Role permissions are assigned separately in Team." bodyClassName="p-4 sm:p-5">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field label="Kitchen process">
+                        <Select value={posPrefs.kitchenProcess} disabled={!canManage} onChange={(e) => updPos((d) => { d.kitchenProcess = e.target.value; })}>
+                          <option value="SINGLE">One kitchen</option>
+                          <option value="STATIONS">Kitchen stations (routing by product station)</option>
+                        </Select>
+                      </Field>
+                      <Field label="Who creates bills?" hint="Guidance for staff roles; billing permission is enforced by the server.">
+                        <Select value={posPrefs.billing?.billCreator} disabled={!canManage} onChange={(e) => updPos((d) => { d.billing.billCreator = e.target.value; })}>
+                          <option value="OWNER_MANAGER">Owner or manager</option>
+                          <option value="CASHIER">Cashier / counter operator</option>
+                          <option value="ANY_STAFF">Any trained staff member</option>
+                        </Select>
+                      </Field>
+                      <Field label="Who collects payment?">
+                        <Select value={posPrefs.billing?.paymentCollector} disabled={!canManage} onChange={(e) => updPos((d) => { d.billing.paymentCollector = e.target.value; })}>
+                          <option value="COUNTER">At the counter</option>
+                          <option value="WAITER">Waiter at the table</option>
+                          <option value="OWNER_MANAGER">Owner or manager</option>
+                        </Select>
+                      </Field>
+                      <Field label="Staff model">
+                        <Select value={posPrefs.staff?.staffModel} disabled={!canManage} onChange={(e) => updPos((d) => { d.staff.staffModel = e.target.value; })}>
+                          <option value="FLEXIBLE">Flexible team · one employee can do several duties</option>
+                          <option value="SPECIALIST">Specialist roles · dedicated staff per area</option>
+                        </Select>
+                      </Field>
+                    </div>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-[10px] border border-line bg-canvas p-3"><Toggle checked={!!posPrefs.billing?.waiterHandsBill} disabled={!canManage} onChange={(v) => updPos((d) => { d.billing.waiterHandsBill = v; })} label="Waiter hands the bill to the counter" hint="Default for table service." /></div>
+                      <div className="rounded-[10px] border border-line bg-canvas p-3"><Toggle checked={!!posPrefs.billing?.payAtTable} disabled={!canManage} onChange={(v) => updPos((d) => { d.billing.payAtTable = v; })} label="Payment collected at the table" hint="Waiter records the collection; no gateway is implied." /></div>
+                      <div className="rounded-[10px] border border-line bg-canvas p-3"><Toggle checked={!!posPrefs.staff?.dedicatedCashier} disabled={!canManage} onChange={(v) => updPos((d) => { d.staff.dedicatedCashier = v; })} label="Dedicated cashier" hint="Optional. Turn off when counter staff also take orders." /></div>
+                      <div className="rounded-[10px] border border-line bg-canvas p-3"><Toggle checked={!!posPrefs.staff?.dedicatedManager} disabled={!canManage} onChange={(v) => updPos((d) => { d.staff.dedicatedManager = v; })} label="Dedicated manager" hint="Optional for very small teams." /></div>
+                    </div>
+                    <Field label="Owner notes / special instructions" className="mt-4" hint="Training notes only. Do not store passwords or secrets here.">
+                      <Input value={posPrefs.notes ?? ""} disabled={!canManage} maxLength={400} onChange={(e) => updPos((d) => { d.notes = e.target.value; })} placeholder="e.g. Billing only at the counter; KOT to two kitchen printers" />
+                    </Field>
+                  </SectionCard>
+
+                  <SectionCard title="Thermal receipt printer" subtitle="Layouts are built for 58mm or 80mm rolls. Browser print is the verified output path; raw ESC/POS needs a local bridge." bodyClassName="p-4 sm:p-5">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field label="Paper roll width">
+                        <div className="flex gap-2">
+                          {([58, 80] as const).map((w) => (
+                            <button key={w} type="button" disabled={!canManage} aria-pressed={posPrefs.printer?.width === w} onClick={() => updPos((d) => { d.printer.width = w; })} className={cx("min-h-[44px] rounded-lg border px-4 text-sm font-semibold", posPrefs.printer?.width === w ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-white text-ink-700")}>
+                              {w}mm <span className="text-[11px] font-normal opacity-80">· {w === 58 ? "32" : "42"} chars</span>
+                            </button>
+                          ))}
+                        </div>
+                      </Field>
+                      <Field label="Printer connection">
+                        <Select value={posPrefs.printer?.connection} disabled={!canManage} onChange={(e) => updPos((d) => { d.printer.connection = e.target.value; })}>
+                          <option value="BROWSER">Standard browser print (OS printer driver)</option>
+                          <option value="USB">USB thermal printer</option>
+                          <option value="BLUETOOTH">Bluetooth thermal printer</option>
+                          <option value="LAN">LAN / Wi-Fi thermal printer</option>
+                        </Select>
+                        {posPrefs.printer?.connection !== "BROWSER" && <p className="mt-1.5 text-[11px] font-medium text-amber-800">This connection is recorded, but silent direct printing needs a local print bridge that is not included. Publishing uses browser print for now.</p>}
+                      </Field>
+                    </div>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                      <div className="rounded-[10px] border border-line bg-canvas p-3"><Toggle checked={!!posPrefs.printer?.customerReceipt} disabled={!canManage} onChange={(v) => updPos((d) => { d.printer.customerReceipt = v; })} label="Print customer receipt" hint="Bill layout on 58mm or 80mm paper." /></div>
+                      <div className="rounded-[10px] border border-line bg-canvas p-3"><Toggle checked={!!posPrefs.printer?.kitchenTicket} disabled={!canManage} onChange={(v) => updPos((d) => { d.printer.kitchenTicket = v; })} label="Print kitchen tickets (KOT)" hint="Separate layout with no prices or payment data." /></div>
+                      <Field label="Kitchen printers / stations"><Input type="number" min={1} max={6} disabled={!canManage} value={posPrefs.printer?.kitchenPrinters ?? 1} onChange={(e) => updPos((d) => { d.printer.kitchenPrinters = Math.max(1, Math.min(6, Number(e.target.value) || 1)); })} /></Field>
+                    </div>
+                    <div className="mt-4"><InfoNote tone="info">Physical printer compatibility is not verified without hardware. Open any bill and choose <strong>Print receipt</strong> to preview 58mm and 80mm layouts, or open the kitchen board and choose <strong>Print KOT</strong>.</InfoNote></div>
+                  </SectionCard>
+
+                  {canManage && <div className="flex justify-end"><Button loading={busy === "pos"} onClick={savePosPrefs} icon={<Save className="h-4 w-4" />}>Save POS & printing preferences</Button></div>}
+                </>
+              )}
             </div>
           )}
 

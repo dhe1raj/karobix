@@ -117,6 +117,8 @@ export interface ProvisionOwnerOptions {
   invoicePrefix?: string;
   taxRateBps?: number;
   serviceModes?: string[];
+  posPreferences?: Record<string, unknown>;
+  initialMenu?: string;
   planCode?: string;
 }
 
@@ -163,6 +165,8 @@ export async function provisionOwnerViaPlatform(
       invoicePrefix: opts.invoicePrefix,
       taxRateBps: opts.taxRateBps ?? 500,
       serviceModes: opts.serviceModes ?? ["TABLE", "COUNTER"],
+      posPreferences: opts.posPreferences,
+      initialMenu: opts.initialMenu,
       planCode: opts.planCode ?? "starter",
     },
     pc,

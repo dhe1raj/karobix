@@ -43,7 +43,29 @@ const EMPTY_FORM = {
   tableService: true,
   counterService: true,
   initialMenu: "",
+  // Owner-preferred POS setup
+  fulfilDineIn: true,
+  fulfilTakeaway: true,
+  fulfilDelivery: true,
+  kitchenProcess: "SINGLE",
+  billCreator: "CASHIER",
+  paymentCollector: "COUNTER",
+  waiterHandsBill: true,
+  payAtTable: false,
+  dedicatedCashier: true,
+  dedicatedManager: true,
+  staffModel: "FLEXIBLE",
+  printerWidth: "80",
+  printerConnection: "BROWSER",
+  customerReceipt: true,
+  kitchenTicket: true,
+  kitchenPrinters: "1",
+  posNotes: "",
 };
+
+const SUMMARY_BILLER: Record<string, string> = { OWNER_MANAGER: "Owner or manager", CASHIER: "Cashier / counter operator", ANY_STAFF: "Any trained staff" };
+const SUMMARY_COLLECTOR: Record<string, string> = { COUNTER: "At the counter", WAITER: "Waiter at the table", OWNER_MANAGER: "Owner or manager" };
+const SUMMARY_CONNECTION: Record<string, string> = { BROWSER: "Browser print (OS driver)", USB: "USB (bridge needed for direct ESC/POS)", BLUETOOTH: "Bluetooth (bridge needed for direct ESC/POS)", LAN: "LAN / Wi-Fi (bridge needed for direct ESC/POS)" };
 
 const MODE_LABEL: Record<string, string> = { TABLE: "Table service", COUNTER: "Counter / walk-up" };
 
@@ -157,6 +179,22 @@ export default function PlatformProvisioning() {
     }
     if (!form.branchName.trim()) return setFormError("Enter the first branch name.");
     if (!modes.length) return setFormError("Choose at least one service mode: table service or counter service.");
+    const fulfilment: string[] = [];
+    if (form.fulfilDineIn) fulfilment.push("DINE_IN");
+    if (form.fulfilTakeaway) fulfilment.push("TAKEAWAY");
+    if (form.fulfilDelivery) fulfilment.push("DELIVERY");
+    if (!fulfilment.length) return setFormError("Choose at least one fulfilment type: dine-in, takeaway or delivery.");
+    const orderChannels = [form.tableService ? "WAITER" : null, form.counterService ? "COUNTER" : null].filter(Boolean);
+    const posPreferences = {
+      version: 1,
+      orderChannels,
+      fulfilment,
+      kitchenProcess: form.kitchenProcess,
+      billing: { billCreator: form.billCreator, paymentCollector: form.paymentCollector, waiterHandsBill: form.waiterHandsBill, payAtTable: form.payAtTable },
+      staff: { dedicatedCashier: form.dedicatedCashier, dedicatedManager: form.dedicatedManager, staffModel: form.staffModel },
+      printer: { width: Number(form.printerWidth) === 58 ? 58 : 80, connection: form.printerConnection, customerReceipt: form.customerReceipt, kitchenTicket: form.kitchenTicket, kitchenPrinters: Math.max(1, Math.min(6, Number(form.kitchenPrinters) || 1)) },
+      notes: form.posNotes.trim(),
+    };
     setFormBusy(true);
     try {
       const res = await post("/api/platform/tenants", {
@@ -180,6 +218,7 @@ export default function PlatformProvisioning() {
         serviceModes: modes,
         planCode: form.planCode,
         initialMenu: form.initialMenu,
+        posPreferences,
       });
       setFormOpen(false);
       setCopied(false);
@@ -459,7 +498,7 @@ export default function PlatformProvisioning() {
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Service modes</h3>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">A. How are orders taken? (order channels)</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex items-start gap-2 rounded-[10px] border border-line bg-canvas p-3 text-xs text-ink-700">
                 <input type="checkbox" checked={form.tableService} onChange={(e) => upd("tableService", e.target.checked)} className="mt-0.5 h-4 w-4" />
@@ -475,6 +514,117 @@ export default function PlatformProvisioning() {
               <input type="checkbox" checked={form.serviceChargeEnabled} onChange={(e) => upd("serviceChargeEnabled", e.target.checked)} className="h-4 w-4" /> Apply service charge to dine-in bills
             </label>
           </div>
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">B. What type of service? (fulfilment)</h3>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-sm text-ink-800"><input type="checkbox" checked={form.fulfilDineIn} onChange={(e) => upd("fulfilDineIn", e.target.checked)} className="h-4 w-4" /> Dine-in</label>
+              <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-sm text-ink-800"><input type="checkbox" checked={form.fulfilTakeaway} onChange={(e) => upd("fulfilTakeaway", e.target.checked)} className="h-4 w-4" /> Takeaway / parcel</label>
+              <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-sm text-ink-800"><input type="checkbox" checked={form.fulfilDelivery} onChange={(e) => upd("fulfilDelivery", e.target.checked)} className="h-4 w-4" /> Delivery</label>
+            </div>
+            <p className="mt-1.5 text-[11px] text-muted">Delivery records the order locally. No Swiggy, Zomato or other aggregator integration is implied.</p>
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">C. Kitchen workflow</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Kitchen process">
+                <Select value={form.kitchenProcess} onChange={(e) => upd("kitchenProcess", e.target.value)}>
+                  <option value="SINGLE">One kitchen</option>
+                  <option value="STATIONS">Multiple kitchen stations (route by product station)</option>
+                </Select>
+              </Field>
+              <div className="rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-xs text-ink-700">
+                <p className="font-semibold text-ink-900">Kitchen display</p>
+                <p className="mt-0.5">The kitchen board is always available to kitchen staff and refreshes every 3 seconds. Kitchen ticket printing is set in section F.</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">D. Billing behaviour</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Who creates bills?">
+                <Select value={form.billCreator} onChange={(e) => upd("billCreator", e.target.value)}>
+                  <option value="OWNER_MANAGER">Owner or manager</option>
+                  <option value="CASHIER">Cashier / counter operator</option>
+                  <option value="ANY_STAFF">Any trained staff</option>
+                </Select>
+              </Field>
+              <Field label="Who collects payment?">
+                <Select value={form.paymentCollector} onChange={(e) => upd("paymentCollector", e.target.value)}>
+                  <option value="COUNTER">At the counter</option>
+                  <option value="WAITER">Waiter at the table</option>
+                  <option value="OWNER_MANAGER">Owner or manager</option>
+                </Select>
+              </Field>
+            </div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-xs text-ink-700"><input type="checkbox" checked={form.waiterHandsBill} onChange={(e) => upd("waiterHandsBill", e.target.checked)} className="h-4 w-4" /> Waiter hands the bill to another employee</label>
+              <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-xs text-ink-700"><input type="checkbox" checked={form.payAtTable} onChange={(e) => upd("payAtTable", e.target.checked)} className="h-4 w-4" /> Payment collected at the table</label>
+            </div>
+            <p className="mt-1.5 text-[11px] text-muted">Billing is always server-enforced by permission. Assign Billing permissions in Team for the staff the owner chose; the counter operator can bill immediately when they have billing.create.</p>
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">E. Staff responsibilities</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Staff model">
+                <Select value={form.staffModel} onChange={(e) => upd("staffModel", e.target.value)}>
+                  <option value="FLEXIBLE">Flexible team · one employee can do several duties</option>
+                  <option value="SPECIALIST">Specialist roles · dedicated staff per area</option>
+                </Select>
+              </Field>
+              <div className="flex flex-col justify-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5">
+                <label className="flex items-center gap-2 text-xs text-ink-700"><input type="checkbox" checked={form.dedicatedCashier} onChange={(e) => upd("dedicatedCashier", e.target.checked)} className="h-4 w-4" /> Dedicated cashier (optional)</label>
+                <label className="flex items-center gap-2 text-xs text-ink-700"><input type="checkbox" checked={form.dedicatedManager} onChange={(e) => upd("dedicatedManager", e.target.checked)} className="h-4 w-4" /> Dedicated manager (optional)</label>
+              </div>
+            </div>
+            <p className="mt-1.5 text-[11px] text-muted">Only invite staff the restaurant actually has. A single employee can hold combined duties if their role permissions allow it.</p>
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">F. Thermal printer &amp; tickets</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Paper roll width">
+                <div className="flex gap-2">
+                  {([["58", "58mm"], ["80", "80mm"]] as const).map(([v, l]) => (
+                    <button key={v} type="button" aria-pressed={form.printerWidth === v} onClick={() => upd("printerWidth", v)} className={`min-h-[44px] rounded-lg border px-4 text-sm font-semibold ${form.printerWidth === v ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-white text-ink-700"}`}>{l}</button>
+                  ))}
+                </div>
+              </Field>
+              <Field label="Printer connection">
+                <Select value={form.printerConnection} onChange={(e) => upd("printerConnection", e.target.value)}>
+                  <option value="BROWSER">Standard browser print (OS driver)</option>
+                  <option value="USB">USB thermal printer</option>
+                  <option value="BLUETOOTH">Bluetooth thermal printer</option>
+                  <option value="LAN">LAN / Wi-Fi thermal printer</option>
+                </Select>
+              </Field>
+            </div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-xs text-ink-700"><input type="checkbox" checked={form.customerReceipt} onChange={(e) => upd("customerReceipt", e.target.checked)} className="h-4 w-4" /> Customer receipt</label>
+              <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-xs text-ink-700"><input type="checkbox" checked={form.kitchenTicket} onChange={(e) => upd("kitchenTicket", e.target.checked)} className="h-4 w-4" /> Kitchen order tickets (KOT)</label>
+              <Field label="Kitchen printers / stations"><Input type="number" min={1} max={6} value={form.kitchenPrinters} onChange={(e) => upd("kitchenPrinters", e.target.value)} /></Field>
+            </div>
+            {form.printerConnection !== "BROWSER" && <p className="mt-1.5 text-[11px] font-medium text-amber-800">Direct USB / Bluetooth / LAN ESC/POS output needs a local print bridge that KAROBIX does not ship yet. Until then staff use browser print with the 58mm or 80mm preview. No silent direct printing is claimed.</p>}
+            <Field label="Owner notes for the implementation team" className="mt-2"><Input value={form.posNotes} onChange={(e) => upd("posNotes", e.target.value)} maxLength={400} placeholder="e.g. One counter operator takes orders and bills; KOT to the kitchen printer" /></Field>
+          </div>
+
+          <div className="rounded-[10px] border border-brand-200 bg-brand-50 p-4">
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand-800"><CheckCircle2 className="h-4 w-4" /> G. Confirm the owner’s setup with the owner before creating</h3>
+            <dl className="grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Order method</dt><dd className="text-right font-semibold text-ink-900">{[form.tableService ? "Waiter at tables" : null, form.counterService ? "Counter / walk-up" : null].filter(Boolean).join(" + ") || "None selected"}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Fulfilment</dt><dd className="text-right font-semibold text-ink-900">{[form.fulfilDineIn ? "Dine-in" : null, form.fulfilTakeaway ? "Takeaway" : null, form.fulfilDelivery ? "Delivery" : null].filter(Boolean).join(", ") || "None selected"}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Kitchen workflow</dt><dd className="text-right font-semibold text-ink-900">{form.kitchenProcess === "STATIONS" ? "Kitchen stations + kitchen display" : "One kitchen + kitchen display"}{form.kitchenTicket ? " + KOT" : ""}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Billing responsibility</dt><dd className="text-right font-semibold text-ink-900">{SUMMARY_BILLER[form.billCreator]} · {SUMMARY_COLLECTOR[form.paymentCollector]}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Staff roles</dt><dd className="text-right font-semibold text-ink-900">{form.staffModel === "FLEXIBLE" ? "Flexible team" : "Specialist roles"}{form.dedicatedCashier ? " · cashier" : " · no dedicated cashier"}{form.dedicatedManager ? " · manager" : " · no dedicated manager"}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Receipt printing</dt><dd className="text-right font-semibold text-ink-900">{form.customerReceipt ? `${form.printerWidth}mm receipt` : "No customer receipt"} · {SUMMARY_CONNECTION[form.printerConnection]}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Kitchen ticket printing</dt><dd className="text-right font-semibold text-ink-900">{form.kitchenTicket ? `${form.printerWidth}mm KOT · ${form.kitchenPrinters || 1} printer(s)` : "KOT printing off"}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Tax configuration</dt><dd className="text-right font-semibold text-ink-900">Product GST {form.taxRatePct || "0"}% default · {form.serviceChargeEnabled ? `service charge ${form.serviceChargePct || "0"}%` : "no service charge"}</dd></div>
+            </dl>
+            <p className="mt-2 text-[11px] text-brand-900">QR ordering is not offered. Staff permissions for these duties are assigned in Team and enforced by the server.</p>
+          </div>
+
           <div>
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Initial menu (optional)</h3>
             <Field label="Menu lines" hint="One item per line: Category, Name, Price, Tax %, Veg. The header row is optional. Maximum 200 items. Leave empty to let the owner add the menu later.">

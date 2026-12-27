@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS business_profiles (
   loyalty_point_value_paise INTEGER NOT NULL DEFAULT 0,
   payment_methods_json TEXT NOT NULL DEFAULT '["CASH","UPI","CARD"]',
   service_modes_json TEXT NOT NULL DEFAULT '["TABLE","COUNTER"]',
+  pos_preferences_json TEXT NOT NULL DEFAULT '{}',
   onboarding_complete INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL,
   created_at TEXT NOT NULL

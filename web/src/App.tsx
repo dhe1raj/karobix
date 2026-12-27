@@ -26,6 +26,7 @@ const PasswordResetPage = lazy(() => import("./pages/PasswordResetPage"));
 const PlatformPage = lazy(() => import("./pages/PlatformPage"));
 const StaffLogin = lazy(() => import("./pages/StaffLogin"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const PosPage = lazy(() => import("./pages/PosPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const TablesPage = lazy(() => import("./pages/TablesPage"));
 const BillingPage = lazy(() => import("./pages/BillingPage"));
@@ -188,6 +189,7 @@ export default function App() {
           {/* Back-office admin */}
           <Route element={<AdminLayout />}>
             <Route path="/dashboard" element={<RequirePerm perm="dashboard.view"><DashboardPage /></RequirePerm>} />
+            <Route path="/pos" element={<RequirePerm perm="orders.create"><PosPage /></RequirePerm>} />
             <Route path="/orders" element={<RequirePerm perm="orders.view"><OrdersPage /></RequirePerm>} />
             <Route path="/tables" element={<RequirePerm perm="tables.view"><TablesPage /></RequirePerm>} />
             <Route path="/billing" element={<RequirePerm perm="billing.view"><BillingPage /></RequirePerm>} />

@@ -110,8 +110,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (me.isPlatformAdmin && !me.tenant) return "/platform";
     if (!me.tenant) return "/onboarding-tracker";
     const code = me.role?.code;
+    // Role-appropriate landing: each employee starts on their daily work surface.
     if (code === "waiter" && me.permissions.includes("go.access")) return "/go/tables";
     if (code === "kitchen" && me.permissions.includes("kot.view")) return "/kitchen/board";
+    if (code === "cashier" && me.permissions.includes("orders.create")) return "/pos";
+    if (code === "inventory_manager" && me.permissions.includes("inventory.view")) return "/inventory";
+    if (code === "accountant" && me.permissions.includes("billing.view")) return "/billing";
+    if (code === "auditor" && me.permissions.includes("reports.view")) return "/reports";
+    if (code === "branch_manager" && me.permissions.includes("orders.view")) return "/orders";
     if (me.permissions.includes("dashboard.view")) return "/dashboard";
     if (me.permissions.includes("billing.view")) return "/billing";
     if (me.permissions.includes("kot.view")) return "/kitchen/board";

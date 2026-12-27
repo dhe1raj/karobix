@@ -116,6 +116,7 @@ export default function DashboardPage() {
 
   const kitActive = live?.kitchen ? (live.kitchen.new ?? 0) + (live.kitchen.accepted ?? 0) + (live.kitchen.preparing ?? 0) : 0;
   const quickLinks = [
+    can("orders.create") && { to: "/pos", label: "Take order" },
     can("billing.create") && { to: "/billing", label: "New invoice" },
     can("menu.manage") && { to: "/menu?new=1", label: "Add product" },
     can("employees.manage") && { to: "/employees?new=1", label: "Add employee" },

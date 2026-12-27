@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, BellRing, Check, ChefHat, Clock3, LogOut, Printer, RefreshCw } from "lucide-react";
-import { errorMessage, get, patch } from "../lib/api";
+import { errorMessage, get, patch, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { elapsedMmSs, fmtDateTime } from "../lib/format";
 import { BRAND } from "../config";
 import { Badge, Button, EmptyState, ErrorBanner, LoadingBlock, cx, toneForStatus } from "../components/ui";
 import { KAROBIXNotification } from "../components/karobix";
+import ThermalPrintModal from "../components/ThermalPrintModal";
 
 const NEXT_ACTION: Record<string, { status: string; label: string }> = {
   NEW: { status: "ACCEPTED", label: "Accept ticket" },
@@ -101,7 +102,6 @@ export default function KitchenBoardPage() {
 
   const doPrint = (t: any) => {
     setPrintTicket(t);
-    window.setTimeout(() => { window.print(); }, 80);
   };
   const signOut = async () => { await logout(); navigate("/kitchen/login", { replace: true }); };
 
@@ -296,33 +296,16 @@ export default function KitchenBoardPage() {
         </main>
       </div>
 
-      {/* Print-only KOT */}
-      <div className="print-only print-area bg-white p-2 text-black">
-        {printTicket && (
-          <div style={{ fontFamily: "monospace", fontSize: 13, lineHeight: 1.5 }}>
-            <div style={{ textAlign: "center", fontWeight: 700, fontSize: 16 }}>{BRAND.name.toUpperCase()} KITCHEN - KOT</div>
-            <div style={{ textAlign: "center" }}>{data?.branch?.name}</div>
-            <div style={{ borderTop: "1px dashed #000", margin: "6px 0" }} />
-            <div>KOT #{printTicket.kot_no} · {printTicket.ticket_type}</div>
-            <div>Order: {printTicket.order_number}</div>
-            <div>{printTicket.table_number ? `Table: ${printTicket.table_number}` : `Type: ${printTicket.order_type}`}</div>
-            <div>Waiter: {printTicket.waiter_name ?? "-"}</div>
-            <div>Station: {printTicket.station_name}</div>
-            <div>Time: {fmtDateTime(printTicket.created_at)}</div>
-            <div style={{ borderTop: "1px dashed #000", margin: "6px 0" }} />
-            {(printTicket.items ?? []).map((it: any) => (
-              <div key={it.id} style={{ marginBottom: 4 }}>
-                <div style={{ fontWeight: 700 }}>{it.quantity} x {it.name}{it.variant_name ? ` (${it.variant_name})` : ""}</div>
-                {Array.isArray(it.modifiers) && it.modifiers.length > 0 && <div>  + {it.modifiers.map((m: any) => m.name).join(", ")}</div>}
-                {it.notes && <div style={{ fontWeight: 700 }}>  ** {it.notes} **</div>}
-              </div>
-            ))}
-            <div style={{ borderTop: "1px dashed #000", margin: "6px 0" }} />
-            {printTicket.notes && <div style={{ fontWeight: 700 }}>NOTE: {printTicket.notes}</div>}
-            <div style={{ textAlign: "center", marginTop: 8 }}>- End of KOT -</div>
-          </div>
-        )}
-      </div>
+      <ThermalPrintModal
+        open={!!printTicket}
+        onClose={() => setPrintTicket(null)}
+        kind="kot"
+        ticket={printTicket}
+        restaurantName={BRAND.name}
+        branchName={data?.branch?.name}
+        title={printTicket ? `Kitchen order ticket · KOT #${printTicket.kot_no}` : "Kitchen order ticket"}
+        onPrint={(w, ticketId) => post("/api/pos/print-events", { kind: "KOT", id: ticketId ?? printTicket?.id, width: w })}
+      />
     </div>
   );
 }
