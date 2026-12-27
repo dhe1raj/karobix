@@ -8,7 +8,7 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 // ---------- Button ----------
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dark" | "outline" | "warning";
 const BTN_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-brand-500 text-[#211e1b] hover:bg-brand-400 active:bg-brand-600",
+  primary: "bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700",
   secondary: "bg-white text-ink-800 border border-line-strong hover:bg-brand-50",
   ghost: "text-ink-700 hover:bg-brand-50 hover:text-ink-900",
   danger: "bg-red-600 text-white hover:bg-red-700",
@@ -444,7 +444,7 @@ export function PageHeader({ title, subtitle, actions, badge, kicker }: { title:
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-6">
       <div className="min-w-0 max-w-3xl">
-        {kicker && <div className="mb-1 text-[12px] font-semibold text-brand-800">{kicker}</div>}
+        {kicker && <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-brand-700">{kicker}</div>}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-bold text-ink-900">{title}</h1>
           {badge}

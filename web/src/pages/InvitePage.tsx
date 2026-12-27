@@ -43,7 +43,7 @@ export default function InvitePage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
+    <div className="pos-auth flex min-h-screen items-center justify-center bg-canvas p-4">
       <Card className="w-full max-w-md p-6">
         <Brand subtitle="Staff invitation" />
         {loading ? (

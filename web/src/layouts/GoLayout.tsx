@@ -132,7 +132,7 @@ function GoShell() {
   if (!me) return null;
 
   return (
-    <div className="kb-go-outer min-h-[100dvh] bg-[#F3E9DE] sm:flex sm:items-center sm:justify-center sm:p-5">
+    <div className="kb-go-outer pos-shell min-h-[100dvh] bg-[#f1ebe2] sm:flex sm:items-center sm:justify-center sm:p-5">
       <div className="kb-go-shell mx-auto flex h-[100dvh] w-full max-w-[440px] flex-col overflow-hidden bg-canvas sm:h-[min(900px,calc(100dvh-2.5rem))] sm:rounded-[18px] sm:shadow-xl sm:shadow-ink-900/15 sm:ring-1 sm:ring-line">
         {/* Waiter masthead: identity, place and shift. Tools sit on one row with 44px targets. */}
         <header className="safe-top shrink-0 border-b border-line bg-white">
@@ -177,7 +177,7 @@ function GoShell() {
           <div className="flex items-center gap-2 border-b border-brand-200 bg-primary-soft px-4 py-2">
             <Download className="h-3.5 w-3.5 shrink-0 text-brand-700" />
             <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink-800">Install {BRAND.goName} on this phone</span>
-            <button onClick={install} className="rounded-[6px] bg-brand-500 px-2.5 py-1.5 text-[11px] font-bold text-[#211e1b] active:bg-brand-600">Install</button>
+            <button onClick={install} className="rounded-[6px] bg-brand-500 px-2.5 py-1.5 text-[11px] font-bold text-white active:bg-brand-600">Install</button>
             <button onClick={dismissInstall} className="rounded-lg p-1 text-ink-500 active:bg-white/60" aria-label="Dismiss install prompt"><X className="h-3.5 w-3.5" /></button>
           </div>
         )}

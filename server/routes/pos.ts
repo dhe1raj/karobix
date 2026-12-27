@@ -21,7 +21,7 @@ posRoutes.get("/api/pos/preferences", authed, async (c) => {
   const preferences = profile
     ? posPreferencesFromJson(profile.pos_preferences_json, profile.service_modes_json)
     : defaultPosPreferences();
-  return c.json({ ok: true, preferences, serviceModes: serviceModesForPreferences(preferences) });
+  return c.json({ ok: true, configured: !!(profile && profile.pos_preferences_json), preferences, serviceModes: serviceModesForPreferences(preferences) });
 });
 
 /** Owners/company administrators can adjust permitted operating preferences after handover. */

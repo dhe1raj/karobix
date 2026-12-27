@@ -121,7 +121,7 @@ const KITCHEN_STAGES: { id: KitchenStatus; label: string }[] = [
 ];
 
 const btnPrimary =
-  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[8px] bg-brand-500 px-5 text-sm font-bold text-[#211e1b] transition-colors hover:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[8px] bg-brand-500 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:pointer-events-none disabled:opacity-50";
 const btnSecondary =
   "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[8px] border border-line-strong bg-white px-4 text-sm font-semibold text-ink-800 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:pointer-events-none disabled:opacity-50";
 const btnGhost =
@@ -292,13 +292,13 @@ export default function DemoJourney() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink-900">
-      <header className="sticky top-0 z-30 border-b border-line bg-[#fffaf4]/95 backdrop-blur">
+    <div className="demo-journey flex min-h-screen flex-col bg-canvas text-ink-900">
+      <header className="sticky top-0 z-30 border-b border-line bg-[#f7f4ee]/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <button type="button" onClick={() => go("welcome")} className="flex min-w-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
             <img src="/brand/karobix-mark.svg" alt="" width={34} height={34} className="h-[34px] w-[34px] shrink-0" />
             <span className="leading-tight">
-              <span className="block text-[15px] font-extrabold tracking-[0.08em] text-ink-900">KAROBIX</span>
+              <span className="block font-display text-[17px] font-semibold tracking-[0.03em] text-ink-900">KAROBIX</span>
               <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Guided demo</span>
             </span>
           </button>
@@ -333,7 +333,7 @@ export default function DemoJourney() {
                 >
                   <span
                     className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                      active ? "bg-brand-500 text-[#211e1b]" : done ? "bg-emerald-100 text-emerald-700" : "bg-ink-100 text-ink-600"
+                      active ? "bg-brand-500 text-white" : done ? "bg-emerald-100 text-emerald-700" : "bg-ink-100 text-ink-600"
                     }`}
                   >
                     {done ? <Check className="h-3 w-3" aria-hidden="true" /> : i + 1}
@@ -351,7 +351,7 @@ export default function DemoJourney() {
           <section className="grid gap-6 lg:grid-cols-[1.12fr_0.88fr] lg:items-center">
             <div>
               <Eyebrow>KAROBIX · Guided product demo</Eyebrow>
-              <h1 className="mt-3 max-w-2xl text-[34px] font-extrabold leading-[1.08] tracking-tight text-ink-900 sm:text-[46px]">
+              <h1 className="mt-3 max-w-2xl text-[38px] leading-[1.06] text-ink-900 sm:text-[50px]">
                 See a restaurant service run, step by step.
               </h1>
               <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-600">
@@ -704,7 +704,7 @@ export default function DemoJourney() {
                         return (
                           <li key={stage.id} className="text-center">
                             <div className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${
-                              reached ? "bg-brand-500 text-[#211e1b]" : "bg-ink-100 text-ink-500"
+                              reached ? "bg-brand-500 text-white" : "bg-ink-100 text-ink-500"
                             }`}>
                               {reached ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
                             </div>
@@ -854,7 +854,7 @@ export default function DemoJourney() {
                                 <span className="block text-[13.5px] font-bold text-ink-900">{mode.label}</span>
                                 <span className="mt-0.5 block text-[11px] text-muted">{mode.hint}</span>
                               </span>
-                              <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${active ? "border-brand-600 bg-brand-500 text-[#211e1b]" : "border-line-strong"}`}>
+                              <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${active ? "border-brand-600 bg-brand-500 text-white" : "border-line-strong"}`}>
                                 {active && <Check className="h-3 w-3" aria-hidden="true" />}
                               </span>
                             </button>

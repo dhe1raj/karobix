@@ -1,11 +1,46 @@
 @import "tailwindcss";
 
+/* Self-hosted app typography. CSP allows same-origin fonts only. */
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/newsreader-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/newsreader-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ============================================================
-   KAROBIX design system — pale orange identity
-   Every screen uses these central tokens.
+   KAROBIX design system — warm paper, espresso ink, burnt clay
+   Every screen uses these central tokens. Marketing owns its own palette.
    ============================================================ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
 
   /* Radius scale: controls 8px, panels 10px, dialogs 14px. Pills are limited to status counts. */
   --radius-md: 0.375rem;
@@ -22,55 +57,55 @@
   --shadow-2xl: 0 14px 32px rgba(41, 37, 33, 0.18);
 
   /* Core brand */
-  --color-primary: #e99652;
-  --color-primary-soft: #fce8d5;
-  --color-canvas: #fff8f1;
+  --color-primary: #b6562d;
+  --color-primary-soft: #f3e2d7;
+  --color-canvas: #f7f4ee;
   --color-surface: #ffffff;
-  --color-ink: #292521;
-  --color-muted: #79716b;
-  --color-line: #f0e2d5;
-  --color-line-strong: #8f8276;
-  --color-success: #25845b;
-  --color-warning: #d99536;
-  --color-error: #d34f4f;
+  --color-ink: #1d1a17;
+  --color-muted: #6e675e;
+  --color-line: #e8e1d6;
+  --color-line-strong: #9a9084;
+  --color-success: #2c6e52;
+  --color-warning: #c27a1e;
+  --color-error: #c2473f;
 
-  /* Brand ramp (pale orange → deep terracotta) */
-  --color-brand-50: #fef6ef;
-  --color-brand-100: #fce8d5;
-  --color-brand-200: #f8d4b4;
-  --color-brand-300: #f2bb8b;
-  --color-brand-400: #eda76a;
-  --color-brand-500: #e99652;
-  --color-brand-600: #d9803c;
-  --color-brand-700: #b5662e;
-  --color-brand-800: #8e5028;
-  --color-brand-900: #6e3f22;
+  /* Brand ramp (burnt clay → deep umber) */
+  --color-brand-50: #fbf5f0;
+  --color-brand-100: #f5e6dc;
+  --color-brand-200: #ebcab7;
+  --color-brand-300: #dda98d;
+  --color-brand-400: #cd8662;
+  --color-brand-500: #b6562d;
+  --color-brand-600: #9d4522;
+  --color-brand-700: #81381d;
+  --color-brand-800: #682f1b;
+  --color-brand-900: #54281a;
 
-  /* Charcoal ramp (text + navigation) */
-  --color-ink-50: #f7f4f1;
-  --color-ink-100: #efe9e3;
-  --color-ink-200: #ded5cc;
-  --color-ink-300: #c4b8ad;
-  --color-ink-400: #9c8f84;
-  --color-ink-500: #79716b;
-  --color-ink-600: #5f5751;
-  --color-ink-700: #48413c;
-  --color-ink-800: #35302c;
-  --color-ink-900: #292521;
-  --color-ink-950: #1b1815;
+  /* Espresso ramp (text + navigation) */
+  --color-ink-50: #f6f4f0;
+  --color-ink-100: #ece8e1;
+  --color-ink-200: #dcd6cc;
+  --color-ink-300: #c2b9ac;
+  --color-ink-400: #9c9284;
+  --color-ink-500: #6e675e;
+  --color-ink-600: #554f48;
+  --color-ink-700: #3f3a35;
+  --color-ink-800: #2b2723;
+  --color-ink-900: #1d1a17;
+  --color-ink-950: #12100e;
 
   /* Warm neutral replaces the old cool slate */
-  --color-slate-50: #fbf7f2;
-  --color-slate-100: #f6efe7;
-  --color-slate-200: #f0e2d5;
-  --color-slate-300: #e2d2c2;
-  --color-slate-400: #b3a89e;
-  --color-slate-500: #79716b;
-  --color-slate-600: #625a54;
-  --color-slate-700: #4e4742;
-  --color-slate-800: #3a3430;
-  --color-slate-900: #292521;
-  --color-slate-950: #1b1815;
+  --color-slate-50: #f7f5f1;
+  --color-slate-100: #efece6;
+  --color-slate-200: #e3ded5;
+  --color-slate-300: #cbc3b7;
+  --color-slate-400: #a69d90;
+  --color-slate-500: #6e675e;
+  --color-slate-600: #58524a;
+  --color-slate-700: #423d37;
+  --color-slate-800: #2d2925;
+  --color-slate-900: #1d1a17;
+  --color-slate-950: #12100e;
 
   /* Success (emerald) */
   --color-emerald-50: #eaf5ef;
@@ -149,6 +184,31 @@ label[for],
     letter-spacing: -0.01em;
   }
 
+  /* Editorial display face for app, auth and the public demo only. Marketing keeps its own type. */
+  .pos-shell h1,
+  .pos-auth h1,
+  .demo-journey h1,
+  .pos-shell .kb-display,
+  .pos-shell .kb-panel-head h2 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.018em;
+  }
+  .pos-shell h1,
+  .pos-auth h1,
+  .demo-journey h1 {
+    font-size: clamp(23px, 20px + 0.8vw, 32px);
+    line-height: 1.12;
+  }
+  .pos-shell .kb-panel-head h2 {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  .pos-auth .kb-display,
+  .demo-journey .kb-display {
+    font-family: var(--font-display);
+  }
+
   /* Grid and flex children must be allowed to shrink so wide tables scroll inside their panel, not the page. */
   main .grid > * {
     min-width: 0;
@@ -158,9 +218,10 @@ label[for],
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: "cv11", "ss01";
+  font-feature-settings: "ss01";
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
@@ -3883,71 +3944,122 @@ html:has(.mk-site) body {
 }
 
 /* ============================================================
-   KAROBIX POS operations theme
-   A distinct graphite + herb-green work surface for the commercial app.
-   Marketing and the guided demo keep their own identity.
+   KAROBIX operations theme
+   Warm paper, espresso navigation and burnt-clay accents.
+   Shared by app.karobix.in and the restaurant app on demo.karobix.in.
    ============================================================ */
 .pos-shell {
-  --color-primary: #0f6b4f;
-  --color-primary-soft: #dcefe6;
-  --color-canvas: #eef1ed;
+  --color-primary: #b6562d;
+  --color-primary-soft: #f3e2d7;
+  --color-canvas: #f7f4ee;
   --color-surface: #ffffff;
-  --color-ink: #17231d;
-  --color-muted: #5d6c63;
-  --color-line: #dbe2dc;
-  --color-line-strong: #7c8c82;
-  --color-success: #157a52;
-  --color-warning: #b86e0c;
-  --color-error: #b83f38;
-  --color-brand-50: #f1f7f4;
-  --color-brand-100: #dcefe6;
-  --color-brand-200: #b9dfcf;
-  --color-brand-300: #8acab1;
-  --color-brand-400: #52ae8c;
-  --color-brand-500: #0f6b4f;
-  --color-brand-600: #0c5c44;
-  --color-brand-700: #094c38;
-  --color-brand-800: #083f2f;
-  --color-brand-900: #073528;
-  --color-ink-50: #f5f7f5;
-  --color-ink-100: #e9eeea;
-  --color-ink-200: #d7dfd9;
-  --color-ink-300: #bac6be;
-  --color-ink-400: #8c9b92;
-  --color-ink-500: #5d6c63;
-  --color-ink-600: #48564e;
-  --color-ink-700: #37433c;
-  --color-ink-800: #253129;
-  --color-ink-900: #17231d;
-  --color-ink-950: #0d1612;
-  --color-slate-50: #f5f7f5;
-  --color-slate-100: #e9eeea;
-  --color-slate-200: #dbe2dc;
-  --color-slate-300: #c2cdc5;
-  --color-slate-400: #9aa8a0;
-  --color-slate-500: #66756c;
-  --color-slate-600: #4f5e55;
-  --color-slate-700: #3b4840;
-  --color-slate-800: #28352d;
-  --color-slate-900: #17231d;
-  --color-slate-950: #0d1612;
-  --kb-panel-r: 8px;
-  --kb-row-pad-y: 10px;
+  --color-ink: #1d1a17;
+  --color-muted: #6e675e;
+  --color-line: #e8e1d6;
+  --color-line-strong: #9a9084;
+  --color-success: #2c6e52;
+  --color-warning: #c27a1e;
+  --color-error: #c2473f;
+  --color-brand-50: #fbf5f0;
+  --color-brand-100: #f5e6dc;
+  --color-brand-200: #ebcab7;
+  --color-brand-300: #dda98d;
+  --color-brand-400: #cd8662;
+  --color-brand-500: #b6562d;
+  --color-brand-600: #9d4522;
+  --color-brand-700: #81381d;
+  --color-brand-800: #682f1b;
+  --color-brand-900: #54281a;
+  --color-ink-50: #f6f4f0;
+  --color-ink-100: #ece8e1;
+  --color-ink-200: #dcd6cc;
+  --color-ink-300: #c2b9ac;
+  --color-ink-400: #9c9284;
+  --color-ink-500: #6e675e;
+  --color-ink-600: #554f48;
+  --color-ink-700: #3f3a35;
+  --color-ink-800: #2b2723;
+  --color-ink-900: #1d1a17;
+  --color-ink-950: #12100e;
+  --color-slate-50: #f7f5f1;
+  --color-slate-100: #efece6;
+  --color-slate-200: #e3ded5;
+  --color-slate-300: #cbc3b7;
+  --color-slate-400: #a69d90;
+  --color-slate-500: #6e675e;
+  --color-slate-600: #58524a;
+  --color-slate-700: #423d37;
+  --color-slate-800: #2d2925;
+  --color-slate-900: #1d1a17;
+  --color-slate-950: #12100e;
+  --kb-panel-r: 10px;
+  --kb-row-pad-y: 11px;
   background: var(--color-canvas);
   color: var(--color-ink);
+  font-family: var(--font-sans);
 }
-.pos-shell .kb-panel { box-shadow: 0 1px 0 rgba(16, 32, 25, 0.04); }
+.pos-shell .kb-panel { box-shadow: 0 1px 2px rgba(29, 26, 23, 0.035); }
+.pos-shell .kb-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
 .pos-shell .pos-sidebar {
-  background: #10231c;
-  color: #e6efe9;
+  background: #191614;
+  color: #efe9df;
 }
-.pos-shell .pos-sidebar a { color: #c8d8ce; }
-.pos-shell .pos-sidebar a:hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
-.pos-shell .pos-sidebar a.active { background: #0f6b4f; color: #ffffff; }
+.pos-shell .pos-sidebar a { color: #d3cabd; }
+.pos-shell .pos-sidebar a:hover { background: rgba(255, 255, 255, 0.055); color: #fffaf3; }
+.pos-shell .pos-sidebar a.active { background: rgba(255, 255, 255, 0.075); color: #fffaf3; box-shadow: inset 2px 0 0 #d77a4f; }
 .pos-shell .pos-topbar {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(247, 244, 238, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--color-line);
+}
+.pos-auth,
+.demo-journey {
+  font-family: var(--font-sans);
+  --color-primary: #b6562d;
+  --color-primary-soft: #f3e2d7;
+  --color-canvas: #f7f4ee;
+  --color-surface: #ffffff;
+  --color-ink: #1d1a17;
+  --color-muted: #6e675e;
+  --color-line: #e8e1d6;
+  --color-line-strong: #9a9084;
+  --color-brand-50: #fbf5f0;
+  --color-brand-100: #f5e6dc;
+  --color-brand-200: #ebcab7;
+  --color-brand-300: #dda98d;
+  --color-brand-400: #cd8662;
+  --color-brand-500: #b6562d;
+  --color-brand-600: #9d4522;
+  --color-brand-700: #81381d;
+  --color-brand-800: #682f1b;
+  --color-brand-900: #54281a;
+  --color-ink-50: #f6f4f0;
+  --color-ink-100: #ece8e1;
+  --color-ink-200: #dcd6cc;
+  --color-ink-300: #c2b9ac;
+  --color-ink-400: #9c9284;
+  --color-ink-500: #6e675e;
+  --color-ink-600: #554f48;
+  --color-ink-700: #3f3a35;
+  --color-ink-800: #2b2723;
+  --color-ink-900: #1d1a17;
+  --color-ink-950: #12100e;
+  --color-slate-50: #f7f5f1;
+  --color-slate-100: #efece6;
+  --color-slate-200: #e3ded5;
+  --color-slate-300: #cbc3b7;
+  --color-slate-400: #a69d90;
+  --color-slate-500: #6e675e;
+  --color-slate-600: #58524a;
+  --color-slate-700: #423d37;
+  --color-slate-800: #2d2925;
+  --color-slate-900: #1d1a17;
+  --color-slate-950: #12100e;
 }
 .pos-shell .pos-action-tile {
   border: 1px solid var(--color-line);

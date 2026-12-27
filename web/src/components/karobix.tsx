@@ -274,7 +274,7 @@ export function KAROBIXProductCard({
           onClick={onSelect}
           className={cx(
             "relative flex h-11 min-w-[64px] shrink-0 items-center justify-center rounded-[7px] px-3 text-sm font-bold transition-colors",
-            inCart ? "bg-ink-900 text-white active:bg-ink-800" : "bg-brand-500 text-[#211e1b] active:bg-brand-600",
+            inCart ? "bg-ink-900 text-white active:bg-ink-800" : "bg-brand-500 text-white active:bg-brand-600",
           )}
           aria-label={inCart ? `${name} in cart: ${inCart}. Add another` : `Add ${name}`}
         >

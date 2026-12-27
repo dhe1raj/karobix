@@ -65,16 +65,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_1fr]">
+    <div className="pos-auth min-h-screen bg-white lg:grid lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel */}
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-canvas px-10 py-10 text-ink-900 lg:flex xl:px-14">
-        <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-primary-soft/40" />
-        <div className="pointer-events-none absolute bottom-0 left-0 h-48 w-48 rounded-full bg-primary-soft/30" />
         <div className="relative">
           <div className="flex items-center gap-3">
             <Brand size="lg" subtitle={BRAND.tagline} />
           </div>
-          <h1 className="mt-12 max-w-xl text-[34px] font-extrabold leading-[1.12] tracking-tight text-ink-900 xl:text-[42px]">
+          <h1 className="mt-12 max-w-xl text-[38px] leading-[1.08] text-ink-900 xl:text-[48px]">
             Every Business.<br /><span className="text-brand-600">One Platform.</span>
           </h1>
           <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-600">
@@ -82,7 +80,7 @@ export default function LoginPage() {
           </p>
           <div className="mt-9 grid max-w-xl gap-4 sm:grid-cols-2">
             {FEATURES.map((f) => (
-              <div key={f.title} className="flex gap-3 rounded-[10px] border border-line bg-white p-3.5 shadow-[0_1px_3px_rgba(41,37,33,0.04)]">
+              <div key={f.title} className="flex gap-3 rounded-[10px] border border-line bg-white/70 p-3.5">
                 <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-brand-700">
                   <f.icon className="h-[18px] w-[18px]" />
                 </div>

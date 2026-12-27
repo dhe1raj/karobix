@@ -6,7 +6,7 @@ import { useAuth } from "../lib/auth";
 import { addDaysStr, fmtDate, fmtDateShort, inr, inrCompact, todayIST } from "../lib/format";
 import { Button, EmptyState, ErrorBanner, LoadingBlock, PageHeader, SectionCard, SegmentedPills, StatCard, TableWrap, Td, Th } from "../components/ui";
 
-const PIE_COLORS = ["#E99652", "#25845B", "#8C6A4F", "#D99536", "#D34F4F", "#B96A2E"];
+const PIE_COLORS = ["#B6562D", "#2C6E52", "#81381D", "#C27A1E", "#C2473F", "#9C9284"];
 const METHOD_LABEL: Record<string, string> = { CASH: "Cash", UPI: "UPI", CARD: "Card", OTHER: "Other" };
 const tooltipStyle = { borderRadius: 12, border: "1px solid #F0E2D5", fontSize: 12, boxShadow: "0 8px 24px rgba(41,37,33,0.08)", background: "#FFFFFF" };
 
@@ -92,13 +92,13 @@ export default function AnalyticsPage() {
               <ResponsiveContainer width="100%" height={250}>
                 <AreaChart data={charts.dailySales} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="anDaily" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#E99652" stopOpacity={0.26} /><stop offset="100%" stopColor="#E99652" stopOpacity={0.02} /></linearGradient>
+                    <linearGradient id="anDaily" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#B6562D" stopOpacity={0.26} /><stop offset="100%" stopColor="#B6562D" stopOpacity={0.02} /></linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#F0E2D5" vertical={false} />
                   <XAxis dataKey="date" tickFormatter={(d) => fmtDateShort(String(d))} tick={{ fontSize: 11, fill: "#79716B" }} axisLine={false} tickLine={false} minTickGap={24} />
                   <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 11, fill: "#79716B" }} axisLine={false} tickLine={false} width={54} />
                   <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} labelFormatter={(d) => fmtDate(String(d))} />
-                  <Area type="monotone" dataKey="salesPaise" stroke="#E99652" strokeWidth={2.2} fill="url(#anDaily)" />
+                  <Area type="monotone" dataKey="salesPaise" stroke="#B6562D" strokeWidth={2.2} fill="url(#anDaily)" />
                 </AreaChart>
               </ResponsiveContainer>
             </SectionCard>
@@ -133,7 +133,7 @@ export default function AnalyticsPage() {
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} />
                   <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} width={50} />
                   <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} cursor={{ fill: "rgba(15,23,42,0.04)" }} />
-                  <Bar dataKey="salesPaise" fill="#E99652" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                  <Bar dataKey="salesPaise" fill="#B6562D" radius={[6, 6, 0, 0]} maxBarSize={28} />
                 </BarChart>
               </ResponsiveContainer>
             </SectionCard>
@@ -158,7 +158,7 @@ export default function AnalyticsPage() {
                     <XAxis type="number" tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} />
                     <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} tickFormatter={(v) => (String(v).length > 18 ? `${String(v).slice(0, 17)}…` : String(v))} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: any, _n: any, p: any) => [inr(v), "Revenue"]} labelFormatter={(l) => String(l)} cursor={{ fill: "rgba(15,23,42,0.04)" }} />
-                    <Bar dataKey="revenuePaise" fill="#E99652" radius={[0, 6, 6, 0]} maxBarSize={20} />
+                    <Bar dataKey="revenuePaise" fill="#B6562D" radius={[0, 6, 6, 0]} maxBarSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

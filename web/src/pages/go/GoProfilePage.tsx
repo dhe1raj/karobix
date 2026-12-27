@@ -65,7 +65,7 @@ export default function GoProfilePage() {
           <div className="rounded-[10px] bg-white/5 px-3 py-2"><p className="text-[10px] uppercase tracking-wide text-muted">Branch</p><p className="mt-0.5 truncate font-semibold">{branch?.name ?? "-"}</p></div>
         </div>
         <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-300">{BRAND.goName} · Mobile waiter app</p>
-        {me.tenant?.is_demo && <p className="mt-3 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-[11px] text-amber-200">Sample demo account · {me.tenant.trade_name ?? me.tenant.name}</p>}
+        {me.tenant?.is_demo ? <p className="mt-3 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-[11px] text-amber-200">Sample demo account · {me.tenant.trade_name ?? me.tenant.name}</p> : null}
       </div>
 
       {/* Sync status */}

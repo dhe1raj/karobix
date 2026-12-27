@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  AlertTriangle, ArrowUpRight, CalendarDays, Clock3, CreditCard, FileText, Package, ReceiptText, RefreshCw, ShoppingCart, Soup, Table2, UserPlus, X,
+  AlertTriangle, ArrowUpRight, CalendarDays, CheckCircle2, Circle, Clock3, CreditCard, FileText, Package, ReceiptText, RefreshCw, ShoppingCart, Soup, Table2, UserPlus, X,
 } from "lucide-react";
 import { errorMessage, get } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -11,8 +11,8 @@ import { BRAND } from "../config";
 import { Badge, Button, Card, EmptyState, ErrorBanner, InfoNote, LoadingBlock, MetricStrip, PageHeader, SegmentedPills, SectionCard, StatCard, TableWrap, Td, Th, cx, toneForStatus } from "../components/ui";
 
 const METHOD_LABEL: Record<string, string> = { CASH: "Cash", UPI: "UPI", CARD: "Card", OTHER: "Other" };
-const METHOD_BAR = ["#E99652", "#292521", "#8E5028", "#D99536", "#25845B", "#B3A89E"];
-const tooltipStyle = { borderRadius: 8, border: "1px solid #F0E2D5", fontSize: 12, boxShadow: "0 6px 16px rgba(41,37,33,0.1)", background: "#FFFFFF" };
+const METHOD_BAR = ["#B6562D", "#1D1A17", "#81381D", "#C27A1E", "#2C6E52", "#C2B9AC"];
+const tooltipStyle = { borderRadius: 8, border: "1px solid #E8E1D6", fontSize: 12, boxShadow: "0 6px 16px rgba(29,26,23,0.1)", background: "#FFFFFF" };
 
 function FigureRow({ label, value, note, delta }: { label: string; value: string; note?: string; delta?: number | null }) {
   return (
@@ -43,6 +43,10 @@ export default function DashboardPage() {
   const [live, setLive] = useState<{ tables: any; kitchen: any; lowStock: any[] | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [setup, setSetup] = useState({ loaded: false, prefsConfigured: false, menuCount: 0, teamCount: 0, hasOrders: false });
+  const [checklistDismissed, setChecklistDismissed] = useState(() => {
+    try { return localStorage.getItem(`kb_getting_started_${me?.tenant?.id ?? ""}`) === "1"; } catch { return false; }
+  });
   const [showGuide, setShowGuide] = useState(() => {
     try {
       if (localStorage.getItem("onepos_guide_dismissed") === "1") return false;
@@ -90,6 +94,33 @@ export default function DashboardPage() {
     const t = window.setInterval(loadLive, 30000);
     return () => window.clearInterval(t);
   }, [loadLive]);
+
+  const showChecklist = !me?.tenant?.is_demo && me?.role?.scope !== "branch" && can("onboarding.manage") && !checklistDismissed;
+  useEffect(() => {
+    if (!showChecklist) return;
+    let live = true;
+    Promise.all([
+      get("/api/pos/preferences").catch(() => null),
+      can("menu.view") ? get("/api/menu").catch(() => null) : Promise.resolve(null),
+      can("employees.view") ? get("/api/employees").catch(() => null) : Promise.resolve(null),
+      can("orders.view") ? get("/api/orders?limit=1").catch(() => null) : Promise.resolve(null),
+    ]).then(([prefs, menu, employees, orders]) => {
+      if (!live) return;
+      setSetup({
+        loaded: true,
+        prefsConfigured: !!prefs?.configured,
+        menuCount: Array.isArray(menu?.products) ? menu.products.length : 0,
+        teamCount: Array.isArray(employees?.items) ? employees.items.length : 0,
+        hasOrders: Number(orders?.total ?? 0) > 0,
+      });
+    });
+    return () => { live = false; };
+  }, [showChecklist, can]);
+
+  const dismissChecklist = () => {
+    setChecklistDismissed(true);
+    try { localStorage.setItem(`kb_getting_started_${me?.tenant?.id ?? ""}`, "1"); } catch {}
+  };
 
   const pickRange = (key: string) => {
     setRangeKey(key);
@@ -143,7 +174,50 @@ export default function DashboardPage() {
 
       {error && <ErrorBanner message={error} onRetry={() => load()} />}
 
-      {showGuide && me?.tenant?.is_demo && (
+      {showChecklist && setup.loaded && (() => {
+        const steps = [
+          can("settings.view") && { to: "/settings?tab=pos", title: "Set your service style", hint: setup.prefsConfigured ? "Order channels and printing are saved." : "Choose order channels, billing and printer width.", done: setup.prefsConfigured },
+          can("menu.view") && { to: "/menu", title: "Build your menu", hint: setup.menuCount > 0 ? `${setup.menuCount} item${setup.menuCount === 1 ? "" : "s"} on the menu.` : "Add dishes, prices and GST rates.", done: setup.menuCount > 0 },
+          can("employees.view") && { to: "/employees", title: "Add your team", hint: setup.teamCount > 0 ? `${setup.teamCount} team member${setup.teamCount === 1 ? "" : "s"} added.` : "Invite waiters, kitchen and counter staff.", done: setup.teamCount > 0 },
+          can("orders.create") && { to: "/pos", title: "Take the first order", hint: setup.hasOrders ? "Orders are coming in." : "Ring up an order and send it to the kitchen.", done: setup.hasOrders },
+        ].filter(Boolean) as { to: string; title: string; hint: string; done: boolean }[];
+        const doneCount = steps.filter((s) => s.done).length;
+        const pct = steps.length ? Math.round((doneCount / steps.length) * 100) : 0;
+        return (
+          <section className="kb-panel overflow-hidden border-brand-200 bg-[#fffdfa]" aria-labelledby="getting-started-heading">
+            <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
+              <div>
+                <p className="kb-kicker">Getting started</p>
+                <h2 id="getting-started-heading" className="mt-1 font-display text-[22px] font-medium leading-tight text-ink-900">Set up {me?.tenant?.trade_name ?? me?.tenant?.name}</h2>
+                <p className="mt-1 text-[12.5px] text-muted">A short checklist for your first service. Change any choice later in Settings.</p>
+              </div>
+              <button type="button" onClick={dismissChecklist} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-ink-900" aria-label="Dismiss getting started checklist"><X className="h-4 w-4" aria-hidden="true" /></button>
+            </div>
+            <ol className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((step, i) => (
+                <li key={step.title} className="border-b border-line last:border-b-0 sm:[&:nth-child(odd)]:border-r lg:border-b-0 lg:border-r lg:last:border-r-0">
+                  <Link to={step.to} className="group flex h-full min-h-[104px] flex-col justify-between gap-3 p-4 transition-colors hover:bg-brand-50/60 sm:px-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="kb-num text-[11px] font-semibold tracking-[0.12em] text-muted">0{i + 1}</span>
+                      {step.done ? <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> : <Circle className="h-4 w-4 text-line-strong" aria-hidden="true" />}
+                    </div>
+                    <div>
+                      <p className="text-[13.5px] font-semibold text-ink-900 group-hover:text-brand-800">{step.title}</p>
+                      <p className="mt-0.5 text-[11.5px] leading-snug text-muted">{step.hint}</p>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <div className="flex items-center justify-between gap-3 border-t border-line bg-canvas/60 px-4 py-2.5 text-[11.5px] text-muted sm:px-5">
+              <span>{doneCount} of {steps.length} done</span>
+              <div className="h-1 w-24 overflow-hidden rounded-full bg-line" aria-hidden="true"><div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} /></div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {showGuide && Boolean(me?.tenant?.is_demo) && (
         <Card className="relative border-brand-200 bg-brand-50/70 p-4 pr-12">
           <button type="button" onClick={dismissGuide} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-white hover:text-ink-900" aria-label="Dismiss guide"><X className="h-4 w-4" aria-hidden="true" /></button>
           <div className="flex flex-wrap items-center gap-2">
@@ -204,15 +278,15 @@ export default function DashboardPage() {
                   <AreaChart data={charts.dailySales} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
                     <defs>
                       <linearGradient id="dailyFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#E99652" stopOpacity={0.26} />
-                        <stop offset="100%" stopColor="#E99652" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#B6562D" stopOpacity={0.26} />
+                        <stop offset="100%" stopColor="#B6562D" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="2 4" stroke="#F0E2D5" vertical={false} />
-                    <XAxis dataKey="date" tickFormatter={(d) => fmtDateShort(String(d))} tick={{ fontSize: 11, fill: "#79716B" }} axisLine={false} tickLine={false} minTickGap={24} />
-                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 11, fill: "#79716B" }} axisLine={false} tickLine={false} width={54} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="#E8E1D6" vertical={false} />
+                    <XAxis dataKey="date" tickFormatter={(d) => fmtDateShort(String(d))} tick={{ fontSize: 11, fill: "#6E675E" }} axisLine={false} tickLine={false} minTickGap={24} />
+                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 11, fill: "#6E675E" }} axisLine={false} tickLine={false} width={54} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} labelFormatter={(d) => fmtDate(String(d))} />
-                    <Area type="monotone" dataKey="salesPaise" stroke="#D9803C" strokeWidth={2.4} fill="url(#dailyFill)" activeDot={{ r: 4, fill: "#292521" }} />
+                    <Area type="monotone" dataKey="salesPaise" stroke="#B6562D" strokeWidth={2.4} fill="url(#dailyFill)" activeDot={{ r: 4, fill: "#1D1A17" }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -404,15 +478,15 @@ export default function DashboardPage() {
                   <AreaChart data={charts.hourlySales} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
                     <defs>
                       <linearGradient id="hourlyFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#E99652" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#E99652" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="#B6562D" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#B6562D" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="2 4" stroke="#F0E2D5" vertical={false} />
-                    <XAxis dataKey="hour" tickFormatter={(h) => hourLabel(Number(h))} tick={{ fontSize: 11, fill: "#79716B" }} axisLine={false} tickLine={false} interval={3} />
-                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 11, fill: "#79716B" }} axisLine={false} tickLine={false} width={50} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="#E8E1D6" vertical={false} />
+                    <XAxis dataKey="hour" tickFormatter={(h) => hourLabel(Number(h))} tick={{ fontSize: 11, fill: "#6E675E" }} axisLine={false} tickLine={false} interval={3} />
+                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 11, fill: "#6E675E" }} axisLine={false} tickLine={false} width={50} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} labelFormatter={(h) => `${hourLabel(Number(h))}`} />
-                    <Area type="monotone" dataKey="salesPaise" stroke="#D9803C" strokeWidth={2.2} fill="url(#hourlyFill)" />
+                    <Area type="monotone" dataKey="salesPaise" stroke="#B6562D" strokeWidth={2.2} fill="url(#hourlyFill)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </SectionCard>
@@ -420,11 +494,11 @@ export default function DashboardPage() {
               <SectionCard title="Weekly revenue" subtitle="Last 8 weeks" bodyClassName="px-1.5 pb-3 pt-3">
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={charts.weeklyRevenue} margin={{ top: 6, right: 4, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="2 4" stroke="#F0E2D5" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} />
-                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} width={50} />
-                    <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} cursor={{ fill: "rgba(41,37,33,0.04)" }} />
-                    <Bar dataKey="salesPaise" fill="#E99652" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="#E8E1D6" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#6E675E" }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#6E675E" }} axisLine={false} tickLine={false} width={50} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} cursor={{ fill: "rgba(29,26,23,0.04)" }} />
+                    <Bar dataKey="salesPaise" fill="#B6562D" radius={[3, 3, 0, 0]} maxBarSize={24} />
                   </BarChart>
                 </ResponsiveContainer>
               </SectionCard>
@@ -432,11 +506,11 @@ export default function DashboardPage() {
               <SectionCard title="Monthly revenue" subtitle="Last 6 months" bodyClassName="px-1.5 pb-3 pt-3">
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={charts.monthlyRevenue} margin={{ top: 6, right: 4, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="2 4" stroke="#F0E2D5" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} />
-                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} width={50} />
-                    <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} cursor={{ fill: "rgba(41,37,33,0.04)" }} />
-                    <Bar dataKey="salesPaise" fill="#8E5028" radius={[3, 3, 0, 0]} maxBarSize={26} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="#E8E1D6" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#6E675E" }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#6E675E" }} axisLine={false} tickLine={false} width={50} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Sales"]} cursor={{ fill: "rgba(29,26,23,0.04)" }} />
+                    <Bar dataKey="salesPaise" fill="#81381D" radius={[3, 3, 0, 0]} maxBarSize={26} />
                   </BarChart>
                 </ResponsiveContainer>
               </SectionCard>
@@ -468,11 +542,11 @@ export default function DashboardPage() {
                 ) : (
                   <ResponsiveContainer width="100%" height={200}>
                     <BarChart data={charts.branchComparison} layout="vertical" margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="2 4" stroke="#F0E2D5" horizontal={false} />
-                      <XAxis type="number" tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#79716B" }} axisLine={false} tickLine={false} />
-                      <YAxis type="category" dataKey="code" tick={{ fontSize: 11, fill: "#79716B" }} axisLine={false} tickLine={false} width={38} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Net sales"]} cursor={{ fill: "rgba(41,37,33,0.04)" }} />
-                      <Bar dataKey="salesPaise" fill="#E99652" radius={[0, 3, 3, 0]} maxBarSize={22} />
+                      <CartesianGrid strokeDasharray="2 4" stroke="#E8E1D6" horizontal={false} />
+                      <XAxis type="number" tickFormatter={(v) => inrCompact(v)} tick={{ fontSize: 10, fill: "#6E675E" }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="code" tick={{ fontSize: 11, fill: "#6E675E" }} axisLine={false} tickLine={false} width={38} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => [inr(v), "Net sales"]} cursor={{ fill: "rgba(29,26,23,0.04)" }} />
+                      <Bar dataKey="salesPaise" fill="#B6562D" radius={[0, 3, 3, 0]} maxBarSize={22} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}

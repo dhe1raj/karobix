@@ -329,7 +329,7 @@ export default function AdminLayout() {
       >
         {({ isActive }) => (
           <>
-            <Icon className={cx(primary ? "h-[18px] w-[18px]" : "h-[16px] w-[16px]", "shrink-0", isActive ? "text-white" : "text-[#9fc4b3]")} aria-hidden="true" />
+            <Icon className={cx(primary ? "h-[18px] w-[18px]" : "h-[16px] w-[16px]", "shrink-0", isActive ? "text-[#f0b08c]" : "text-[#a69c8d]")} aria-hidden="true" />
             <span className="kb-side-label truncate">{item.label}</span>
           </>
         )}
@@ -343,20 +343,20 @@ export default function AdminLayout() {
         <Link to={homePath} className="flex items-center gap-2.5">
           <img src="/logo.svg" alt="" width={36} height={36} className="h-9 w-9 shrink-0 rounded-lg" />
           <div className="kb-side-brand-text leading-tight">
-            <div className="text-[15px] font-extrabold tracking-[0.06em] text-white">{BRAND.name}</div>
-            <div className="max-w-[150px] truncate text-[11px] font-medium text-[#9fc4b3]">{me.tenant?.trade_name ?? me.tenant?.name ?? "Restaurant"}</div>
+            <div className="font-display text-[18px] font-semibold tracking-[0.04em] text-[#fffaf3]">{BRAND.name}</div>
+            <div className="max-w-[150px] truncate text-[11px] font-medium text-[#a69c8d]">{me.tenant?.trade_name ?? me.tenant?.name ?? "Restaurant"}</div>
           </div>
         </Link>
         <button onClick={() => setMobileOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-white/10 lg:hidden" aria-label="Close menu"><X className="h-4 w-4" /></button>
       </div>
       {!isBranchPinned && me.branches.length > 0 && (
         <div className="px-4 pb-3 lg:hidden">
-          <label htmlFor="kb-drawer-branch" className="mb-1 block text-[12px] font-medium text-[#C4B8AD]">Branch</label>
+          <label htmlFor="kb-drawer-branch" className="mb-1 block text-[12px] font-medium text-[#c2b9ac]">Branch</label>
           <select
             id="kb-drawer-branch"
             value={branchId ?? ""}
             onChange={(e) => { setBranchId(e.target.value || null); setMobileOpen(false); }}
-            className="h-11 w-full rounded-lg border border-[#8F8276] bg-ink-800 px-2.5 text-sm font-medium text-white"
+            className="h-11 w-full rounded-lg border border-[#5f5750] bg-[#24201c] px-2.5 text-sm font-medium text-white"
           >
             <option value="" className="text-ink-900">All branches</option>
             {me.branches.map((b) => (
@@ -368,21 +368,21 @@ export default function AdminLayout() {
       <nav className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4" aria-label="Main navigation">
         {primaryItems.length > 0 && (
           <div className="mb-4">
-            <p className="kb-side-group mb-1.5 px-3 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#7fa592]">Work areas</p>
+            <p className="kb-side-group mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8d8376]">Work areas</p>
             <div className="space-y-0.5">{primaryItems.map((item) => navLink(item, true))}</div>
           </div>
         )}
         {secondaryGroups.map((g) => (
           <div key={g.label} className="kb-side-group mb-3">
-            <p className="mb-1 px-2.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#7fa592]">{g.label}</p>
+            <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#8d8376]">{g.label}</p>
             <div className="space-y-0.5">{g.items.map((item) => navLink(item))}</div>
           </div>
         ))}
         {!specialistShell && me.permissions.includes("go.access") && (
           <div className="kb-side-group mt-2 rounded-lg border border-white/10 bg-white/[0.04] p-3">
             <p className="text-[12px] font-semibold text-white">{BRAND.goName} waiter app</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-[#9fc4b3]">Table ordering on a phone. Queued orders send when the network returns.</p>
-            <Link to="/go/tables" className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#8fe0bd] hover:underline">
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[#a69c8d]">Table ordering on a phone. Queued orders send when the network returns.</p>
+            <Link to="/go/tables" className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#f0b08c] hover:underline">
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> Open {BRAND.goName}
             </Link>
           </div>
@@ -393,31 +393,31 @@ export default function AdminLayout() {
           </div>
         )}
       </nav>
-      <div className="border-t border-[#48413C] px-3 py-2.5">
+      <div className="border-t border-white/10 px-3 py-2.5">
         <div className="kb-side-group flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#C4B8AD]">Display density</span>
-          <div className="inline-flex rounded-[6px] border border-[#5F5751] p-0.5" role="group" aria-label="Display density">
+          <span className="text-[11px] text-[#c2b9ac]">Display density</span>
+          <div className="inline-flex rounded-[6px] border border-white/15 p-0.5" role="group" aria-label="Display density">
             {(["comfortable", "compact"] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 aria-pressed={density === d}
                 onClick={() => setDensity(d)}
-                className={cx("min-h-[28px] rounded-[4px] px-2 text-[11px] font-semibold transition-colors", density === d ? "bg-[#E8E1DB] text-ink-950" : "text-[#C4B8AD] hover:text-white")}
+                className={cx("min-h-[28px] rounded-[4px] px-2 text-[11px] font-semibold transition-colors", density === d ? "bg-[#f0e9df] text-[#1d1a17]" : "text-[#c2b9ac] hover:text-white")}
               >
                 {d === "comfortable" ? "Comfortable" : "Compact"}
               </button>
             ))}
           </div>
         </div>
-        <div className="kb-side-group mt-1 hidden px-1 text-[11px] text-[#C4B8AD] lg:block">
+        <div className="kb-side-group mt-1 hidden px-1 text-[11px] text-[#c2b9ac] lg:block">
           {me.tenant?.is_demo ? "Demo mode · sample data" : `Signed in as ${me.role?.name ?? "user"}`}
-          <a href={MARKETING_SITE_ORIGIN} className="mt-1 block font-semibold text-[#F2BB8B] hover:underline">karobix.in</a>
+          <a href={MARKETING_SITE_ORIGIN} className="mt-1 block font-semibold text-[#e8a57e] hover:underline">karobix.in</a>
         </div>
         <button
           type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="mt-1.5 hidden min-h-[36px] w-full items-center justify-center gap-1.5 rounded-[6px] text-[11.5px] font-semibold text-[#C4B8AD] hover:bg-white/10 hover:text-white lg:flex"
+          className="mt-1.5 hidden min-h-[36px] w-full items-center justify-center gap-1.5 rounded-[6px] text-[11.5px] font-semibold text-[#c2b9ac] hover:bg-white/10 hover:text-white lg:flex"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? <ChevronsRight className="h-4 w-4" aria-hidden="true" /> : <><ChevronsLeft className="h-4 w-4" aria-hidden="true" /> Collapse sidebar</>}
@@ -473,7 +473,7 @@ export default function AdminLayout() {
       )}
 
       <div className="kb-workspace">
-        {me.tenant?.is_demo && (
+        {Boolean(me.tenant?.is_demo) && (
           <div className="no-print flex flex-wrap items-center justify-center gap-x-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-center text-[12px] font-semibold text-amber-900">
             <span>Synthetic-data demo environment. Changes are sample data only.</span>
             <a href={MARKETING_SITE_ORIGIN} className="underline underline-offset-2">karobix.in</a>
@@ -484,15 +484,15 @@ export default function AdminLayout() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 lg:hidden">
               <img src="/logo.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-md" />
-              <span className="hidden shrink-0 text-[13px] font-extrabold tracking-[0.06em] text-ink-900 min-[360px]:inline">KAROBIX</span>
+              <span className="hidden shrink-0 font-display text-[16px] font-semibold tracking-[0.03em] text-ink-900 min-[360px]:inline">KAROBIX</span>
               <span className="hidden truncate text-xs text-muted sm:inline">{me.tenant?.trade_name ?? me.tenant?.name}</span>
-              {me.tenant?.is_demo && <Badge tone="amber" className="hidden md:inline-flex">Demo</Badge>}
+              {Boolean(me.tenant?.is_demo) && <Badge tone="amber" className="hidden md:inline-flex">Demo</Badge>}
             </div>
             <div className="hidden items-center gap-2 lg:flex">
               <span className="text-sm font-medium text-muted">{BRAND.controlName}</span>
               <span className="text-line">/</span>
               <span className="truncate text-sm font-bold text-ink-900">{me.tenant?.trade_name ?? me.tenant?.name}</span>
-              {me.tenant?.is_demo && <Badge tone="amber">Sample data</Badge>}
+              {Boolean(me.tenant?.is_demo) && <Badge tone="amber">Sample data</Badge>}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">

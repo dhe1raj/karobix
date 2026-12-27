@@ -82,7 +82,7 @@ function NotFound() {
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
             to="/"
-            className="inline-flex min-h-[48px] items-center justify-center rounded-[7px] bg-brand-500 px-5 text-[14px] font-bold text-[#211e1b] transition-colors hover:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-[7px] bg-brand-500 px-5 text-[14px] font-bold text-white transition-colors hover:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             Back to the website
           </Link>

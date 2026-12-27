@@ -135,7 +135,7 @@ export default function GoMenuPage() {
     const line: CartLine = {
       key, productId: p.id, name: p.name, variantId: v?.id ?? null, variantName: v?.name ?? null, basePaise: v ? v.price_paise : p.price_paise,
       modifiers: mods.map((m) => ({ id: m.id, name: m.name, pricePaise: m.price_paise ?? 0 })), quantity: qty, notes: notes.trim(),
-      taxRateBps: p.tax_rate_bps ?? 0, color: p.color ?? "#E99652", isVeg: !!p.is_veg,
+      taxRateBps: p.tax_rate_bps ?? 0, color: p.color ?? "#B6562D", isVeg: !!p.is_veg,
     };
     setCart((cur) => {
       const existing = cur.findIndex((c) => c.key === key);
@@ -390,7 +390,7 @@ export default function GoMenuPage() {
               <span className="block text-[11.5px] font-medium text-[#C4B8AD]">{tableId ? `Table ${tableLabel}` : "Takeaway"} · {count} item{count === 1 ? "" : "s"}</span>
               <span className="kb-num block text-[18px] font-bold leading-tight">{inr(totalEst)}</span>
             </span>
-            <span className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-[7px] bg-brand-500 px-4 text-[13.5px] font-bold text-[#211e1b] active:bg-brand-400">
+            <span className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-[7px] bg-brand-500 px-4 text-[13.5px] font-bold text-white active:bg-brand-400">
               <ShoppingBag className="h-4 w-4" aria-hidden="true" /> Review order
             </span>
           </button>

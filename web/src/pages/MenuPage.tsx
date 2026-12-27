@@ -236,7 +236,7 @@ export default function MenuPage() {
   const renderProduct = (p: any) => (
     <Card key={p.id} className={cx("flex flex-col p-4", !p.is_available && "opacity-70")}>
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-base font-bold" style={{ background: `${p.color ?? "#E99652"}24`, color: p.color ?? "#B5662E" }}>
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-base font-bold" style={{ background: `${p.color ?? "#B6562D"}24`, color: p.color ?? "#81381D" }}>
           {p.name.slice(0, 1).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">

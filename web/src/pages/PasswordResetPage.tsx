@@ -9,7 +9,7 @@ import { Button, Card, Field, InfoNote, Input, LoadingBlock } from "../component
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
+    <div className="pos-auth flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md">
         <a href={MARKETING_SITE_ORIGIN} className="mb-5 inline-flex items-center text-xs font-semibold text-muted hover:text-ink-900">← Back to KAROBIX website</a>
         <div className="mb-6 flex justify-center"><Brand size="lg" subtitle={BRAND.tagline} /></div>

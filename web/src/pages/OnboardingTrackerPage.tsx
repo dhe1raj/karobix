@@ -105,11 +105,11 @@ export default function OnboardingTrackerPage() {
     </header>
   );
 
-  if (loading) return <div className="min-h-screen bg-canvas">{header}<div className="mx-auto max-w-5xl p-6"><LoadingBlock label="Loading your onboarding…" /></div></div>;
+  if (loading) return <div className="pos-auth min-h-screen bg-canvas">{header}<div className="mx-auto max-w-5xl p-6"><LoadingBlock label="Loading your onboarding…" /></div></div>;
 
   if (!data?.request) {
     return (
-      <div className="min-h-screen bg-canvas">
+      <div className="pos-auth min-h-screen bg-canvas">
         {header}
         <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
           <Card className="p-6">
@@ -138,7 +138,7 @@ export default function OnboardingTrackerPage() {
   const allDone = checklist.length >= 18 && checklistDone === checklist.length;
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="pos-auth min-h-screen bg-canvas">
       {header}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="flex flex-wrap items-end justify-between gap-3">

@@ -188,7 +188,7 @@ export default function PlatformPage() {
   const lead = detail?.lead;
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="pos-auth min-h-screen bg-canvas">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Brand subtitle="Platform administration" />

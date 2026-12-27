@@ -67,7 +67,7 @@ export default function StaffLogin({ mode }: { mode: "go" | "kitchen" }) {
   const Icon = isGo ? UtensilsCrossed : ChefHat;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-canvas px-4 py-8">
+    <div className="pos-auth flex min-h-[100dvh] flex-col items-center justify-center bg-canvas px-4 py-8">
       <div className="w-full max-w-sm">
         <div className="mb-5 flex flex-col items-center text-center">
           <img src="/logo.svg" alt="" className="h-16 w-16 rounded-[20px] shadow-lg shadow-brand-900/15" />

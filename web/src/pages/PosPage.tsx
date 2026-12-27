@@ -164,7 +164,7 @@ export default function PosPage() {
     const line: CartLine = {
       key, productId: p.id, name: p.name, variantId: v?.id ?? null, variantName: v?.name ?? null, basePaise: v ? v.price_paise : p.price_paise,
       modifiers: mods.map((m) => ({ id: m.id, name: m.name, pricePaise: m.price_paise ?? 0 })), quantity: qty, notes: notes.trim(),
-      taxRateBps: p.tax_rate_bps ?? 0, color: p.color ?? "#0f6b4f", isVeg: !!p.is_veg,
+      taxRateBps: p.tax_rate_bps ?? 0, color: p.color ?? "#b6562d", isVeg: !!p.is_veg,
     };
     setCart((cur) => {
       let base = replaceKey ? cur.filter((c) => c.key !== replaceKey) : cur;
@@ -296,7 +296,7 @@ export default function PosPage() {
     return (
       <div className="mx-auto max-w-2xl space-y-4 py-2">
         <div className="kb-panel overflow-hidden">
-          <div className="flex items-start gap-3 border-b border-line bg-[#0f6b4f] px-5 py-4 text-white">
+          <div className="flex items-start gap-3 border-b border-line bg-[#81381d] px-5 py-4 text-white">
             <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0" />
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-white/75">Order confirmed by server</p>

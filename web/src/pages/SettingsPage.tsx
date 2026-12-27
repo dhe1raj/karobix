@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Building2, CreditCard, Crown, Gift, Info, KeyRound, Plus, RefreshCw, RotateCcw, Save, ShieldAlert } from "lucide-react";
 import { errorMessage, get, post, put } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -21,7 +21,9 @@ export default function SettingsPage() {
   const [org, setOrg] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState("business");
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const [tab, setTab] = useState(() => (requestedTab && ["business", "billing", "pos", "loyalty", "plan", "account"].includes(requestedTab) ? requestedTab : "business"));
   const [p, setP] = useState<any>({});
   const [scPct, setScPct] = useState("0");
   const [loyaltyRate, setLoyaltyRate] = useState("0");

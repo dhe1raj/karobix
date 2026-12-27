@@ -266,7 +266,7 @@ export default function KitchenBoardPage() {
                                   disabled={busy === t.id || (t.status === "SERVED" && !isMod)}
                                   className={cx(
                                     "flex h-[54px] flex-1 items-center justify-center gap-2 rounded-[8px] text-[15px] font-bold transition-colors disabled:opacity-50",
-                                    t.status === "READY" ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-brand-500 text-[#211e1b] hover:bg-brand-400",
+                                    t.status === "READY" ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-brand-500 text-white hover:bg-brand-400",
                                   )}
                                 >
                                   {t.status === "READY" ? <Check className="h-5 w-5" aria-hidden="true" /> : null}

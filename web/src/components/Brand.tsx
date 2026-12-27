@@ -26,7 +26,7 @@ export function Brand({
       <img src="/logo.svg" alt={`${BRAND.name} logo`} className={cx(icon, "shrink-0 shrink-0 shadow-sm shadow-ink-900/10")} />
       {!compact && (
         <div className="leading-tight">
-          <div className={cx("font-extrabold tracking-[0.08em]", name, variant === "dark" ? "text-ink-900" : "text-white")}>
+          <div className={cx("font-display font-semibold tracking-[0.02em]", name, variant === "dark" ? "text-ink-900" : "text-white")}>
             {BRAND.name}
           </div>
           {subtitle ? (
