@@ -349,8 +349,7 @@ const ROLE_STEPS: Record<RoleId, TourStep[]> = {
     { title: "Review payment history", text: "Every recorded payment and refund appears with its method, reference and who recorded it.", screen: "payments" },
   ],
   waiter: [
-    { title: "See the floor", text: "The waiter sees the table map for one branch: free, occupied and reserved tables. Pick a table to start an order.", screen: "tables", hint: "Tap a free table." },
-    { title: "Take an order at the table", text: "Choose dishes, set a quantity, pick a modifier and add a note for the kitchen. The running total is shown before you send.", screen: "waiter-order", hint: "Select a table above, add a dish such as Butter Naan or Chicken Biryani, then send it." },
+    { title: "See the floor and take an order", text: "The waiter sees the table map for one branch: free, occupied and reserved tables. Pick a table, choose dishes, set a quantity, add a modifier and a kitchen note, then send the order.", screen: "waiter-order", hint: "Select a free table, add a dish such as Butter Naan or Butter Chicken, then send it." },
     { title: "Follow the order status", text: "After sending, the order and its kitchen ticket appear here. The waiter can see when the kitchen accepts and prepares it.", screen: "orders" },
     { title: "Kitchen ticket preview", text: "The kitchen ticket shows the table, dishes, modifiers and notes. It does not show prices or payment.", screen: "kot" },
   ],

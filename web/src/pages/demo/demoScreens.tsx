@@ -540,9 +540,12 @@ export function TablesScreen({
   const [guests, setGuests] = useState("4");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [manageSelectedId, setManageSelectedId] = useState<string | null>(null);
   const areas = ["All", "Ground floor", "Terrace"];
   const shown = state.tables.filter((t) => area === "All" || t.area === area);
-  const selected = state.tables.find((t) => t.id === selectedTableId) ?? null;
+  const clickable = selectable || allowManage;
+  const activeSelectedId = selectable ? selectedTableId : manageSelectedId;
+  const selected = state.tables.find((t) => t.id === activeSelectedId) ?? null;
   const activeOrder = (tableId: string) => state.orders.find((o) => o.tableId === tableId && !["PAID", "CANCELLED"].includes(o.status));
 
   const addTable = () => {
@@ -576,7 +579,7 @@ export function TablesScreen({
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((t) => {
-          const isSelected = selectedTableId === t.id;
+          const isSelected = activeSelectedId === t.id;
           const order = activeOrder(t.id);
           const tone = t.status === "FREE" ? "border-emerald-200 bg-emerald-50/60" : t.status === "OCCUPIED" ? "border-brand-300 bg-brand-50/70" : "border-amber-200 bg-amber-50/60";
           const inner = (
@@ -588,15 +591,15 @@ export function TablesScreen({
               <div className="mt-1 text-[11px] text-ink-600">{t.seats} seats · {t.area}</div>
               {t.reservation && <div className="mt-1.5 text-[11px] font-semibold text-ink-800">{t.reservation.guestName} · {t.reservation.time} · {t.reservation.guests} guests</div>}
               {order && <div className="mt-1.5 text-[11px] text-ink-700">Open order {order.number}</div>}
-              {selectable && <div className="mt-2 text-[11px] font-bold text-brand-700">{isSelected ? "Selected" : t.status === "OCCUPIED" ? "Tap to add items" : "Tap to start an order"}</div>}
+              {clickable && <div className="mt-2 text-[11px] font-bold text-brand-700">{isSelected ? "Selected" : selectable ? (t.status === "OCCUPIED" ? "Tap to add items" : "Tap to start an order") : (t.status === "FREE" ? "Tap to select for reservation" : "Tap to select")}</div>}
             </>
           );
-          return selectable ? (
+          return clickable ? (
             <button
               key={t.id}
               type="button"
               aria-pressed={isSelected}
-              onClick={() => onSelect?.(t.id)}
+              onClick={() => { if (selectable) onSelect?.(t.id); else { setManageSelectedId(t.id); setError(null); setMessage(null); } }}
               className={`min-h-[112px] rounded-[12px] border p-3 text-left transition-all hover:shadow-[0_2px_8px_rgba(41,37,33,0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${tone} ${isSelected ? "ring-2 ring-brand-500 ring-offset-2" : ""}`}
             >
               {inner}
