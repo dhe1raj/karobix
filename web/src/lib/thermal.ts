@@ -188,6 +188,11 @@ export function buildReceiptLines(invoice: ReceiptInvoice, width: PaperWidth | n
       lines.push(...tWrap(left, cols));
       lines.push(tPair("", right, cols));
     }
+    const mods = Array.isArray(it.modifiers) ? it.modifiers : [];
+    for (const m of mods) {
+      const label = typeof m === "string" ? m : (m && (m.name ?? m.label)) || "";
+      if (label) lines.push(...tWrap(`  + ${label}`, cols));
+    }
     if (it.notes) lines.push(...tWrap(`  * ${it.notes}`, cols));
   }
   lines.push(tRule(cols));
@@ -214,8 +219,7 @@ export function buildReceiptLines(invoice: ReceiptInvoice, width: PaperWidth | n
   }
   if (roundOff !== 0) lines.push(...wrapPair("Round off", `${roundOff > 0 ? "+" : "-"}${thermalInr(Math.abs(roundOff))}`, cols));
   lines.push(tRule(cols));
-  const totalLines = wrapPair("TOTAL", thermalInr(total), cols);
-  lines.push(totalLines[totalLines.length - 1]);
+  lines.push(...wrapPair("TOTAL", thermalInr(total), cols));
 
   // Payments recorded against the bill; manual counter payments are not gateway-confirmed.
   const paidPayments = (invoice.payments ?? []).filter((pay) => ["SUCCESS", "PAID", "CAPTURED"].includes(String(pay.status ?? "").toUpperCase()));
@@ -270,7 +274,7 @@ export function buildKotLines(ticket: KotTicket, width: PaperWidth | number, opt
     const qtyPrefix = `${qty} x `;
     const wrapped = tWrap(name, Math.max(8, cols - qtyPrefix.length));
     lines.push(`${qtyPrefix}${wrapped[0] ?? ""}`);
-    for (const extra of wrapped.slice(1)) lines.push(tPair("", extra, cols));
+    for (const extra of wrapped.slice(1)) lines.push(`${tRule(qtyPrefix.length, " ")}${extra}`);
     for (const m of Array.isArray(it.modifiers) ? it.modifiers : []) {
       for (const l of tWrap(`+ ${m.name ?? m}`, cols, "   ")) lines.push(l);
     }

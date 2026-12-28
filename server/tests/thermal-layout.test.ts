@@ -30,7 +30,7 @@ const baseInvoice: any = {
   branch: { name: "Jubilee Hills", gstin: "36AABCD1234F1Z5" },
   order: { order_number: "ORD-MAIN-0007", table_number: "T12", order_type: "DINE_IN", waiter_name: "Arjun" },
   items: [
-    { name: "Paneer Tikka", hsn: "996331", quantity: 2, unit_price_paise: 15000, modifier_total_paise: 5000, line_total_paise: 35000, tax_paise: 1750, notes: "No onion" },
+    { name: "Paneer Tikka", hsn: "996331", quantity: 2, unit_price_paise: 15000, modifier_total_paise: 5000, line_total_paise: 35000, tax_paise: 1750, notes: "No onion", modifiers: [{ name: "Extra spicy" }, { name: "Less oil" }] },
     { name: "Butter Naan", hsn: "996331", quantity: 3, unit_price_paise: 5000, modifier_total_paise: 0, line_total_paise: 15000, tax_paise: 500, notes: null },
   ],
   payments: [{ method: "UPI", status: "SUCCESS", amount_paise: 47275 }],
@@ -55,6 +55,7 @@ describe("thermal receipt layout", () => {
       expect(text).toContain("INV-MAIN-0042");
       expect(text).toContain("Paneer Tikka");
       expect(text).toContain("No onion");
+      expect(text).toContain("+ Extra spicy");
       expect(text).toContain("CGST");
       expect(text).toContain("SGST");
       expect(text).not.toContain("IGST");
@@ -164,5 +165,18 @@ describe("KOT layout", () => {
     const lines = buildKotLines(longTicket, 58);
     expect(lines.every((l) => Array.from(l).length <= 32)).toBe(true);
     expect(thermalText(lines)).toContain("Gulab Jamun");
+    // Wrapped continuation lines stay indented under the dish name, not pushed to the right edge.
+    const first = lines.findIndex((l) => l.startsWith("1 x Extra Large Family"));
+    expect(first).toBeGreaterThan(-1);
+    expect(lines[first + 1].startsWith("    ")).toBe(true);
+    expect(lines[first + 1]).not.toContain("Gulab Jamun");
+  });
+
+  test("very large totals keep the TOTAL label", () => {
+    const huge = { ...baseInvoice, status: "FINALIZED", paid_paise: 0, subtotal_paise: 12345678900, tax_paise: 0, cgst_paise: 0, sgst_paise: 0, discount_paise: 0, round_off_paise: 0, total_paise: 12345678900 };
+    const lines = buildReceiptLines(huge, 58);
+    expect(lines.every((l) => Array.from(l).length <= 32)).toBe(true);
+    expect(lines.some((l) => l.startsWith("TOTAL"))).toBe(true);
+    expect(lines.filter((l) => l.includes("₹12,34,56,789.00")).length).toBeGreaterThan(0);
   });
 });

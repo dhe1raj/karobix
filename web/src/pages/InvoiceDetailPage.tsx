@@ -323,6 +323,9 @@ export default function InvoiceDetailPage() {
                         <td className="py-2 pr-2 text-xs text-muted">{idx + 1}</td>
                         <td className="py-2 pr-2">
                           <span className="font-medium text-ink-800">{it.name}</span>
+                          {Array.isArray(it.modifiers) && it.modifiers.length > 0 && (
+                            <span className="block text-[11px] text-ink-600">{it.modifiers.map((m: any) => (typeof m === "string" ? m : m.name)).filter(Boolean).join(" · ")}</span>
+                          )}
                           {it.notes && <span className="block text-[11px] italic text-muted">{it.notes}</span>}
                           {it.hsn && <span className="block text-[10px] text-muted">HSN {it.hsn}</span>}
                         </td>

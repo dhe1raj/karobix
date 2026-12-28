@@ -394,6 +394,18 @@ export async function getInvoiceDetail(tenantId: string, invoiceId: string): Pro
   const invoice = await get<any>(`SELECT * FROM invoices WHERE id = ? AND tenant_id = ?`, invoiceId, tenantId);
   if (!invoice) fail(404, "Invoice not found", "NOT_FOUND");
   const items = await all<any>(`SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY rowid`, invoiceId);
+  // Invoice items keep the price of modifiers, not their names. Attach the matching order-item
+  // modifier names (same insertion order) so screens and thermal receipts can show them.
+  if (invoice.order_id) {
+    const orderItems = await all<any>(
+      `SELECT modifiers_json FROM order_items WHERE order_id = ? AND tenant_id = ? AND status != 'CANCELLED' ORDER BY rowid`,
+      invoice.order_id, tenantId,
+    );
+    for (let i = 0; i < items.length; i++) {
+      const mods = safeJson<any[]>(orderItems[i]?.modifiers_json, []);
+      items[i].modifiers = Array.isArray(mods) ? mods.filter((m) => (typeof m === "string" ? m : m && m.name)).map((m) => (typeof m === "string" ? { name: m } : m)) : [];
+    }
+  }
   const refunds = await all<any>(`SELECT * FROM refunds WHERE invoice_id = ? ORDER BY created_at DESC`, invoiceId);
   const refundedByPayment = new Map<string, number>();
   const pendingByPayment = new Map<string, number>();

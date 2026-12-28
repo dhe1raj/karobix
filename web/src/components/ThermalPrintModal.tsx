@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Info, Printer, X } from "lucide-react";
 import { errorMessage, get } from "../lib/api";
 import { buildKotLines, buildReceiptLines, thermalText, type KotTicket, type PaperWidth, type ReceiptInvoice } from "../lib/thermal";
@@ -97,12 +98,18 @@ export default function ThermalPrintModal({ open, onClose, kind, invoice, ticket
 
   const cols = width === 58 ? 32 : 42;
   const titleText = title ?? (kind === "receipt" ? `Thermal receipt · ${width}mm` : `Kitchen order ticket · ${width}mm`);
+  // Page height follows the receipt text so "Save as PDF" and roll printers do not get a blank A4 sheet.
+  // Matches the print CSS line heights below (58mm: 9.4px * 1.3; 80mm: 10.7px * 1.32), 4mm vertical padding, 3mm safety.
+  const lineHeightMm = (width === 58 ? 9.4 * 1.3 : 10.7 * 1.32) * 25.4 / 96;
+  const pageHeightMm = Math.max(40, Math.ceil(lines.length * lineHeightMm + 4 + 3));
 
-  return (
-    <div className="no-print fixed inset-0 z-[70] flex items-end justify-center bg-ink-950/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={titleText}>
-      <style>{`@media print { @page { margin: 0; } }`}</style>
+  // Portal to <body> so print media can hide #root and print only the thermal paper,
+  // without the app layout adding blank pages behind the receipt.
+  return createPortal(
+    <div className="thermal-print-modal fixed inset-0 z-[70] flex items-end justify-center bg-ink-950/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={titleText}>
+      <style>{`@media print { @page { size: ${width}mm ${pageHeightMm}mm; margin: 0; } }`}</style>
       <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-[14px] border border-line bg-canvas shadow-2xl sm:rounded-[14px]">
-        <div className="flex items-start justify-between gap-3 border-b border-line bg-white px-4 py-3">
+        <div className="thermal-print-chrome flex items-start justify-between gap-3 border-b border-line bg-white px-4 py-3">
           <div>
             <p className="text-[11px] font-semibold text-muted">{kind === "receipt" ? "Customer bill" : "Kitchen ticket"}</p>
             <h2 className="mt-0.5 text-base font-bold text-ink-900">{titleText}</h2>
@@ -112,7 +119,7 @@ export default function ThermalPrintModal({ open, onClose, kind, invoice, ticket
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-white/70 px-4 py-3">
+        <div className="thermal-print-chrome flex flex-wrap items-center gap-3 border-b border-line bg-white/70 px-4 py-3">
           <SegmentedPills
             options={[{ id: "58", label: "58mm" }, { id: "80", label: "80mm" }]}
             value={String(width)}
@@ -131,7 +138,7 @@ export default function ThermalPrintModal({ open, onClose, kind, invoice, ticket
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-[#dfe5df] px-3 py-5 sm:px-6">
+        <div className="thermal-print-scroll min-h-0 flex-1 overflow-y-auto bg-[#dfe5df] px-3 py-5 sm:px-6">
           <div
             className="thermal-print-target thermal-paper"
             data-width={String(width)}
@@ -142,7 +149,7 @@ export default function ThermalPrintModal({ open, onClose, kind, invoice, ticket
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-line bg-white px-4 py-3">
+        <div className="thermal-print-chrome space-y-2 border-t border-line bg-white px-4 py-3">
           {(printError || prefError) && <p className="text-xs font-medium text-red-700">{printError ?? prefError}</p>}
           {printLog && <p className="text-xs font-medium text-ink-700">{printLog}</p>}
           <div className="flex flex-wrap items-center gap-2">
@@ -160,6 +167,7 @@ export default function ThermalPrintModal({ open, onClose, kind, invoice, ticket
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
