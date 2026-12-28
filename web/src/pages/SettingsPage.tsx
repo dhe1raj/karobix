@@ -419,7 +419,7 @@ export default function SettingsPage() {
                       { l: "Renews", v: subscription.renews_at ? fmtDate(subscription.renews_at) : "-", icon: Building2 },
                     ].map((x) => (
                       <div key={x.l} className="rounded-[10px] border border-line bg-canvas p-3.5">
-                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted"><x.icon className="h-3.5 w-3.5" /> {x.l}</p>
+                        <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-muted"><x.icon className="h-3.5 w-3.5" /> {x.l}</p>
                         <p className="mt-1 text-base font-semibold text-ink-900">{x.v}</p>
                       </div>
                     ))}

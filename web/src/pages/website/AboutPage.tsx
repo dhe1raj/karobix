@@ -123,7 +123,7 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="border-l-2 border-brand-500 bg-canvas p-5 sm:p-7">
-              <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-900">Ambition is not availability</h3>
+              <h3 className="text-[12.5px] font-semibold text-ink-700">Ambition is not availability</h3>
               <p className="mt-3 text-[14px] leading-relaxed text-ink-600">
                 We are working towards broader capabilities over time. They are not sold as features until they are built and tested. The current product is described on the <a href="/product" className="font-semibold text-brand-800 underline underline-offset-4">Product page</a>, and known limits are stated plainly on the <a href="/faq" className="font-semibold text-brand-800 underline underline-offset-4">FAQ page</a>.
               </p>
@@ -155,7 +155,7 @@ export default function AboutPage() {
               ["Incorporation and registrations", "Not published until approved"],
             ].map(([label, value]) => (
               <div key={label} className="border-b border-[color:var(--mk-line)] py-4 sm:odd:border-r sm:odd:pr-8 sm:even:pl-8">
-                <dt className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">{label}</dt>
+                <dt className="text-[12.5px] font-semibold text-ink-500">{label}</dt>
                 <dd className={`mt-1 text-[15px] font-semibold ${value === pending || value.startsWith("Not published") ? "text-ink-600" : "text-ink-900"}`}>{label === "Official email" && config.contact.email ? <a href={`mailto:${config.contact.email}`} className="text-brand-800 underline underline-offset-2">{value}</a> : label === "Official phone" && config.contact.phone ? <a href={`tel:${config.contact.phone.replace(/[^\d+]/g, "")}`} className="text-brand-800 underline underline-offset-2">{value}</a> : value}</dd>
               </div>
             ))}

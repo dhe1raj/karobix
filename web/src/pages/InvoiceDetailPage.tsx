@@ -259,7 +259,7 @@ export default function InvoiceDetailPage() {
         <div className="min-w-0">
           <Card className="print-area mx-auto max-w-3xl overflow-hidden">
             {isCancelled && (
-              <div className="border-b border-red-200 bg-red-50 px-6 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-red-700">
+              <div className="border-b border-red-200 bg-red-50 px-6 py-2.5 text-center text-xs font-semibold text-red-700">
                 Cancelled invoice{cancelReasonText(invoice) ? ` · ${cancelReasonText(invoice)}` : ""}
               </div>
             )}
@@ -280,7 +280,7 @@ export default function InvoiceDetailPage() {
                   {profile.pan && <p className="text-xs text-ink-600">PAN: {profile.pan}</p>}
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">Tax Invoice</p>
+                  <p className="text-xs font-semibold text-brand-700">Tax Invoice</p>
                   <p className="mt-1 text-xl font-bold tracking-tight text-ink-900">{invoice.invoice_number}</p>
                   <p className="mt-1 text-xs text-ink-600">Date: {fmtDateTime(invoice.finalized_at ?? invoice.created_at)}</p>
                   <p className="text-xs text-ink-600">Branch: {branch.name}{branch.code ? ` (${branch.code})` : ""}</p>
@@ -290,12 +290,12 @@ export default function InvoiceDetailPage() {
 
               <div className="grid gap-4 border-b border-line py-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Billed to</p>
+                  <p className="text-[11.5px] font-semibold text-muted">Billed to</p>
                   <p className="mt-1 text-sm font-semibold text-ink-900">{invoice.customer_name || "Walk-in customer"}</p>
                   {invoice.customer_phone && <p className="text-xs text-ink-600">{invoice.customer_phone}</p>}
                 </div>
                 <div className="text-left sm:text-right">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Order details</p>
+                  <p className="text-[11.5px] font-semibold text-muted">Order details</p>
                   <p className="mt-1 text-xs text-ink-700">
                     {invoice.order?.table_number ? `Table ${invoice.order.table_number} · ` : ""}{invoice.order?.order_number ?? "Direct bill"}
                     {invoice.order?.guest_count ? ` · ${invoice.order.guest_count} guests` : ""}
@@ -307,7 +307,7 @@ export default function InvoiceDetailPage() {
               <div className="overflow-x-auto py-4">
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-slate-300 text-left text-[11px] font-semibold uppercase tracking-wide text-muted">
+                    <tr className="border-b border-slate-300 text-left text-[12px] font-semibold text-muted">
                       <th className="py-2 pr-2">#</th>
                       <th className="py-2 pr-2">Item</th>
                       <th className="py-2 pr-2 text-right">Qty</th>
@@ -369,7 +369,7 @@ export default function InvoiceDetailPage() {
 
               {(invoice.payments ?? []).length > 0 && (
                 <div className="mt-6 border-t border-line pt-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted">Payments</p>
+                  <p className="mb-2 text-[11.5px] font-semibold text-muted">Payments</p>
                   <table className="w-full text-xs">
                     <thead><tr className="text-left text-muted"><th className="py-1 pr-2">Receipt</th><th className="py-1 pr-2">Method</th><th className="py-1 pr-2">Mode</th><th className="py-1 pr-2">Reference</th><th className="py-1 pr-2">Date</th><th className="py-1 text-right">Amount</th></tr></thead>
                     <tbody>
@@ -390,7 +390,7 @@ export default function InvoiceDetailPage() {
 
               {(invoice.credit_notes ?? []).length > 0 && (
                 <div className="mt-5 border-t border-line pt-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted">Credit notes</p>
+                  <p className="mb-2 text-[11.5px] font-semibold text-muted">Credit notes</p>
                   <ul className="space-y-1 text-xs text-ink-700">
                     {invoice.credit_notes.map((cn: any) => (
                       <li key={cn.id} className="flex flex-wrap justify-between gap-2"><span><span className="font-medium">{cn.note_number}</span> · {cn.kind === "CANCELLATION" ? "Cancellation" : "Refund"} · {cn.reason ?? ""}</span><span className="font-semibold">{inr(cn.amount_paise)}</span></li>

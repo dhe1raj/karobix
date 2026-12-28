@@ -24,12 +24,7 @@ export default function AboutSection() {
   return (
     <section id="about" className="mk-about" aria-labelledby="about-title">
       <Container>
-        <div className="mk-about-route">
-          <span>03 / Why KAROBIX</span>
-          <i aria-hidden="true" />
-          <span>Built in India / for the pace of service</span>
-        </div>
-
+        <p className="mk-eyebrow">Why KAROBIX</p>
         <div className="mk-about-grid">
           <div className="mk-about-lead">
             <h2 id="about-title" className="mk-display-sm">

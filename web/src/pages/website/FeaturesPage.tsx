@@ -615,7 +615,7 @@ export default function FeaturesPage() {
                 )}
                 {group.notePanel && (
                   <div className="border-t-2 border-ink-900 bg-canvas p-5 sm:p-6">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Design note</p>
+                    <p className="text-[12.5px] font-semibold text-brand-700">Design note</p>
                     <h3 className="mk-serif mt-2 text-[21px] leading-snug text-ink-900">{group.notePanel.title}</h3>
                     <ul className="mt-4 space-y-2.5">
                       {group.notePanel.lines.map((line) => (
@@ -637,17 +637,17 @@ export default function FeaturesPage() {
                     <FeatureGlyph kind={feature.glyph} />
                     <div>
                       <h3 className="text-[18px] font-bold leading-snug text-ink-900">{feature.name}</h3>
-                      <p className="mb-1.5 mt-3 text-[10.5px] font-bold uppercase tracking-[0.13em] text-brand-800">What it does</p>
+                      <p className="mb-1.5 mt-3 text-[12.5px] font-semibold text-brand-700">What it does</p>
                       <p className="text-[14px] leading-relaxed text-ink-600">{feature.what}</p>
                     </div>
                   </div>
                   <div className="grid gap-5 pl-[60px] sm:grid-cols-2 sm:pl-0">
                     <div>
-                      <p className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">The problem it solves</p>
+                      <p className="text-[12.5px] font-semibold text-ink-500">The problem it solves</p>
                       <p className="mt-1.5 text-[14px] leading-relaxed text-ink-600">{feature.problem}</p>
                     </div>
                     <div className="border-l-2 border-brand-500 pl-4">
-                      <p className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-ink-900">The benefit</p>
+                      <p className="text-[12.5px] font-semibold text-ink-700">The benefit</p>
                       <p className="mt-1.5 text-[14px] leading-relaxed text-ink-700">{feature.benefit}</p>
                     </div>
                   </div>
@@ -662,7 +662,7 @@ export default function FeaturesPage() {
         <Container className="py-14 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-16">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-300">Use what fits today</p>
+              <p className="text-[12.5px] font-semibold text-brand-300">Use what fits today</p>
               <h2 className="mk-display-sm mt-4 !text-white">Start with the floor. Add the rest as you go.</h2>
               <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[rgba(244,239,230,0.68)]">
                 You do not have to switch on every module on day one. Many restaurants begin with billing, tables and the kitchen board, then bring inventory, recipes and reports into the routine once staff are comfortable.

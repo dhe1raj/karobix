@@ -58,7 +58,7 @@ function LeadStatusBadge({ status }: { status: string }) {
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="border-b border-line py-2.5">
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</dt>
+      <dt className="text-[12px] font-semibold text-muted">{label}</dt>
       <dd className="mt-0.5 break-words text-[13.5px] text-ink-800">{children}</dd>
     </div>
   );
@@ -422,7 +422,7 @@ export default function PlatformPage() {
             </div>
 
             <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">Message</h3>
+              <h3 className="text-[12px] font-semibold text-muted">Message</h3>
               <p className="mt-1.5 whitespace-pre-wrap rounded-[10px] border border-line bg-canvas px-4 py-3 text-[13.5px] leading-relaxed text-ink-800">
                 {lead.message || <span className="text-muted">No message provided.</span>}
               </p>
@@ -450,7 +450,7 @@ export default function PlatformPage() {
             {!dirty && !savedMsg && <p className="text-xs text-muted">Change the status or notes to enable saving.</p>}
 
             <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted">Audit trail</h3>
+              <h3 className="text-[12px] font-semibold text-muted">Audit trail</h3>
               {detail.events.length === 0 ? (
                 <p className="mt-2 text-[13px] text-muted">No audit events recorded for this lead yet.</p>
               ) : (

@@ -85,7 +85,7 @@ export default function HowItWorksPage() {
         lead="Eight clear steps from discovering KAROBIX to running your day on it. Some restaurants set up themselves; others ask for white-glove help. Either way, the owner decides how access and data are shared."
         aside={
           <div className="border border-[color:var(--mk-line-strong)] bg-white p-5">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-800">No instant booking claim</p>
+            <p className="text-[12.5px] font-semibold text-brand-700">No instant booking claim</p>
             <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink-600">
               Submitting a demo request sends your details to the KAROBIX team. It does not create a calendar booking. A person confirms the appointment with you.
             </p>
@@ -103,7 +103,7 @@ export default function HowItWorksPage() {
               <li key={step.number} id={`step-${step.number}`} className="scroll-mt-24 grid gap-5 border-b border-[color:var(--mk-line)] py-7 lg:grid-cols-[120px_minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-10">
                 <div>
                   <span className="mk-serif block text-[34px] italic leading-none text-brand-600" aria-hidden="true">{step.number}</span>
-                  <span className="mt-2 inline-block text-[10.5px] font-bold uppercase tracking-[0.15em] text-muted">{step.phase}</span>
+                  <span className="mt-2 inline-block text-[12.5px] font-semibold text-ink-500">{step.phase}</span>
                 </div>
                 <div>
                   <h2 className="mk-h3">{step.title}</h2>
@@ -111,7 +111,7 @@ export default function HowItWorksPage() {
                   <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-ink-600">{step.detail}</p>
                 </div>
                 <div className="border-l-2 border-brand-500 bg-canvas px-4 py-4 self-start">
-                  <p className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-brand-800">What helps at this step</p>
+                  <p className="text-[12.5px] font-semibold text-brand-700">What helps at this step</p>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-ink-700">{step.next}</p>
                 </div>
               </li>

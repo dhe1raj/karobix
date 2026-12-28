@@ -20,7 +20,7 @@ export function Brand({
 }) {
   const icon = size === "lg" ? "h-12 w-12 rounded-[10px]" : size === "sm" ? "h-8 w-8 rounded-lg" : "h-10 w-10 rounded-[10px]";
   const name = size === "lg" ? "text-2xl" : size === "sm" ? "text-sm" : "text-lg";
-  const tag = size === "lg" ? "text-[11px]" : "text-[9.5px]";
+  const tag = size === "lg" ? "text-[11.5px]" : "text-[10.5px]";
   return (
     <div className={cx("flex items-center gap-2.5", className)}>
       <img src="/logo.svg" alt={`${BRAND.name} logo`} className={cx(icon, "shrink-0 shrink-0 shadow-sm shadow-ink-900/10")} />
@@ -30,7 +30,7 @@ export function Brand({
             {BRAND.name}
           </div>
           {subtitle ? (
-            <div className={cx("mt-0.5 font-semibold uppercase tracking-[0.13em]", tag, variant === "dark" ? "text-muted" : "text-muted")}>
+            <div className={cx("mt-0.5 font-medium", tag, variant === "dark" ? "text-muted" : "text-muted")}>
               {subtitle}
             </div>
           ) : null}

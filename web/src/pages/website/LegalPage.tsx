@@ -23,7 +23,7 @@ function contactBlock(config: ReturnType<typeof useSiteConfig>) {
         { label: "Official phone", value: config.contact.phone || "Pending approval", href: config.contact.phone ? `tel:${config.contact.phone.replace(/[^\d+]/g, "")}` : null },
       ].map((item) => (
         <div key={item.label}>
-          <dt className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">{item.label}</dt>
+          <dt className="text-[12.5px] font-semibold text-ink-500">{item.label}</dt>
           <dd className={`mt-0.5 font-semibold ${item.value === "Pending approval" ? "text-ink-600" : "text-ink-900"}`}>
             {item.href ? <a href={item.href} className="text-brand-800 underline underline-offset-2">{item.value}</a> : item.value}
           </dd>
@@ -336,7 +336,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
       <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-10 sm:py-14">
           <div className="mb-9 border-l-2 border-brand-500 bg-canvas px-4 py-4 sm:px-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-800">Legal review placeholder</p>
+            <p className="text-[12.5px] font-semibold text-brand-700">Legal review placeholder</p>
             <p className="mt-1.5 max-w-4xl text-[13.5px] leading-relaxed text-ink-700">
               This document is a working draft prepared for the KAROBIX website. It must be reviewed and approved by a qualified legal professional once the official legal entity, registered address, contact details and jurisdiction are confirmed. It is not a certification, registration or compliance claim, and bracketed or “Pending approval” items are not final legal information.
             </p>
@@ -345,7 +345,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.5fr)_minmax(0,1.5fr)] lg:gap-14">
             <aside className="hidden lg:block">
               <div className="sticky top-28 border-t-2 border-ink-900 pt-4">
-                <p className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-muted">On this page</p>
+                <p className="text-[12.5px] font-semibold text-ink-500">On this page</p>
                 <ol className="mt-3 space-y-2">
                   {sections.map((section) => (
                     <li key={section.id}>
@@ -356,7 +356,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
                   ))}
                 </ol>
                 <div className="mt-5">
-                  <p className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-muted">Other legal pages</p>
+                  <p className="text-[12.5px] font-semibold text-ink-500">Other legal pages</p>
                   <div className="mt-2.5 flex flex-col gap-2">
                     {otherPages.map(([otherKind, label]) => (
                       <ArrowLink key={otherKind} to={META[otherKind].path}>{label}</ArrowLink>
@@ -368,7 +368,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
 
             <div>
               <div className="rounded-[8px] border border-[color:var(--mk-line-strong)] bg-canvas p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-900">Contact and identity placeholders</p>
+                <p className="text-[12.5px] font-semibold text-ink-700">Contact and identity placeholders</p>
                 {contactBlock(config)}
                 <p className="mt-3 text-[12px] leading-relaxed text-muted">These values are filled automatically from the site configuration once approved. Pending fields are not contact details.</p>
               </div>

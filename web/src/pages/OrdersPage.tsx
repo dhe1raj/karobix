@@ -278,10 +278,10 @@ export default function OrdersPage() {
         {detail && (
           <div className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-4">
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Status</p><div className="mt-1"><Badge tone={toneForStatus(detail.status)} dot>{humanize(detail.status)}</Badge></div></div>
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Source</p><p className="mt-1 text-sm font-medium text-ink-800">{humanize(detail.source)}</p></div>
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Guests / rounds</p><p className="mt-1 text-sm font-medium text-ink-800">{detail.guest_count ?? "-"} guests · {detail.round_count} round{detail.round_count === 1 ? "" : "s"}</p></div>
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Running total</p><p className="mt-1 text-sm font-semibold text-ink-900">{inr(detail.total_paise)}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Status</p><div className="mt-1"><Badge tone={toneForStatus(detail.status)} dot>{humanize(detail.status)}</Badge></div></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Source</p><p className="mt-1 text-sm font-medium text-ink-800">{humanize(detail.source)}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Guests / rounds</p><p className="mt-1 text-sm font-medium text-ink-800">{detail.guest_count ?? "-"} guests · {detail.round_count} round{detail.round_count === 1 ? "" : "s"}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Running total</p><p className="mt-1 text-sm font-semibold text-ink-900">{inr(detail.total_paise)}</p></div>
             </div>
             {detail.notes && <InfoNote tone="warning"><strong>Order note:</strong> {detail.notes}</InfoNote>}
             {detail.status === "BILL_REQUESTED" && (

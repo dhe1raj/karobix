@@ -60,7 +60,7 @@ function NotFound() {
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-canvas px-4 py-16">
       <section className="w-full max-w-md rounded-[14px] border border-line bg-white p-8 text-center">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">404 · Page not found</p>
+        <p className="text-[12px] font-semibold text-muted">404 · Page not found</p>
         <h1 className="mt-3 font-display text-2xl font-semibold text-ink-900">This page is not part of the workspace.</h1>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-600">
           Sign in to open your restaurant workspace. Product and company information live on the KAROBIX website.

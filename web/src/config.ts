@@ -68,6 +68,11 @@ export const BRAND = {
 export const CONTACT_EMAIL = "hello@karobix.in";
 export const CONTACT_PHONE = "+91 6281778146";
 export const CONTACT_PHONE_HREF = "tel:+916281778146";
+/** Public mobile numbers for the KAROBIX team. Use only on public contact surfaces. */
+export const CONTACT_MOBILE_NUMBERS = ["+91 6305863738", "+91 9391642204", "+91 9346264542"] as const;
+export function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
 export const DEMO_SITE_URL = "https://demo.karobix.in";
 
 /** Short legal footer. Legal name stays configurable, so we never claim registration. */

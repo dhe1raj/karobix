@@ -142,7 +142,7 @@ export default function SolutionsPage() {
                 <p className="mt-5 text-[15.5px] leading-relaxed text-ink-600">{segment.intro}</p>
 
                 <div className="mt-7 border-t border-ink-900 pt-5">
-                  <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-900">What the day needs</h3>
+                  <h3 className="text-[12.5px] font-semibold text-ink-700">What the day needs</h3>
                   <ul className="mt-3 space-y-2.5">
                     {segment.needs.map((need) => <CheckRow key={need}>{need}</CheckRow>)}
                   </ul>
@@ -150,7 +150,7 @@ export default function SolutionsPage() {
 
                 <div className="mt-7 grid gap-6 border-t border-[color:var(--mk-line)] pt-5 sm:grid-cols-2">
                   <div>
-                    <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-brand-800">How KAROBIX helps</h3>
+                    <h3 className="text-[12.5px] font-semibold text-brand-700">How KAROBIX helps</h3>
                     <ul className="mt-3 space-y-2.5">
                       {segment.fit.map((item) => (
                         <li key={item} className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-ink-700">
@@ -161,7 +161,7 @@ export default function SolutionsPage() {
                     </ul>
                   </div>
                   <div className="border-l-2 border-brand-500 bg-canvas px-4 py-4">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-900">Reality check</h3>
+                    <h3 className="text-[12.5px] font-semibold text-ink-700">Reality check</h3>
                     <p className="mt-2 text-[13px] leading-relaxed text-ink-600">{segment.reality}</p>
                   </div>
                 </div>
@@ -194,7 +194,7 @@ export default function SolutionsPage() {
         <Container className="py-14 sm:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-300">Common ground</p>
+              <p className="text-[12.5px] font-semibold text-brand-300">Common ground</p>
               <h2 className="mk-display-sm mt-4 !text-white">Every food business wants the same few things right.</h2>
             </div>
             <div className="grid gap-x-10 gap-y-0 border-t border-[rgba(244,239,230,0.14)] sm:grid-cols-2">

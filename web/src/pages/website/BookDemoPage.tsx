@@ -28,7 +28,7 @@ export default function BookDemoPage() {
         lead="Request a working walkthrough of KAROBIX. Tell us a little about your restaurant and a preferred date. The KAROBIX team then contacts you personally to confirm the time."
         aside={
           <div className="border border-[color:var(--mk-line-strong)] bg-white p-5">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-800">How this works</p>
+            <p className="text-[12.5px] font-semibold text-brand-700">How this works</p>
             <ol className="mt-3.5 space-y-3">
               {[
                 "You submit the demo request below.",
@@ -80,7 +80,7 @@ export default function BookDemoPage() {
               </div>
 
               <div className="border border-[color:var(--mk-line-strong)] bg-canvas p-5">
-                <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-900">Useful to keep ready</h3>
+                <h3 className="text-[12.5px] font-semibold text-ink-700">Useful to keep ready</h3>
                 <ul className="mt-3 space-y-2.5">
                   <CheckRow>An idea of your monthly order volume</CheckRow>
                   <CheckRow>How many tables, areas or counters you run</CheckRow>
@@ -99,7 +99,7 @@ export default function BookDemoPage() {
               </div>
 
               <div className="border-t border-[color:var(--mk-line)] pt-4">
-                <h3 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Or reach us directly</h3>
+                <h3 className="text-[12.5px] font-semibold text-ink-500">Or reach us directly</h3>
                 <dl className="mt-2.5 space-y-2 text-[13.5px]">
                   <div className="flex gap-2"><dt className="text-ink-600">Email:</dt><dd className="font-semibold text-ink-900">{config.contact.email ? <a href={`mailto:${config.contact.email}`} className="text-brand-800 underline underline-offset-2">{config.contact.email}</a> : "Not published yet"}</dd></div>
                   <div className="flex gap-2"><dt className="text-ink-600">Phone:</dt><dd className="font-semibold text-ink-900">{config.contact.phone ? <a href={`tel:${config.contact.phone.replace(/[^\d+]/g, "")}`} className="text-brand-800 underline underline-offset-2">{config.contact.phone}</a> : "Not published yet"}</dd></div>

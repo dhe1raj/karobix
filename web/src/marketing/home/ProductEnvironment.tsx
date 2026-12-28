@@ -2,9 +2,6 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Container } from "../components";
-import SignalFlow from "../SignalFlow";
-import FadeContent from "../../components/reactbits/FadeContent";
-import { useHeroParallax } from "../Living";
 
 type Shot = {
   src: string;
@@ -136,8 +133,6 @@ const CAPABILITIES = [
 export default function ProductEnvironment() {
   const [active, setActive] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const sectionRef = useRef<HTMLElement | null>(null);
-  useHeroParallax(sectionRef);
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
@@ -154,25 +149,17 @@ export default function ProductEnvironment() {
   const current = SCREENS[active];
 
   return (
-    <section id="product" ref={sectionRef} className="mk-env" aria-labelledby="product-title">
-      <div className="mk-env-glow" aria-hidden="true" />
-      <SignalFlow tone="light" className="mk-env-flow" />
+    <section id="product" className="mk-env" aria-labelledby="product-title">
       <Container>
-        <div className="mk-env-route">
-          <span>01 / Inside KAROBIX</span>
-          <i aria-hidden="true" />
-          <span>Actual screens / synthetic demo data</span>
-        </div>
-
-        <FadeContent className="mk-env-head" trigger="scroll" duration={0.7} effect="fade" once threshold={0.15}>
+        <p className="mk-eyebrow">Inside KAROBIX</p>
+        <div className="mk-env-head">
           <h2 id="product-title" className="mk-display-sm">
-            One workspace.
-            <em>Every station.</em>
+            One workspace. <em>Every station.</em>
           </h2>
           <p className="mk-lead">
             The cashier sees the counter. The kitchen sees tickets. The owner sees the day. All three read the same record.
           </p>
-        </FadeContent>
+        </div>
 
         <div className="mk-env-grid">
           <div className="mk-env-side">
@@ -200,15 +187,7 @@ export default function ProductEnvironment() {
               ))}
             </div>
 
-            <div
-              id="mk-env-panel"
-              role="tabpanel"
-              aria-labelledby={`mk-env-tab-${current.id}`}
-              className="mk-env-info"
-            >
-              <span className="mk-env-info-index">
-                {current.index} / 04 — {current.railLabel}
-              </span>
+            <div id="mk-env-panel" role="tabpanel" aria-labelledby={`mk-env-tab-${current.id}`} className="mk-env-info">
               <h3>{current.title}</h3>
               <p>{current.text}</p>
               <Link to="/product" className="mk-text-link">
@@ -219,20 +198,13 @@ export default function ProductEnvironment() {
 
           <div className="mk-env-viewer">
             <div className="mk-viewer-bar">
-              <span className="mk-viewer-id">
-                <span className="mk-signal-dot" aria-hidden="true" />
-                {current.label}
-              </span>
-              <span className="mk-viewer-meta">Actual screen / synthetic demo data</span>
+              <span className="mk-viewer-id">{current.label}</span>
+              <span className="mk-viewer-meta">Actual screen / demo data</span>
             </div>
             <div className={`mk-viewer-screen ${current.pair ? "is-pair" : ""}`}>
               {SCREENS.map((screen, index) =>
                 screen.pair ? (
-                  <div
-                    key={screen.id}
-                    className={`mk-viewer-phones ${index === active ? "is-active" : ""}`}
-                    aria-hidden={index !== active}
-                  >
+                  <div key={screen.id} className={`mk-viewer-phones ${index === active ? "is-active" : ""}`} aria-hidden={index !== active}>
                     {screen.pair.map((phone) => (
                       <figure key={phone.src} className="mk-viewer-phone">
                         <span className="mk-viewer-phone-tag">{phone.label}</span>
@@ -263,31 +235,23 @@ export default function ProductEnvironment() {
                   />
                 ),
               )}
-              <span className="mk-viewer-corner mk-viewer-corner-tl" aria-hidden="true" />
-              <span className="mk-viewer-corner mk-viewer-corner-br" aria-hidden="true" />
-            </div>
-            <div className="mk-viewer-foot" aria-hidden="true">
-              <span>KAROBIX / CONTROL ROOM</span>
-              <span className="mk-viewer-ticks">+ + + + + + + + + + + + + + + + + + + +</span>
-              <span>{current.index} / 04</span>
             </div>
           </div>
         </div>
       </Container>
 
-      <div className="mk-cap-wrap">
+      <div className="mk-cap-wrap" id="capabilities">
         <Container>
-          <div id="capabilities" className="mk-cap-rail" aria-labelledby="capabilities-title">
-            <FadeContent className="mk-cap-head" trigger="scroll" duration={0.7} effect="fade" once threshold={0.15}>
-              <span className="mk-mono-label">Capability index / 01–06</span>
+          <div className="mk-cap-rail" aria-labelledby="capabilities-title">
+            <p className="mk-eyebrow">Capabilities</p>
+            <div className="mk-cap-head">
               <h2 id="capabilities-title">Everything the day asks for, on one record.</h2>
               <p>Start with the counter. Add the floor, kitchen, stock and reports as your team is ready.</p>
-            </FadeContent>
+            </div>
             <div className="mk-cap-list">
               {CAPABILITIES.map((capability) => (
                 <Link key={capability.slug} to={`/product#module-${capability.slug}`} className="mk-cap-item">
                   <span className="mk-cap-item-top">
-                    <span className="mk-cap-num">{capability.index}</span>
                     <span className="mk-cap-cat">{capability.category}</span>
                     <ArrowUpRight className="mk-cap-go h-4 w-4" aria-hidden="true" />
                   </span>

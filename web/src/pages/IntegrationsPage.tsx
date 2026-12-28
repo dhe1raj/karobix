@@ -83,7 +83,7 @@ export default function IntegrationsPage() {
                       <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-ink-900 text-white"><CreditCard className="h-[18px] w-[18px]" /></div>
                       <div>
                         <h2 className="text-base font-semibold tracking-tight text-ink-900">{g.label}</h2>
-                        <p className="font-mono text-[10px] uppercase tracking-wide text-muted">{g.provider}</p>
+                        <p className="font-mono text-[11.5px] text-muted">{g.provider}</p>
                       </div>
                     </div>
                     <Badge tone={meta.tone} dot>{meta.label}</Badge>

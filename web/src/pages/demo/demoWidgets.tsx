@@ -43,7 +43,7 @@ export const btnSmall =
   "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-line-strong bg-white px-3 text-xs font-semibold text-ink-800 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:pointer-events-none disabled:opacity-50";
 export const inputCls =
   "min-h-[44px] w-full rounded-[8px] border border-line-strong bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
-export const labelCls = "block text-[11px] font-bold uppercase tracking-[0.1em] text-muted";
+export const labelCls = "block text-[12px] font-semibold text-ink-500";
 
 export function Panel({
   children,
@@ -79,12 +79,12 @@ export function Panel({
 }
 
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`text-[11px] font-bold uppercase tracking-[0.15em] text-brand-700 ${className}`}>{children}</p>;
+  return <p className={`text-[12.5px] font-semibold text-brand-700 ${className}`}>{children}</p>;
 }
 
 export function SampleBadge({ children = "Synthetic sample data" }: { children?: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11.5px] font-bold text-amber-800">
       <Sparkles className="h-3 w-3" aria-hidden="true" /> {children}
     </span>
   );
@@ -103,7 +103,7 @@ const TONES: Record<Tone, string> = {
 };
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: Tone }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${TONES[tone]}`}>{children}</span>;
 }
 
 export function VegMark({ veg }: { veg: boolean }) {
@@ -122,7 +122,7 @@ export function StatCard({ label, value, hint, tone = "neutral" }: { label: stri
   const ring = tone === "brand" ? "border-brand-200 bg-brand-50/60" : tone === "green" ? "border-emerald-200 bg-emerald-50/60" : tone === "amber" ? "border-amber-200 bg-amber-50/60" : "border-line bg-white";
   return (
     <div className={`rounded-[12px] border p-4 ${ring}`}>
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</div>
+      <div className="text-[12px] font-semibold text-muted">{label}</div>
       <div className="mt-1.5 text-[22px] font-extrabold leading-tight tracking-tight text-ink-900">{value}</div>
       {hint && <div className="mt-1 text-[11.5px] leading-snug text-muted">{hint}</div>}
     </div>
@@ -409,7 +409,7 @@ export function BillLines({ invoice, showTax = true }: { invoice: DemoInvoice; s
     <div>
       <table className="w-full text-left text-[12.5px]">
         <thead>
-          <tr className="border-b border-line text-[10px] uppercase tracking-wide text-muted">
+          <tr className="border-b border-line text-[11.5px] text-muted">
             <th scope="col" className="py-2 pr-2 font-semibold">Item</th>
             <th scope="col" className="py-2 px-2 text-center font-semibold">Qty</th>
             <th scope="col" className="py-2 px-2 text-right font-semibold">Rate</th>
@@ -699,7 +699,7 @@ export function OrderComposer({
                     <div className="mt-0.5 text-[11.5px] text-muted">{item.description}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px]">
                       <span className="font-bold text-ink-800">{inr(item.pricePaise)}</span>
-                      <span className="text-[10.5px] uppercase tracking-wide text-muted">{item.station}</span>
+                      <span className="text-[11.5px] text-muted">{item.station}</span>
                       {item.modifiers.length > 0 && <span className="text-[10.5px] text-muted">· {item.modifiers.length} modifier{item.modifiers.length === 1 ? "" : "s"}</span>}
                     </div>
                   </div>

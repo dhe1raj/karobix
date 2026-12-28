@@ -84,7 +84,7 @@ export function OnboardingPipeline({ actor }: { actor: string }) {
           return (
             <section key={stage} aria-label={`${stage} stage`} className="rounded-[12px] border border-line bg-canvas/70 p-2.5">
               <header className="flex items-center justify-between gap-2 px-1 py-1.5">
-                <h4 className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-700">{stage}</h4>
+                <h4 className="text-[12px] font-semibold text-ink-700">{stage}</h4>
                 <span className="rounded-full border border-line bg-white px-2 py-0.5 text-[10.5px] font-bold text-muted">{items.length}</span>
               </header>
               <ul className="space-y-2">
@@ -176,7 +176,7 @@ export function TenantProvisioning({ actor }: { actor: string }) {
       <Panel title={`Tenants (${state.tenants.length})`} pad={false}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-[12px]">
-            <thead><tr className="border-b border-line bg-canvas text-[10px] uppercase tracking-wide text-muted"><th className="px-4 py-2.5 font-semibold">Restaurant</th><th className="px-3 py-2.5 font-semibold">Owner</th><th className="px-3 py-2.5 font-semibold">Stage</th><th className="px-3 py-2.5 font-semibold">Specialist</th><th className="px-3 py-2.5 font-semibold">Setup</th><th className="px-4 py-2.5 font-semibold">Owner activated</th></tr></thead>
+            <thead><tr className="border-b border-line bg-canvas text-[11.5px] text-muted"><th className="px-4 py-2.5 font-semibold">Restaurant</th><th className="px-3 py-2.5 font-semibold">Owner</th><th className="px-3 py-2.5 font-semibold">Stage</th><th className="px-3 py-2.5 font-semibold">Specialist</th><th className="px-3 py-2.5 font-semibold">Setup</th><th className="px-4 py-2.5 font-semibold">Owner activated</th></tr></thead>
             <tbody className="divide-y divide-line">
               {state.tenants.map((t) => (
                 <tr key={t.id} className={lastProvisioned === t.name ? "bg-brand-50/60" : ""}>
@@ -288,10 +288,10 @@ export function TenantIsolationPanel() {
           <article key={t.id} className="rounded-[13px] border border-line bg-white p-4">
             <div className="flex items-start justify-between gap-2"><div><h4 className="font-display text-[15px] font-semibold text-ink-900">{t.name}</h4><p className="text-[11.5px] text-muted">{t.branch} · {t.plan}</p></div><Badge tone={t.stage === "Live" ? "green" : "amber"}>{t.stage}</Badge></div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Owner</dt><dd className="mt-0.5 font-bold text-ink-900">{t.ownerName}</dd></div>
-              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Specialist</dt><dd className="mt-0.5 font-bold text-ink-900">{t.specialist}</dd></div>
-              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Service model</dt><dd className="mt-0.5 font-bold text-ink-900">{t.serviceModel}</dd></div>
-              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Printer</dt><dd className="mt-0.5 font-bold text-ink-900">{t.printerWidth}mm</dd></div>
+              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Owner</dt><dd className="mt-0.5 font-bold text-ink-900">{t.ownerName}</dd></div>
+              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Specialist</dt><dd className="mt-0.5 font-bold text-ink-900">{t.specialist}</dd></div>
+              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Service model</dt><dd className="mt-0.5 font-bold text-ink-900">{t.serviceModel}</dd></div>
+              <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Printer</dt><dd className="mt-0.5 font-bold text-ink-900">{t.printerWidth}mm</dd></div>
             </dl>
             <div className="mt-3 space-y-1.5 text-[11.5px] text-ink-700">
               <div className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Own menu, tables, staff and bills</div>
@@ -405,7 +405,7 @@ export function ImplementationKitchenPrint({ actor, actorRole }: { actor: string
         </div>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {Object.entries(stationDishes).map(([station, count]) => (
-            <div key={station} className="rounded-[10px] border border-line bg-canvas p-3"><div className="text-[10.5px] font-bold uppercase tracking-wide text-muted">Station</div><div className="mt-0.5 text-[13px] font-bold text-ink-900">{station}</div><div className="text-[11.5px] text-muted">{count} dishes routed here</div></div>
+            <div key={station} className="rounded-[10px] border border-line bg-canvas p-3"><div className="text-[11.5px] font-bold text-muted">Station</div><div className="mt-0.5 text-[13px] font-bold text-ink-900">{station}</div><div className="text-[11.5px] text-muted">{count} dishes routed here</div></div>
           ))}
         </div>
         <p className="mt-3 text-[12px] leading-relaxed text-ink-700">Dishes are routed to a station by their menu setting. A KOT shows table, order type, quantities, modifiers, notes and time. It never shows prices, tax or payment. A customer receipt shows items, tax, total, payment and business details — and is the only one given to the guest.</p>
@@ -475,10 +475,10 @@ export function ImplementationRehearsal({ actor, actorRole }: { actor: string; a
         </div>
         {order && (
           <dl className="mt-4 grid gap-2 text-[12px] sm:grid-cols-4">
-            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Order</dt><dd className="mt-0.5 font-bold text-ink-900">{order.number}</dd></div>
-            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Kitchen ticket</dt><dd className="mt-0.5 font-bold text-ink-900">{ticket ? `KOT #${ticket.kotNo} · ${ticket.status}` : "—"}</dd></div>
-            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Bill</dt><dd className="mt-0.5 font-bold text-ink-900">{invoice ? invoice.number : "—"}</dd></div>
-            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[10px] uppercase tracking-wide text-muted">Total / status</dt><dd className="mt-0.5 font-bold text-ink-900">{invoice ? `${inr(invoice.totalPaise)} · ${invoice.status}` : "—"}</dd></div>
+            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Order</dt><dd className="mt-0.5 font-bold text-ink-900">{order.number}</dd></div>
+            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Kitchen ticket</dt><dd className="mt-0.5 font-bold text-ink-900">{ticket ? `KOT #${ticket.kotNo} · ${ticket.status}` : "—"}</dd></div>
+            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Bill</dt><dd className="mt-0.5 font-bold text-ink-900">{invoice ? invoice.number : "—"}</dd></div>
+            <div className="rounded-[9px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Total / status</dt><dd className="mt-0.5 font-bold text-ink-900">{invoice ? `${inr(invoice.totalPaise)} · ${invoice.status}` : "—"}</dd></div>
           </dl>
         )}
       </Panel>

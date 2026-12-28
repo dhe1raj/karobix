@@ -471,7 +471,7 @@ function ResetButton() {
     window.scrollTo({ top: 0, behavior: "auto" });
   };
   if (!confirming) {
-    return <button type="button" data-tour="reset-demo" onClick={() => setConfirming(true)} className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[11.5px] font-bold text-ink-700 hover:bg-brand-50"><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo</button>;
+    return <button type="button" data-tour="reset-demo" onClick={() => setConfirming(true)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[11.5px] font-bold text-ink-700 hover:bg-brand-50"><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Reset demo</button>;
   }
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900">
@@ -497,9 +497,9 @@ function DemoShell({ path, navigate, children, wide = false }: { path: string; n
       </div>
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <button type="button" onClick={() => navigate("/")} className="flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" aria-label="KAROBIX demo home">
+          <button type="button" onClick={() => navigate("/")} className="flex min-h-[44px] items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700" aria-label="KAROBIX demo home">
             <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-brand-600 font-display text-[15px] font-bold text-white">K</span>
-            <span><span className="block font-display text-[16px] font-semibold leading-tight tracking-tight text-ink-900">{BRAND.name}</span><span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Restaurant demo</span></span>
+            <span><span className="block font-display text-[16px] font-semibold leading-tight tracking-tight text-ink-900">{BRAND.name}</span><span className="block text-[11.5px] font-semibold text-muted">Restaurant demo</span></span>
           </button>
           <nav className="order-3 flex w-full flex-wrap gap-1 md:order-2 md:ml-4 md:w-auto" aria-label="Demo sections">
             {NAV.map((n) => {
@@ -521,7 +521,7 @@ function DemoShell({ path, navigate, children, wide = false }: { path: string; n
       <footer className="border-t border-line bg-white">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-2 px-4 py-5 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span className="flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" aria-hidden="true" /> {BRAND.name} · Guided demo with synthetic data only. Live printing on physical 58mm/80mm printers is not verified here.</span>
-          <button type="button" onClick={() => navigate("/roles")} className="font-bold text-ink-700 hover:text-ink-900">All 11 roles →</button>
+          <button type="button" onClick={() => navigate("/roles")} className="inline-flex min-h-[44px] items-center font-bold text-ink-700 hover:text-ink-900">All 11 roles →</button>
         </div>
       </footer>
     </div>
@@ -582,7 +582,7 @@ function HomePage({ navigate }: { navigate: (to: string) => void }) {
               <SelfGuidedResume navigate={navigate} />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <button type="button" data-tour="home-selfguided" onClick={() => navigate("/self-guided")} className="inline-flex min-h-[36px] items-center gap-1.5 text-[12px] font-bold text-brand-700 underline-offset-2 hover:underline"><Play className="h-3.5 w-3.5" aria-hidden="true" /> Self-guided tour · six short chapters</button>
+              <button type="button" data-tour="home-selfguided" onClick={() => navigate("/self-guided")} className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-bold text-brand-700 underline-offset-2 hover:underline"><Play className="h-3.5 w-3.5" aria-hidden="true" /> Self-guided tour · six short chapters</button>
               <span className="text-[11.5px] text-muted">Same restaurant, same sample data in every mode.</span>
             </div>
             <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[11.5px] font-semibold text-ink-600">
@@ -593,7 +593,7 @@ function HomePage({ navigate }: { navigate: (to: string) => void }) {
           </div>
           <div className="relative hidden flex-col justify-between border-l border-line bg-ink-950 p-7 text-white lg:flex">
             <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/55">Tonight's sample service</div>
+              <div className="text-[11.5px] font-semibold text-white/55">Tonight's sample service</div>
               <div className="mt-1 font-display text-2xl font-semibold">KAROBIX Kitchen · Jubilee Hills</div>
             </div>
             <div className="mt-6 space-y-2.5">
@@ -625,7 +625,7 @@ function HomePage({ navigate }: { navigate: (to: string) => void }) {
               <button type="button" data-tour={m.tour} onClick={() => navigate(m.to)} className="group flex h-full w-full flex-col rounded-[14px] p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-700">
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-brand-50 text-brand-700"><m.icon className="h-5 w-5" aria-hidden="true" /></span>
-                  <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">{m.kicker}</span>
+                  <span className="text-[11.5px] font-semibold text-muted">{m.kicker}</span>
                 </span>
                 <span className="mt-3 font-display text-[19px] font-semibold leading-snug text-ink-900">{m.title}</span>
                 <span className="mt-1.5 flex-1 text-[12.5px] leading-relaxed text-ink-600">{m.text}</span>
@@ -651,7 +651,7 @@ function HomePage({ navigate }: { navigate: (to: string) => void }) {
                   {roles.map((r) => (
                     <button key={r.id} type="button" data-tour={`role-${r.id}`} onClick={() => navigate(`/roles/${r.id}`)} className="flex min-h-[36px] items-center gap-2 rounded-[8px] px-1.5 text-left text-[12px] font-semibold text-ink-700 hover:bg-brand-50 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.accent }} aria-hidden="true" /> <span className="min-w-0 flex-1">{r.short}</span>
-                      {r.verified === "synthetic" && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-800">Synthetic</span>}
+                      {r.verified === "synthetic" && <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[12px] font-semibold text-amber-800">Synthetic</span>}
                     </button>
                   ))}
                 </div>
@@ -663,9 +663,9 @@ function HomePage({ navigate }: { navigate: (to: string) => void }) {
 
       <section className="mt-6 rounded-[14px] border border-line bg-white p-5">
         <div className="grid gap-4 md:grid-cols-3">
-          <div><div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Sample data only</div><p className="mt-1.5 text-[12px] leading-relaxed text-ink-600">This demo does not call the production API, use production cookies, create real accounts or invoices, move money or send email.</p></div>
-          <div><div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Two synthetic roles</div><p className="mt-1.5 text-[12px] leading-relaxed text-ink-600">Platform Administrator and Implementation Specialist are shown for design understanding. Live access for these roles is verified separately and is not part of this public demo.</p></div>
-          <div><div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted">Printing scope</div><p className="mt-1.5 text-[12px] leading-relaxed text-ink-600">Receipts and KOTs are previewed at 58mm and 80mm using the live layout code. Physical thermal printer output is not verified in this demo.</p></div>
+          <div><div className="text-[12px] font-semibold text-muted">Sample data only</div><p className="mt-1.5 text-[12px] leading-relaxed text-ink-600">This demo does not call the production API, use production cookies, create real accounts or invoices, move money or send email.</p></div>
+          <div><div className="text-[12px] font-semibold text-muted">Two synthetic roles</div><p className="mt-1.5 text-[12px] leading-relaxed text-ink-600">Platform Administrator and Implementation Specialist are shown for design understanding. Live access for these roles is verified separately and is not part of this public demo.</p></div>
+          <div><div className="text-[12px] font-semibold text-muted">Printing scope</div><p className="mt-1.5 text-[12px] leading-relaxed text-ink-600">Receipts and KOTs are previewed at 58mm and 80mm using the live layout code. Physical thermal printer output is not verified in this demo.</p></div>
         </div>
       </section>
     </div>
@@ -680,14 +680,14 @@ function RolesPage({ navigate }: { navigate: (to: string) => void }) {
   const groups: RoleGroup[] = ["platform", "leadership", "management", "operations"];
   return (
     <div>
-      <button type="button" onClick={() => navigate("/")} className="inline-flex items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
+      <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
       <div className="mt-3"><Eyebrow>Role journeys</Eyebrow><h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">Choose a role to explore</h1><p className="mt-2 max-w-[64ch] text-[13.5px] leading-relaxed text-ink-600">Every role has a guided journey with working sample screens and an assistant that explains each step. Nine roles run in the live product. Two platform roles are synthetic and clearly marked: they show the job, not public access.</p></div>
       <div className="mt-6 space-y-6">
         {groups.map((g) => {
           const roles = ROLES.filter((r) => r.group === g);
           return (
             <section key={g} aria-label={ROLE_GROUP_LABELS[g]}>
-              <h2 className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{ROLE_GROUP_LABELS[g]}</h2>
+              <h2 className="text-[12px] font-semibold text-muted">{ROLE_GROUP_LABELS[g]}</h2>
               <div className="mt-2.5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {roles.map((r) => (
                   <button key={r.id} type="button" data-tour={`role-${r.id}`} onClick={() => navigate(`/roles/${r.id}`)} className="group flex flex-col rounded-[14px] border border-line bg-white p-4 text-left transition-shadow hover:border-brand-300 hover:shadow-[0_10px_30px_-18px_rgba(20,24,31,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
@@ -729,7 +729,7 @@ function RoleJourney({ role, navigate }: { role: RoleInfo; navigate: (to: string
 
   return (
     <div className="xl:pr-[324px]">
-      <button type="button" onClick={() => navigate("/roles")} className="inline-flex items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> All roles</button>
+      <button type="button" onClick={() => navigate("/roles")} className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> All roles</button>
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <RoleMark role={role} size={52} />
         <div className="min-w-0 flex-1">
@@ -756,15 +756,15 @@ function RoleJourney({ role, navigate }: { role: RoleInfo; navigate: (to: string
             </ol>
           </Panel>
           <div data-tour="role-permissions" className="rounded-[13px] border border-line bg-white p-4 text-[12px] leading-relaxed text-ink-600">
-            <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted"><Home className="h-3.5 w-3.5" aria-hidden="true" /> Home page in KAROBIX</div>
+            <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-muted"><Home className="h-3.5 w-3.5" aria-hidden="true" /> Home page in KAROBIX</div>
             <div className="mt-1 font-semibold text-ink-900">{role.homePage}</div>
-            <div className="mt-3 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">This role can</div>
+            <div className="mt-3 text-[11.5px] font-semibold text-muted">This role can</div>
             <ul className="mt-1.5 space-y-1.5">{role.canDo.map((c) => <li key={c} className="flex gap-1.5"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" /> {c}</li>)}</ul>
-            <div className="mt-3 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">Restricted for this role</div>
+            <div className="mt-3 text-[11.5px] font-semibold text-muted">Restricted for this role</div>
             <ul className="mt-1.5 space-y-1.5">{role.restricted.map((c) => <li key={c} className="flex gap-1.5"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" /> {c}</li>)}</ul>
-            <div className="mt-3 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">Navigation in the live app</div>
+            <div className="mt-3 text-[11.5px] font-semibold text-muted">Navigation in the live app</div>
             <p className="mt-1">{role.navGuide}</p>
-            <div className="mt-3 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">What this role learns</div>
+            <div className="mt-3 text-[11.5px] font-semibold text-muted">What this role learns</div>
             <ul className="mt-1.5 space-y-1.5">{role.learn.map((l) => <li key={l} className="flex gap-1.5"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" /> {l}</li>)}</ul>
           </div>
         </aside>
@@ -878,7 +878,7 @@ function StepPlayer({ steps, label, step, setStep, onDone, doneLabel = "Finish",
             <p className="mt-2 max-w-[76ch] text-[13px] leading-relaxed text-ink-600">{current.lead}</p>
             {current.script && (
               <div className="mt-3 rounded-[10px] border border-brand-200 bg-brand-50 p-3.5">
-                <div className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-brand-800">Presenter script</div>
+                <div className="text-[11.5px] font-semibold text-brand-800">Presenter script</div>
                 <p className="mt-1 text-[13px] leading-relaxed text-brand-950">{current.script}</p>
               </div>
             )}
@@ -937,7 +937,7 @@ function WorkflowPage({ navigate }: { navigate: (to: string) => void }) {
   const [done, setDone] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => navigate("/")} className="inline-flex items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
+      <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
       <div className="mt-3"><Eyebrow>End-to-end workflow</Eyebrow><h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">One order, from table to report</h1><p className="mt-2 max-w-[68ch] text-[13.5px] leading-relaxed text-ink-600">Follow 13 guided steps across the owner, waiter, kitchen, cashier, stock and reports. Each step uses the same shared sample restaurant, so work you do in one step is visible in the next. The assistant on the right tells you what to press.</p></div>
       <div className="mt-6">
         {done ? (
@@ -1008,7 +1008,7 @@ function PresenterPage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <div className="xl:pr-[324px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={() => navigate("/")} className="inline-flex items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
+        <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
         <span className="text-[11.5px] text-muted">Tip: use ← and → arrow keys to change stops</span>
       </div>
       <div className="mt-3"><Eyebrow>Presenter mode</Eyebrow><h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">Show the product in seven stops</h1><p className="mt-2 max-w-[66ch] text-[13.5px] leading-relaxed text-ink-600">Each stop has a short talking script, a live sample screen and a closing value summary. Switch the role perspective, reset the scenario, or jump to any stop. Everything remains labelled as synthetic data.</p></div>
@@ -1035,12 +1035,12 @@ function PresenterPage({ navigate }: { navigate: (to: string) => void }) {
         </section>
         <aside className="space-y-4">
           <div className="rounded-[14px] border border-brand-200 bg-brand-50 p-4" data-tour="presenter-script">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-brand-800">Presenter script</div>
+            <div className="text-[11.5px] font-semibold text-brand-800">Presenter script</div>
             <p className="mt-2 text-[13.5px] leading-relaxed text-brand-950">{stop.talking}</p>
           </div>
           <Panel title="Your controls">
             <label className="block">
-              <span className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">View this screen as</span>
+              <span className="text-[11.5px] font-semibold text-muted">View this screen as</span>
               <select data-tour="presenter-role" value={viewRole} onChange={(e) => setViewRole(e.target.value as RoleId)} className={`${inputCls} mt-1.5`}>
                 {ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
@@ -1050,7 +1050,7 @@ function PresenterPage({ navigate }: { navigate: (to: string) => void }) {
             {resetNote && <p role="status" className="mt-2 text-[11.5px] font-semibold text-emerald-700">Sample scenario reset to the opening state.</p>}
           </Panel>
           <div data-tour="presenter-value" className="rounded-[14px] border border-line bg-white p-4">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted">Value in one minute</div>
+            <div className="text-[11.5px] font-semibold text-muted">Value in one minute</div>
             <ul className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-ink-700">
               <li>One shared order record: floor, kitchen, counter and owner see the same thing.</li>
               <li>Staff see only their job and their branch.</li>
@@ -1059,7 +1059,7 @@ function PresenterPage({ navigate }: { navigate: (to: string) => void }) {
             </ul>
           </div>
           <div className="rounded-[13px] border border-line bg-white p-4">
-            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">Next stop</div>
+            <div className="text-[11.5px] font-semibold text-muted">Next stop</div>
             <div className="mt-1 text-[13px] font-bold text-ink-900">{!last ? PRESENTER_STOPS[step + 1].title : "Self-guided tour"}</div>
             <div className="mt-0.5 text-[11.5px] text-muted">{!last ? `${PRESENTER_STOPS[step + 1].minutes} min · ${ROLE_BY_ID[PRESENTER_ROLE[PRESENTER_STOPS[step + 1].id] ?? "owner"].short}` : "Hand the demo to the guest."}</div>
           </div>
@@ -1148,7 +1148,7 @@ function SelfGuidedPage({ navigate }: { navigate: (to: string) => void }) {
 
   return (
     <div className="xl:pr-[324px]">
-      <button type="button" onClick={() => navigate("/")} className="inline-flex items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
+      <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] font-bold text-ink-600 hover:text-ink-900"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Home</button>
       <div className="mt-3"><Eyebrow>Self-guided tour</Eyebrow><h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl">Try it yourself, one chapter at a time</h1><p className="mt-2 max-w-[66ch] text-[13.5px] leading-relaxed text-ink-600">Six short chapters. Each one asks you to do one real thing in the sample restaurant, and the assistant on the right shows you where to click. Your progress is saved in this browser, so you can stop, revisit a chapter and come back.</p></div>
       <div className="mt-5 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Self-guided chapters" data-tour="self-chapters">
         {SELF_CHAPTERS.map((c, i) => {
@@ -1210,7 +1210,7 @@ function SelfGuidedPage({ navigate }: { navigate: (to: string) => void }) {
             </ul>
           </Panel>
           <div className="rounded-[13px] border border-line bg-white p-4 text-[12px] leading-relaxed text-ink-600">
-            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-muted">Good to know</div>
+            <div className="text-[11.5px] font-semibold text-muted">Good to know</div>
             <p className="mt-1.5">Nothing here leaves your browser. Refreshing the page keeps your progress and sample changes. Use <strong>Reset demo</strong> at the top to start clean. You can revisit any completed chapter from the list above.</p>
           </div>
         </aside>

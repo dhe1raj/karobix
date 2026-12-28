@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import { DEMO_SITE_URL } from "../config";
-import { Magnetic } from "./Living";
 
 export const btnPrimary = "mk-btn mk-btn-primary";
 export const btnSecondary = "mk-btn mk-btn-secondary";
@@ -48,14 +47,9 @@ export function PageIntro({
   aside?: ReactNode;
 }) {
   return (
-    <section className="mk-page-intro mk-on-dark">
-      <div className="mk-page-intro-lines" aria-hidden="true" />
+    <section className="mk-page-intro">
       <Container>
-        <div className="mk-page-intro-route">
-          <span>{eyebrow}</span>
-          <i aria-hidden="true" />
-          <span>KAROBIX / restaurant operating system</span>
-        </div>
+        <p className="mk-eyebrow">{eyebrow}</p>
         <div className={aside ? "mk-page-intro-grid" : ""}>
           <div className="mk-page-intro-main">
             <h1 className="mk-display">{title}</h1>
@@ -111,15 +105,12 @@ export function ProductShot({
     <figure className={`mk-shot ${tone === "dark" ? "mk-shot-dark" : ""} ${className}`}>
       <div className="mk-shot-frame">
         <div className="mk-shot-bar">
-          <span className="mk-shot-signal" aria-hidden="true" />
           <span className="mk-shot-label">{label}</span>
           <span className="mk-shot-meta hidden shrink-0 sm:inline">Actual KAROBIX screen</span>
         </div>
         <div className="mk-shot-screen">
           <img src={src} alt={alt} width={imgWidth} height={imgHeight} loading={priority ? "eager" : "lazy"} decoding="async" />
         </div>
-        <span className="mk-shot-tick mk-shot-tick-tl" aria-hidden="true" />
-        <span className="mk-shot-tick mk-shot-tick-br" aria-hidden="true" />
       </div>
       {caption && <figcaption className="mk-shot-caption">{caption}</figcaption>}
     </figure>
@@ -195,31 +186,20 @@ export function CtaBand({
 }) {
   return (
     <section className="mk-cta-band" aria-label="Explore KAROBIX">
-      <div className="mk-cta-mark" aria-hidden="true">
-        K
-      </div>
-      <Container className="relative">
-        <div className="mk-cta-route">
-          <span>{eyebrow}</span>
-          <i aria-hidden="true" />
-          <span>Live demo / synthetic data</span>
-        </div>
+      <Container>
         <div className="mk-cta-grid">
           <div className="mk-cta-copy">
+            <p className="mk-eyebrow">{eyebrow}</p>
             <h2 className="mk-display-sm">{title}</h2>
             <p className="mk-lead">{text}</p>
           </div>
           <div className="mk-cta-actions">
-            <Magnetic strength={9}>
-              <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className="mk-btn mk-btn-ink">
-                Explore the demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-            </Magnetic>
-            <Magnetic strength={7}>
-              <Link to="/contact" className="mk-btn mk-btn-ember-outline">
-                Talk to our team
-              </Link>
-            </Magnetic>
+            <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+              Explore the demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <Link to="/contact" className={btnSecondary}>
+              Talk to our team
+            </Link>
           </div>
         </div>
       </Container>

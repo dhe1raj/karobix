@@ -215,10 +215,10 @@ export function DashboardScreen({ persona }: { persona: DashboardPersona }) {
             </Panel>
             <Panel title="Operating profile">
               <dl className="grid grid-cols-2 gap-2 text-[12px]">
-                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10.5px] uppercase tracking-wide text-muted">Service model</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.serviceModel === "MIXED" ? "Mixed: waiter + counter" : state.settings.serviceModel === "WAITER" ? "Waiter ordering" : "Counter ordering"}</dd></div>
-                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10.5px] uppercase tracking-wide text-muted">Receipt paper</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.printerWidth}mm</dd></div>
-                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10.5px] uppercase tracking-wide text-muted">GST</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.gstRateBps / 100}% (sample)</dd></div>
-                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[10.5px] uppercase tracking-wide text-muted">Cashier role</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.dedicatedCashier ? "Optional cashier in use" : "Owner/manager bills"}</dd></div>
+                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Service model</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.serviceModel === "MIXED" ? "Mixed: waiter + counter" : state.settings.serviceModel === "WAITER" ? "Waiter ordering" : "Counter ordering"}</dd></div>
+                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Receipt paper</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.printerWidth}mm</dd></div>
+                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">GST</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.gstRateBps / 100}% (sample)</dd></div>
+                <div className="rounded-[8px] border border-line bg-canvas p-2.5"><dt className="text-[11.5px] text-muted">Cashier role</dt><dd className="mt-0.5 font-bold text-ink-900">{state.settings.dedicatedCashier ? "Optional cashier in use" : "Owner/manager bills"}</dd></div>
               </dl>
             </Panel>
           </div>
@@ -689,7 +689,7 @@ export function KitchenTicketCard({
                   <div className="text-[15px] font-extrabold leading-snug text-ink-900">{l.name}</div>
                   {l.modifiers.length > 0 && <div className="mt-0.5 text-[12.5px] font-semibold text-brand-800">{l.modifiers.map((m) => `+ ${m.name}`).join(" · ")}</div>}
                   {l.notes && <div className="mt-1 inline-block rounded-[6px] border border-amber-200 bg-amber-50 px-2 py-0.5 text-[12.5px] font-bold text-amber-900">Note: {l.notes}</div>}
-                  <div className="mt-0.5 text-[10.5px] uppercase tracking-wide text-muted">{l.station}</div>
+                  <div className="mt-0.5 text-[11.5px] text-muted">{l.station}</div>
                 </div>
               </div>
             </li>
@@ -842,7 +842,7 @@ export function InvoicePaymentPanel({
         <div className="border-b border-line bg-canvas/70 px-4 py-3 sm:px-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <div className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-brand-700">Bill · synthetic sample</div>
+              <div className="text-[11.5px] font-bold text-brand-700">Bill · synthetic sample</div>
               <h3 className="mt-0.5 font-display text-[21px] font-semibold text-ink-900">{invoice.number}</h3>
               <div className="mt-0.5 text-[11.5px] text-muted">{invoice.orderNumber} · {invoice.tableNumber ? `Table ${invoice.tableNumber}` : invoice.orderType === "TAKEAWAY" ? "Takeaway" : "Delivery"} · {fmtDateTime(invoice.createdAt)}</div>
             </div>
@@ -1008,7 +1008,7 @@ export function BillWorkspace({
             <div className="border-b border-line bg-canvas/70 px-4 py-3 sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-brand-700">Review before billing</div>
+                  <div className="text-[11.5px] font-bold text-brand-700">Review before billing</div>
                   <h3 className="mt-0.5 font-display text-[21px] font-semibold text-ink-900">{order.number} · {order.tableNumber ? `Table ${order.tableNumber}` : order.type === "TAKEAWAY" ? "Takeaway" : "Delivery"}</h3>
                   <div className="mt-0.5 text-[11.5px] text-muted">{order.lines.reduce((s, l) => s + l.qty, 0)} items · {order.waiterName ? `Served by ${order.waiterName}` : "Counter order"}</div>
                 </div>
@@ -1017,7 +1017,7 @@ export function BillWorkspace({
             </div>
             <div className="px-4 py-3 sm:px-5">
               <table className="w-full text-left text-[12.5px]">
-                <thead><tr className="border-b border-line text-[10px] uppercase tracking-wide text-muted"><th className="py-2 pr-2 font-semibold">Item</th><th className="py-2 px-2 text-center font-semibold">Qty</th><th className="py-2 text-right font-semibold">Amount</th></tr></thead>
+                <thead><tr className="border-b border-line text-[11.5px] text-muted"><th className="py-2 pr-2 font-semibold">Item</th><th className="py-2 px-2 text-center font-semibold">Qty</th><th className="py-2 text-right font-semibold">Amount</th></tr></thead>
                 <tbody className="divide-y divide-line">
                   {order.lines.map((l) => (
                     <tr key={l.id} className="align-top">
@@ -1177,7 +1177,7 @@ export function PaymentHistoryScreen({ readOnly = false }: { readOnly?: boolean 
       <Panel title="Payment records" subtitle={readOnly ? "Read-only view" : "Manual records of money collected or returned outside KAROBIX. No gateway confirmation is implied."} pad={false}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-left text-[12.5px]">
-            <thead><tr className="border-b border-line bg-canvas text-[10px] uppercase tracking-wide text-muted"><th className="px-4 py-2.5 font-semibold sm:px-5">Record</th><th className="px-3 py-2.5 font-semibold">Invoice</th><th className="px-3 py-2.5 font-semibold">Method</th><th className="px-3 py-2.5 font-semibold">Reference</th><th className="px-3 py-2.5 font-semibold">Time</th><th className="px-4 py-2.5 text-right font-semibold sm:px-5">Amount</th></tr></thead>
+            <thead><tr className="border-b border-line bg-canvas text-[11.5px] text-muted"><th className="px-4 py-2.5 font-semibold sm:px-5">Record</th><th className="px-3 py-2.5 font-semibold">Invoice</th><th className="px-3 py-2.5 font-semibold">Method</th><th className="px-3 py-2.5 font-semibold">Reference</th><th className="px-3 py-2.5 font-semibold">Time</th><th className="px-4 py-2.5 text-right font-semibold sm:px-5">Amount</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-5 text-xs text-muted">No payment records match this filter.</td></tr>}
               {rows.map((p) => (

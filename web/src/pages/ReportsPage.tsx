@@ -90,7 +90,7 @@ export default function ReportsPage() {
         {/* Report list + filters */}
         <aside className="no-print space-y-4">
           <Card className="p-3">
-            <p className="px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Report period</p>
+            <p className="px-1.5 pb-1 text-[11.5px] font-semibold text-muted">Report period</p>
             <div className="space-y-2 px-1.5 pb-2">
               <Field label="From"><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
               <Field label="To"><Input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} /></Field>
@@ -105,7 +105,7 @@ export default function ReportsPage() {
           <Card className="overflow-hidden">
             {groups.map(([group, list]) => (
               <div key={group} className="border-b border-line py-2 last:border-0">
-                <p className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">{group}</p>
+                <p className="px-3.5 pb-1 text-[11.5px] font-semibold text-muted">{group}</p>
                 {list.map((r: any) => (
                   <button key={r.type} onClick={() => setType(r.type)} className={cx("flex w-full items-start gap-2 px-3.5 py-2 text-left text-[13px] transition-colors", type === r.type ? "bg-brand-50 font-semibold text-brand-800" : "text-ink-600 hover:bg-canvas")}>
                     <FileBarChart className={cx("mt-0.5 h-3.5 w-3.5 shrink-0", type === r.type ? "text-brand-600" : "text-muted")} />
@@ -144,7 +144,7 @@ export default function ReportsPage() {
                   <div className="grid gap-2.5 border-b border-line px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-3">
                     {report.summary.map((s: any, i: number) => (
                       <div key={i} className="rounded-[10px] border border-line bg-canvas px-3.5 py-2.5 print-break-avoid">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{s.label}</p>
+                        <p className="text-[11.5px] font-semibold text-muted">{s.label}</p>
                         <p className="mt-0.5 text-base font-semibold tracking-tight text-ink-900">{s.kind === "money" ? inr(s.value) : s.value}</p>
                       </div>
                     ))}

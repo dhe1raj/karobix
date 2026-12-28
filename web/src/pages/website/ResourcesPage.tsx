@@ -101,7 +101,7 @@ export default function ResourcesPage() {
             {/* Side index */}
             <aside className="hidden lg:block">
               <div className="sticky top-28 border-t-2 border-ink-900 pt-4">
-                <p className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-muted">In this section</p>
+                <p className="text-[12.5px] font-semibold text-ink-500">In this section</p>
                 <ol className="mt-3 space-y-3">
                   {GUIDES.map((guide) => (
                     <li key={guide.id}>
@@ -122,7 +122,7 @@ export default function ResourcesPage() {
             <div className="space-y-14 sm:space-y-20">
               {/* 01 */}
               <article id="launch-checklist" className="scroll-mt-28">
-                <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 01</p>
+                <p className="text-[12.5px] font-semibold text-brand-700">Guide 01</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">A practical launch checklist</h2>
                 <p className="mk-lead mt-4">
                   Work through this before a live service. You do not need every item on day one, but the first eleven make a real difference to opening week.
@@ -142,7 +142,7 @@ export default function ResourcesPage() {
 
               {/* 02 */}
               <article id="module-order" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
-                <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 02</p>
+                <p className="text-[12.5px] font-semibold text-brand-700">Guide 02</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Choosing modules without switching everything on at once</h2>
                 <p className="mk-lead mt-4">
                   KAROBIX works as one connected system, but your team does not have to learn every screen in week one. This is a suggested adoption order, not a pricing plan.
@@ -167,7 +167,7 @@ export default function ResourcesPage() {
 
               {/* 03 */}
               <article id="offline-go" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
-                <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 03</p>
+                <p className="text-[12.5px] font-semibold text-brand-700">Guide 03</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">How KAROBIX Go behaves when the network drops</h2>
                 <p className="mk-lead mt-4">
                   Mobile signal inside a restaurant is rarely perfect. KAROBIX Go is designed to keep taking new orders without pretending everything reached the kitchen.
@@ -188,7 +188,7 @@ export default function ResourcesPage() {
 
               {/* 04 */}
               <article id="payments-refunds" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
-                <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 04</p>
+                <p className="text-[12.5px] font-semibold text-brand-700">Guide 04</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Payments and refunds, explained plainly</h2>
                 <p className="mk-lead mt-4">
                   KAROBIX records payments; it does not process live gateway money in this build. Being clear about that avoids confusion at the counter.
@@ -216,14 +216,14 @@ export default function ResourcesPage() {
 
               {/* 05 */}
               <article id="smart-import" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
-                <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 05</p>
+                <p className="text-[12.5px] font-semibold text-brand-700">Guide 05</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Bringing your existing data in with Smart Import</h2>
                 <p className="mk-lead mt-4">
                   Most restaurants already have a menu spreadsheet, a staff list and maybe an opening stock sheet. Smart Import turns those files into drafts that a person reviews.
                 </p>
                 <div className="mt-6 grid gap-6 sm:grid-cols-2">
                   <div>
-                    <h3 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink-900">Supported sources</h3>
+                    <h3 className="text-[13px] font-semibold text-ink-700">Supported sources</h3>
                     <ul className="mt-3 space-y-2.5">
                       <CheckRow>Excel workbooks and CSV files</CheckRow>
                       <CheckRow>PDF files with a real text layer</CheckRow>
@@ -232,7 +232,7 @@ export default function ResourcesPage() {
                     </ul>
                   </div>
                   <div>
-                    <h3 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink-900">Import types</h3>
+                    <h3 className="text-[13px] font-semibold text-ink-700">Import types</h3>
                     <p className="mt-3 text-[13.5px] leading-relaxed text-ink-600">Menu categories, products, employees, suppliers, customers, expenses, opening stock, purchase invoices and recipes. A full menu import can combine categories and products in one file.</p>
                   </div>
                 </div>
@@ -247,7 +247,7 @@ export default function ResourcesPage() {
 
               {/* 06 */}
               <article id="access-control" className="scroll-mt-28 border-t border-[color:var(--mk-line)] pt-10">
-                <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-800">Guide 06</p>
+                <p className="text-[12.5px] font-semibold text-brand-700">Guide 06</p>
                 <h2 className="mk-display-sm mt-2 text-[clamp(1.7rem,1.3rem+1.4vw,2.4rem)]">Who can see what: roles, branches and audit</h2>
                 <p className="mk-lead mt-4">
                   Access in KAROBIX is not just a hidden button. Permissions, branch scope and business ownership are checked on the server for every request.

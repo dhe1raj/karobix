@@ -427,18 +427,18 @@ export default function PlatformProvisioning() {
           <div className="p-5 text-xs text-muted">Runtime diagnostics are not available.</div>
         ) : (
           <dl className="grid gap-x-6 gap-y-3 p-5 text-xs sm:grid-cols-2 lg:grid-cols-3">
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Runtime role</dt><dd className="mt-0.5 text-ink-900">{diagnostics.runtimeRole}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Identity guard</dt><dd className="mt-0.5">{diagnostics.configurationMatches ? <Badge tone="green">Matches assigned project</Badge> : <Badge tone="red">Mismatch</Badge>}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Database probe</dt><dd className="mt-0.5">{diagnostics.databaseProbe?.ok ? <Badge tone="green">Connected</Badge> : <Badge tone="red">Failed</Badge>}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Database project ref</dt><dd className="mt-0.5 break-all font-mono text-ink-800">{diagnostics.databaseProjectRef ?? "(local / not Supabase)"}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Storage project ref</dt><dd className="mt-0.5 break-all font-mono text-ink-800">{diagnostics.storageProjectRef ?? "(local / not Supabase)"}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Expected project ref</dt><dd className="mt-0.5 break-all font-mono text-ink-800">{diagnostics.expectedProjectRef ?? "(none for this runtime)"}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Database driver</dt><dd className="mt-0.5 text-ink-900">{diagnostics.databaseDriver}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Storage driver / bucket</dt><dd className="mt-0.5 text-ink-900">{diagnostics.storageDriver}{diagnostics.storageBucket ? ` · ${diagnostics.storageBucket}` : ""}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Demo mode / public demo</dt><dd className="mt-0.5 text-ink-900">{String(diagnostics.demoMode)} / {String(diagnostics.publicDemo)}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Site origin</dt><dd className="mt-0.5 break-all text-ink-900">{diagnostics.siteOrigin ?? "-"}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Mail delivery</dt><dd className="mt-0.5 text-ink-900">{diagnostics.mailConfigured ? "Configured" : "Not configured"}</dd></div>
-            <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Checked</dt><dd className="mt-0.5 text-ink-900">{fmtDateTime(diagnostics.checkedAt)}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Runtime role</dt><dd className="mt-0.5 text-ink-900">{diagnostics.runtimeRole}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Identity guard</dt><dd className="mt-0.5">{diagnostics.configurationMatches ? <Badge tone="green">Matches assigned project</Badge> : <Badge tone="red">Mismatch</Badge>}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Database probe</dt><dd className="mt-0.5">{diagnostics.databaseProbe?.ok ? <Badge tone="green">Connected</Badge> : <Badge tone="red">Failed</Badge>}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Database project ref</dt><dd className="mt-0.5 break-all font-mono text-ink-800">{diagnostics.databaseProjectRef ?? "(local / not Supabase)"}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Storage project ref</dt><dd className="mt-0.5 break-all font-mono text-ink-800">{diagnostics.storageProjectRef ?? "(local / not Supabase)"}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Expected project ref</dt><dd className="mt-0.5 break-all font-mono text-ink-800">{diagnostics.expectedProjectRef ?? "(none for this runtime)"}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Database driver</dt><dd className="mt-0.5 text-ink-900">{diagnostics.databaseDriver}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Storage driver / bucket</dt><dd className="mt-0.5 text-ink-900">{diagnostics.storageDriver}{diagnostics.storageBucket ? ` · ${diagnostics.storageBucket}` : ""}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Demo mode / public demo</dt><dd className="mt-0.5 text-ink-900">{String(diagnostics.demoMode)} / {String(diagnostics.publicDemo)}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Site origin</dt><dd className="mt-0.5 break-all text-ink-900">{diagnostics.siteOrigin ?? "-"}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Mail delivery</dt><dd className="mt-0.5 text-ink-900">{diagnostics.mailConfigured ? "Configured" : "Not configured"}</dd></div>
+            <div><dt className="text-[12px] font-semibold text-muted">Checked</dt><dd className="mt-0.5 text-ink-900">{fmtDateTime(diagnostics.checkedAt)}</dd></div>
           </dl>
         )}
       </Card>
@@ -460,14 +460,14 @@ export default function PlatformProvisioning() {
         <form onSubmit={submitProvision} className="space-y-4">
           {formError && <InfoNote tone="warning">{formError}</InfoNote>}
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Owner</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">Owner</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Owner full name" required><Input value={form.ownerName} onChange={(e) => upd("ownerName", e.target.value)} placeholder="e.g. Ananya Rao" autoComplete="off" /></Field>
               <Field label="Owner email" required hint="The secure invitation is sent to this address."><Input type="email" value={form.ownerEmail} onChange={(e) => upd("ownerEmail", e.target.value)} placeholder="owner@restaurant.in" autoComplete="off" /></Field>
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Restaurant</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">Restaurant</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Business / trade name" required><Input value={form.businessName} onChange={(e) => upd("businessName", e.target.value)} placeholder="e.g. Coastal Spice" /></Field>
               <Field label="Legal name" hint="Optional - defaults to the business name."><Input value={form.legalName} onChange={(e) => upd("legalName", e.target.value)} /></Field>
@@ -481,7 +481,7 @@ export default function PlatformProvisioning() {
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Setup</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">Setup</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="First branch name" required><Input value={form.branchName} onChange={(e) => upd("branchName", e.target.value)} /></Field>
               <Field label="Branch code" hint="Short code used in invoice numbers, e.g. HYD."><Input value={form.branchCode} onChange={(e) => upd("branchCode", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} /></Field>
@@ -498,7 +498,7 @@ export default function PlatformProvisioning() {
             </div>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">A. How are orders taken? (order channels)</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">A. How are orders taken? (order channels)</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex items-start gap-2 rounded-[10px] border border-line bg-canvas p-3 text-xs text-ink-700">
                 <input type="checkbox" checked={form.tableService} onChange={(e) => upd("tableService", e.target.checked)} className="mt-0.5 h-4 w-4" />
@@ -515,7 +515,7 @@ export default function PlatformProvisioning() {
             </label>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">B. What type of service? (fulfilment)</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">B. What type of service? (fulfilment)</h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-sm text-ink-800"><input type="checkbox" checked={form.fulfilDineIn} onChange={(e) => upd("fulfilDineIn", e.target.checked)} className="h-4 w-4" /> Dine-in</label>
               <label className="flex items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 py-2.5 text-sm text-ink-800"><input type="checkbox" checked={form.fulfilTakeaway} onChange={(e) => upd("fulfilTakeaway", e.target.checked)} className="h-4 w-4" /> Takeaway / parcel</label>
@@ -525,7 +525,7 @@ export default function PlatformProvisioning() {
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">C. Kitchen workflow</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">C. Kitchen workflow</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Kitchen process">
                 <Select value={form.kitchenProcess} onChange={(e) => upd("kitchenProcess", e.target.value)}>
@@ -541,7 +541,7 @@ export default function PlatformProvisioning() {
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">D. Billing behaviour</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">D. Billing behaviour</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Who creates bills?">
                 <Select value={form.billCreator} onChange={(e) => upd("billCreator", e.target.value)}>
@@ -566,7 +566,7 @@ export default function PlatformProvisioning() {
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">E. Staff responsibilities</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">E. Staff responsibilities</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Staff model">
                 <Select value={form.staffModel} onChange={(e) => upd("staffModel", e.target.value)}>
@@ -583,7 +583,7 @@ export default function PlatformProvisioning() {
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">F. Thermal printer &amp; tickets</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">F. Thermal printer &amp; tickets</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Paper roll width">
                 <div className="flex gap-2">
@@ -611,7 +611,7 @@ export default function PlatformProvisioning() {
           </div>
 
           <div className="rounded-[10px] border border-brand-200 bg-brand-50 p-4">
-            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand-800"><CheckCircle2 className="h-4 w-4" /> G. Confirm the owner’s setup with the owner before creating</h3>
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-brand-800"><CheckCircle2 className="h-4 w-4" /> G. Confirm the owner’s setup with the owner before creating</h3>
             <dl className="grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
               <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Order method</dt><dd className="text-right font-semibold text-ink-900">{[form.tableService ? "Waiter at tables" : null, form.counterService ? "Counter / walk-up" : null].filter(Boolean).join(" + ") || "None selected"}</dd></div>
               <div className="flex justify-between gap-2 border-b border-brand-100 pb-1.5"><dt className="text-muted">Fulfilment</dt><dd className="text-right font-semibold text-ink-900">{[form.fulfilDineIn ? "Dine-in" : null, form.fulfilTakeaway ? "Takeaway" : null, form.fulfilDelivery ? "Delivery" : null].filter(Boolean).join(", ") || "None selected"}</dd></div>
@@ -626,7 +626,7 @@ export default function PlatformProvisioning() {
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Initial menu (optional)</h3>
+            <h3 className="mb-2 text-xs font-bold text-muted">Initial menu (optional)</h3>
             <Field label="Menu lines" hint="One item per line: Category, Name, Price, Tax %, Veg. The header row is optional. Maximum 200 items. Leave empty to let the owner add the menu later.">
               <Textarea
                 rows={4}

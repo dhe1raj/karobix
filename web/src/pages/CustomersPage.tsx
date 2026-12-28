@@ -195,7 +195,7 @@ export default function CustomersPage() {
                 { l: "Loyalty points", v: detail.customer.loyalty_points },
                 { l: "Last visit", v: detail.customer.last_visit_at ? fmtDate(detail.customer.last_visit_at) : "-" },
               ].map((x) => (
-                <div key={x.l} className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{x.l}</p><p className="mt-1 text-base font-semibold text-ink-900">{x.v}</p></div>
+                <div key={x.l} className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">{x.l}</p><p className="mt-1 text-base font-semibold text-ink-900">{x.v}</p></div>
               ))}
             </div>
             {detail.customer.notes && <InfoNote>{detail.customer.notes}</InfoNote>}

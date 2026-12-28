@@ -489,13 +489,13 @@ export default function PaymentsPage() {
         {detail && (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Original payment</p><p className="mt-1 text-lg font-semibold text-ink-900">{inr(detail.amount_paise)}</p></div>
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Total refunded</p><p className="mt-1 text-lg font-semibold text-ink-900">{inr(detail.refunded_paise ?? 0)}</p></div>
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Remaining refundable</p><p className="mt-1 text-lg font-semibold text-ink-900">{["SUCCESS", "PARTIALLY_REFUNDED", "REFUNDED"].includes(detail.status) ? inr(detail.refundable_paise ?? 0) : "-"}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Original payment</p><p className="mt-1 text-lg font-semibold text-ink-900">{inr(detail.amount_paise)}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Total refunded</p><p className="mt-1 text-lg font-semibold text-ink-900">{inr(detail.refunded_paise ?? 0)}</p></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Remaining refundable</p><p className="mt-1 text-lg font-semibold text-ink-900">{["SUCCESS", "PARTIALLY_REFUNDED", "REFUNDED"].includes(detail.status) ? inr(detail.refundable_paise ?? 0) : "-"}</p></div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Status</p><div className="mt-1.5"><Badge tone={toneForStatus(detail.status)} dot>{humanize(detail.status)}</Badge></div></div>
-              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Mode</p><div className="mt-1.5"><ModeBadge mode={detail.mode} /></div></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Status</p><div className="mt-1.5"><Badge tone={toneForStatus(detail.status)} dot>{humanize(detail.status)}</Badge></div></div>
+              <div className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">Mode</p><div className="mt-1.5"><ModeBadge mode={detail.mode} /></div></div>
             </div>
             {(detail.pending_refund_paise ?? 0) > 0 && (
               <InfoNote tone="warning">Refunds pending approval: <strong>{inr(detail.pending_refund_paise)}</strong>. Available to request now: <strong>{inr(detail.available_refund_paise ?? 0)}</strong>.</InfoNote>

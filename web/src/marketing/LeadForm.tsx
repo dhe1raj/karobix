@@ -176,7 +176,7 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
           {done.duplicate ? "We already have this request from you. The KAROBIX team will contact you using the details you shared." : done.message}
         </p>
         <div className="mt-5 inline-flex flex-wrap items-center gap-2 rounded-[5px] border border-[color:var(--mk-line)] bg-white px-4 py-3">
-          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Reference</span>
+          <span className="text-[12px] font-bold text-muted">Reference</span>
           <span className="font-mono text-[15px] font-bold tracking-wide text-ink-900">{done.reference}</span>
         </div>
         <div className="mt-5 border-t border-[color:var(--mk-line)] pt-4 text-[12.5px] leading-relaxed text-ink-600">

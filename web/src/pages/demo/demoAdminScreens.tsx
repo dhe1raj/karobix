@@ -151,7 +151,7 @@ export function MenuManager({ actor, actorRole, allowAdd = true }: { actor: stri
             <Field label="Category name"><input value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="e.g. Soups" className={inputCls} /></Field>
             <button type="button" onClick={addCategory} className={`${btnSecondary} mt-3`}><Plus className="h-4 w-4" aria-hidden="true" /> Add category</button>
             <div className="mt-4 border-t border-line pt-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Categories now</div>
+              <div className="text-[12px] font-bold text-muted">Categories now</div>
               <div className="mt-2 flex flex-wrap gap-1.5">{state.categories.map((c) => <span key={c} className="rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-700">{c}</span>)}</div>
             </div>
           </Panel>
@@ -194,7 +194,7 @@ export function TeamPanel({ actor, actorRole, allowAdd = true, showPermissions =
       <Panel title={`Staff (${tenantStaff.length})`} subtitle="Roles decide what each person can see and do." pad={false}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-left text-[12.5px]">
-            <thead><tr className="border-b border-line bg-canvas text-[10px] uppercase tracking-wide text-muted"><th className="px-4 py-2.5 font-semibold sm:px-5">Name</th><th className="px-3 py-2.5 font-semibold">Role</th><th className="px-3 py-2.5 font-semibold">Branch</th><th className="px-3 py-2.5 font-semibold">Attendance</th><th className="px-4 py-2.5 text-right font-semibold sm:px-5">Action</th></tr></thead>
+            <thead><tr className="border-b border-line bg-canvas text-[11.5px] text-muted"><th className="px-4 py-2.5 font-semibold sm:px-5">Name</th><th className="px-3 py-2.5 font-semibold">Role</th><th className="px-3 py-2.5 font-semibold">Branch</th><th className="px-3 py-2.5 font-semibold">Attendance</th><th className="px-4 py-2.5 text-right font-semibold sm:px-5">Action</th></tr></thead>
             <tbody className="divide-y divide-line">
               {tenantStaff.map((s) => (
                 <tr key={s.id}>
@@ -254,7 +254,7 @@ export function TeamPanel({ actor, actorRole, allowAdd = true, showPermissions =
               <p className="mt-2 text-[11px] text-muted">Default landing in the live app: <code>{selected.landing}</code></p>
             </div>
             <div className="rounded-[10px] border border-line p-3.5">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Can do in this role</div>
+              <div className="text-[12px] font-bold text-muted">Can do in this role</div>
               <ul className="mt-2 space-y-1.5 text-[12px] text-ink-700">{selected.canDo.map((c) => <li key={c} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" /> {c}</li>)}</ul>
             </div>
           </div>
@@ -409,8 +409,8 @@ export function BranchesPanel({ actor, actorRole, allowAdd = true }: { actor: st
           <div key={b.id} className="rounded-[12px] border border-line bg-white p-4">
             <div className="flex items-start justify-between gap-2"><div><div className="text-[14px] font-bold text-ink-900">{b.name}</div><div className="mt-0.5 text-[11.5px] text-muted">{b.city}</div></div><Badge tone={b.status === "Live" ? "green" : "amber"}>{b.status}</Badge></div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-              <div className="rounded-[8px] border border-line bg-canvas p-2"><dt className="text-[10.5px] uppercase tracking-wide text-muted">Tables</dt><dd className="font-bold text-ink-900">{b.tables}</dd></div>
-              <div className="rounded-[8px] border border-line bg-canvas p-2"><dt className="text-[10.5px] uppercase tracking-wide text-muted">Scope</dt><dd className="font-bold text-ink-900">{b.name === state.settings.branchName ? "Current sample branch" : "Setup"}</dd></div>
+              <div className="rounded-[8px] border border-line bg-canvas p-2"><dt className="text-[11.5px] text-muted">Tables</dt><dd className="font-bold text-ink-900">{b.tables}</dd></div>
+              <div className="rounded-[8px] border border-line bg-canvas p-2"><dt className="text-[11.5px] text-muted">Scope</dt><dd className="font-bold text-ink-900">{b.name === state.settings.branchName ? "Current sample branch" : "Setup"}</dd></div>
             </dl>
           </div>
         ))}
@@ -484,7 +484,7 @@ export function ReportsScreen({ readOnly = false, roleLabel = "Reports" }: { rea
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
             {(["DINE_IN", "TAKEAWAY", "DELIVERY"] as const).map((t) => (
-              <div key={t} className="rounded-[8px] border border-line bg-canvas p-2.5"><div className="text-[10px] font-bold uppercase tracking-wide text-muted">{t === "DINE_IN" ? "Dine-in" : t === "TAKEAWAY" ? "Takeaway" : "Delivery"}</div><div className="mt-0.5 text-[13px] font-extrabold text-ink-900">{inr(typeMix[t])}</div></div>
+              <div key={t} className="rounded-[8px] border border-line bg-canvas p-2.5"><div className="text-[11.5px] font-bold text-muted">{t === "DINE_IN" ? "Dine-in" : t === "TAKEAWAY" ? "Takeaway" : "Delivery"}</div><div className="mt-0.5 text-[13px] font-extrabold text-ink-900">{inr(typeMix[t])}</div></div>
             ))}
           </div>
         </Panel>
@@ -503,7 +503,7 @@ export function ReportsScreen({ readOnly = false, roleLabel = "Reports" }: { rea
         <Panel title="Recent sales" pad={false}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[460px] text-left text-[12px]">
-              <thead><tr className="border-b border-line bg-canvas text-[10px] uppercase tracking-wide text-muted"><th className="px-4 py-2.5 font-semibold">Bill</th><th className="px-3 py-2.5 font-semibold">Type</th><th className="px-3 py-2.5 font-semibold">Status</th><th className="px-4 py-2.5 text-right font-semibold">Total</th></tr></thead>
+              <thead><tr className="border-b border-line bg-canvas text-[11.5px] text-muted"><th className="px-4 py-2.5 font-semibold">Bill</th><th className="px-3 py-2.5 font-semibold">Type</th><th className="px-3 py-2.5 font-semibold">Status</th><th className="px-4 py-2.5 text-right font-semibold">Total</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {state.invoices.slice(0, 5).map((i) => (
                   <tr key={i.id}><td className="px-4 py-2.5 font-bold text-ink-900">{i.number}<div className="text-[10.5px] font-normal text-muted">{i.orderNumber}</div></td><td className="px-3 py-2.5 text-ink-600">{i.orderType === "DINE_IN" ? "Dine-in" : i.orderType === "TAKEAWAY" ? "Takeaway" : "Delivery"}</td><td className="px-3 py-2.5"><Badge tone={i.status === "PAID" ? "green" : i.status === "PARTIAL" ? "amber" : "blue"}>{i.status === "PAID" ? "Paid" : i.status === "PARTIAL" ? "Partial" : "Unpaid"}</Badge></td><td className="px-4 py-2.5 text-right font-bold text-ink-900">{inr(i.totalPaise)}</td></tr>
@@ -514,8 +514,8 @@ export function ReportsScreen({ readOnly = false, roleLabel = "Reports" }: { rea
         </Panel>
         <Panel title="Stock watch">
           <div className="grid grid-cols-2 gap-2.5 text-[12px]">
-            <div className="rounded-[9px] border border-line bg-canvas p-3"><div className="text-[10.5px] uppercase tracking-wide text-muted">Stock value (sample cost)</div><div className="mt-1 text-lg font-extrabold text-ink-900">{inr(stockValue(state.stock))}</div></div>
-            <div className="rounded-[9px] border border-line bg-canvas p-3"><div className="text-[10.5px] uppercase tracking-wide text-muted">Low-stock items</div><div className="mt-1 text-lg font-extrabold text-ink-900">{low.length}</div></div>
+            <div className="rounded-[9px] border border-line bg-canvas p-3"><div className="text-[11.5px] text-muted">Stock value (sample cost)</div><div className="mt-1 text-lg font-extrabold text-ink-900">{inr(stockValue(state.stock))}</div></div>
+            <div className="rounded-[9px] border border-line bg-canvas p-3"><div className="text-[11.5px] text-muted">Low-stock items</div><div className="mt-1 text-lg font-extrabold text-ink-900">{low.length}</div></div>
           </div>
           {low.length > 0 ? <ul className="mt-3 space-y-1.5 text-[12px] text-ink-700">{low.map((x) => <li key={x.id} className="flex justify-between rounded-[7px] border border-amber-200 bg-amber-50 px-2.5 py-1.5"><span className="font-semibold">{x.name}</span><span>{x.qty} {x.unit} · par {x.par}</span></li>)}</ul> : <p className="mt-3 text-xs text-muted">All ingredients are above par.</p>}
         </Panel>
@@ -625,7 +625,7 @@ export function StockMovements({ limit = 30 }: { limit?: number }) {
       <Panel pad={false}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-[12px]">
-            <thead><tr className="border-b border-line bg-canvas text-[10px] uppercase tracking-wide text-muted"><th className="px-4 py-2.5 font-semibold">Time</th><th className="px-3 py-2.5 font-semibold">Ingredient</th><th className="px-3 py-2.5 text-right font-semibold">Change</th><th className="px-3 py-2.5 text-right font-semibold">Balance</th><th className="px-3 py-2.5 font-semibold">Reason</th><th className="px-4 py-2.5 font-semibold">Reference / by</th></tr></thead>
+            <thead><tr className="border-b border-line bg-canvas text-[11.5px] text-muted"><th className="px-4 py-2.5 font-semibold">Time</th><th className="px-3 py-2.5 font-semibold">Ingredient</th><th className="px-3 py-2.5 text-right font-semibold">Change</th><th className="px-3 py-2.5 text-right font-semibold">Balance</th><th className="px-3 py-2.5 font-semibold">Reason</th><th className="px-4 py-2.5 font-semibold">Reference / by</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-5 text-xs text-muted">No stock movements for this ingredient yet.</td></tr>}
               {rows.map((m) => (

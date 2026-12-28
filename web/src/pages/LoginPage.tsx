@@ -114,7 +114,7 @@ export default function LoginPage() {
       <section className="flex min-h-screen flex-col justify-center px-4 py-8 sm:px-8 lg:px-12">
         <div className="pos-auth-card mx-auto w-full max-w-md">
           <div className="mb-7 lg:hidden"><Brand size="lg" subtitle={BRAND.tagline} /></div>
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-brand-700">KAROBIX workspace</p>
+          <p className="text-[12px] font-semibold text-brand-700">KAROBIX workspace</p>
           <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ink-900 sm:text-[28px]">Sign in</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">One sign-in for owners, managers, cashiers, kitchen and inventory staff. You go straight to your own work screen.</p>
 
@@ -168,7 +168,7 @@ export default function LoginPage() {
                   return (
                     <div key={g.label}>
                       <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wide text-muted">{g.label}</span>
+                        <span className="text-[12px] font-bold text-muted">{g.label}</span>
                         <span className="text-[10px] text-muted/80">{g.hint}</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5">

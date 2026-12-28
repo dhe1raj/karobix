@@ -1,6 +1,8 @@
 # KAROBIX Design System
 
-Version 2, 24 December 2026. This file is the direction for every KAROBIX screen. Code tokens live in `web/src/index.css` (`@theme` and the layout token block).
+Version 3, 28 December 2026. This file is the direction for every KAROBIX screen. Code tokens live in `web/src/index.css` (`@theme` and the layout token block).
+
+Version 3 note: the public website (`karobix.in`) now uses the same tokens and type families as the app. The live tokens are burnt clay `#b6562d` (primary action), warm paper `#f7f4ee` (canvas), white surfaces, espresso `#1d1a17` (text, sidebar and footer), `#6e675e` muted text and `#e8e1d6` lines. Headlines use the self-hosted Newsreader serif and body text uses DM Sans. Small labels and table heads are sentence case at readable sizes, not tracked uppercase. The older hex values printed in sections 2 and 3 are superseded by these tokens and by `web/src/index.css`.
 
 ## 1. Product personality
 

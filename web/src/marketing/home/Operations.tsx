@@ -1,7 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Container } from "../components";
-import SignalFlow from "../SignalFlow";
-import { useHeroParallax } from "../Living";
 
 const STEPS = [
   {
@@ -79,8 +77,6 @@ const STEPS = [
 export default function Operations() {
   const [active, setActive] = useState(0);
   const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const sectionRef = useRef<HTMLElement | null>(null);
-  useHeroParallax(sectionRef);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
@@ -97,30 +93,17 @@ export default function Operations() {
   const current = STEPS[active];
 
   return (
-    <section id="flow" ref={sectionRef} className="mk-ops mk-on-dark" aria-labelledby="ops-title">
-      <div className="mk-ops-texture" aria-hidden="true" />
-      <SignalFlow tone="dark" className="mk-ops-flow" />
+    <section id="flow" className="mk-ops mk-on-dark" aria-labelledby="ops-title">
       <Container>
-        <div className="mk-env-route mk-env-route-dark">
-          <span>02 / The pass</span>
-          <i aria-hidden="true" />
-          <span>One order · five handoffs · one record</span>
-        </div>
-
+        <p className="mk-eyebrow">The pass</p>
         <div className="mk-ops-head">
           <h2 id="ops-title" className="mk-display-sm">
-            One order.
-            <em>Every station in step.</em>
+            One order. <em>Every station in step.</em>
           </h2>
-          <p className="mk-lead">
-            Follow a single order through the restaurant. Each screen does its own job, then passes the same record forward.
-          </p>
+          <p className="mk-lead">Follow a single order through the restaurant. Each screen does its own job, then passes the same record forward.</p>
         </div>
 
         <div className="mk-ops-rail" role="tablist" aria-label="Restaurant operating journey">
-          <div className="mk-ops-track" aria-hidden="true">
-            <span style={{ transform: `scaleX(${(active + 1) / STEPS.length})` }} />
-          </div>
           {STEPS.map((step, index) => (
             <button
               key={step.key}
@@ -133,14 +116,11 @@ export default function Operations() {
               aria-selected={index === active}
               aria-controls="mk-ops-panel"
               tabIndex={index === active ? 0 : -1}
-              className={`mk-ops-stop ${index === active ? "is-active" : ""} ${index < active ? "is-past" : ""}`}
+              className={`mk-ops-stop ${index === active ? "is-active" : ""}`}
               onClick={() => setActive(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              <span className="mk-ops-stop-top">
-                <span className="mk-ops-stop-num">{step.number}</span>
-                <span className="mk-ops-stop-dot" aria-hidden="true" />
-              </span>
+              <span className="mk-ops-stop-num">{step.number}</span>
               <span className="mk-ops-stop-name">{step.station}</span>
               <span className="mk-ops-stop-state">{step.state}</span>
             </button>
@@ -149,32 +129,21 @@ export default function Operations() {
 
         <div id="mk-ops-panel" role="tabpanel" aria-labelledby={`mk-ops-tab-${current.key}`} className="mk-ops-stage">
           <div className="mk-ops-copy">
-            <span className="mk-ops-ghost" aria-hidden="true">{current.number}</span>
             <span className="mk-ops-index">
-              Station {current.number} / 05 — {current.station}
+              Station {current.number} of 05 / {current.station}
             </span>
             <h3>{current.title}</h3>
             <p>{current.text}</p>
             <div className="mk-ops-handoff">
-              <span>Handoff</span>
+              <span>Passed to</span>
               <strong>{current.handoff}</strong>
-            </div>
-            <div className="mk-ops-record" aria-hidden="true">
-              <span>ORDER</span>
-              <b>#DEMO-1042</b>
-              <span>TABLE T1</span>
-              <b>2 ITEMS</b>
-              <span>ROUND 1</span>
             </div>
           </div>
 
           <div className="mk-ops-viewer">
             <div className="mk-ops-bar">
-              <span className="mk-ops-bar-id">
-                <span className="mk-signal-dot" aria-hidden="true" />
-                {current.label}
-              </span>
-              <span className="mk-ops-bar-meta">Actual KAROBIX screen / synthetic demo data</span>
+              <span className="mk-ops-bar-id">{current.label}</span>
+              <span className="mk-ops-bar-meta">Actual screen / demo data</span>
             </div>
             <div className="mk-ops-screen">
               {STEPS.map((step, index) => (

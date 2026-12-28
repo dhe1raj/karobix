@@ -78,7 +78,7 @@ export default function ProductPage() {
         lead="KAROBIX connects the work of a restaurant from the first order to the owner's review. Start with the modules you need today, then add more without moving to another system."
         aside={
           <div className="border border-[color:var(--mk-line-strong)] bg-white p-5">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-800">Current release</p>
+            <p className="text-[12.5px] font-semibold text-brand-700">Current release</p>
             <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink-600">
               Every module on this page is present in the current KAROBIX application. Capabilities that are planned or not included are listed separately near the bottom.
             </p>
@@ -129,7 +129,7 @@ export default function ProductPage() {
               <a
                 key={module.slug}
                 href={`#module-${module.slug}`}
-                className="group flex items-baseline gap-2 border-b border-[color:var(--mk-line)] py-2 text-[13.5px] font-semibold text-ink-700 hover:text-brand-800"
+                className="group flex min-h-[44px] items-center gap-2 border-b border-[color:var(--mk-line)] py-2 text-[13.5px] font-semibold text-ink-700 hover:text-brand-800"
               >
                 <span className="w-5 shrink-0 text-[10.5px] font-bold tabular-nums text-brand-700">{String(index + 1).padStart(2, "0")}</span>
                 <span className="group-hover:underline group-hover:underline-offset-4">{module.name}</span>
@@ -146,7 +146,7 @@ export default function ProductPage() {
             <article key={module.slug} id={`module-${module.slug}`} className="scroll-mt-28 border-b border-[color:var(--mk-line)] py-10 first:pt-4 sm:py-14">
               <div className={module.image ? "grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-14" : "max-w-4xl"}>
                 <div className={module.image && index % 2 === 1 ? "lg:order-2" : ""}>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-800">
+                  <p className="text-[12.5px] font-semibold text-brand-700">
                     Module {String(index + 1).padStart(2, "0")} / {String(MODULES.length).padStart(2, "0")}
                   </p>
                   <h2 className="mk-display-sm mt-3 text-[clamp(1.7rem,1.3rem+1.5vw,2.5rem)]">{module.name}</h2>
@@ -213,7 +213,7 @@ export default function ProductPage() {
               <li key={item.step} className="border-t-2 border-ink-900 bg-canvas p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="mk-serif text-[22px] italic text-brand-700">{item.step}</span>
-                  <span className="text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted">{item.who}</span>
+                  <span className="text-[12.5px] font-semibold text-ink-500">{item.who}</span>
                 </div>
                 <h3 className="mt-2.5 text-[17px] font-bold text-ink-900">{item.title}</h3>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-ink-600">{item.text}</p>
@@ -257,7 +257,7 @@ export default function ProductPage() {
             {NOT_IN_BUILD.map(([title, text], index) => (
               <div key={title} className={`border-b border-[color:var(--mk-line)] py-5 sm:odd:border-r sm:odd:pr-8 sm:even:pl-8 ${index % 2 === 0 ? "" : ""}`}>
                 <div className="flex items-baseline gap-2.5">
-                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">Not in this build</span>
+                  <span className="text-[12.5px] font-semibold text-ink-500">Not in this build</span>
                 </div>
                 <h3 className="mt-1.5 text-[15.5px] font-bold text-ink-900">{title}</h3>
                 <p className="mt-1 text-[13.5px] leading-relaxed text-ink-600">{text}</p>

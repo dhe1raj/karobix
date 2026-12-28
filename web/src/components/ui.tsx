@@ -444,7 +444,7 @@ export function PageHeader({ title, subtitle, actions, badge, kicker }: { title:
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-6">
       <div className="min-w-0 max-w-3xl">
-        {kicker && <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-brand-700">{kicker}</div>}
+        {kicker && <div className="mb-1.5 text-[11.5px] font-semibold text-brand-700">{kicker}</div>}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-bold text-ink-900">{title}</h1>
           {badge}

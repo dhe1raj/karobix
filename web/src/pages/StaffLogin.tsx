@@ -73,9 +73,9 @@ export default function StaffLogin({ mode }: { mode: "go" | "kitchen" }) {
           <img src="/logo.svg" alt="" className="h-16 w-16 rounded-[20px] shadow-lg shadow-brand-900/15" />
           <div className="mt-3 flex items-baseline gap-1.5">
             <span className="text-xl font-extrabold tracking-[0.09em] text-ink-900">{BRAND.name}</span>
-            <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-extrabold uppercase tracking-[0.1em] text-brand-700 shadow-sm ring-1 ring-line">{isGo ? "Go" : "Kitchen"}</span>
+            <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-line">{isGo ? "Go" : "Kitchen"}</span>
           </div>
-          <p className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{isGo ? "Mobile waiter and employee app" : "Kitchen display and KOT"}</p>
+          <p className="mt-1 text-[11.5px] font-semibold text-muted">{isGo ? "Mobile waiter and employee app" : "Kitchen display and KOT"}</p>
         </div>
 
         <div className="rounded-[26px] border border-line bg-white p-5 shadow-xl shadow-ink-900/5 sm:p-6">
@@ -105,7 +105,7 @@ export default function StaffLogin({ mode }: { mode: "go" | "kitchen" }) {
 
           {accounts.length > 0 && (
             <div className="mt-5 rounded-[10px] border border-line bg-canvas p-3.5">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Demo {isGo ? "waiters" : "kitchen staff"} · password Demo@1234</div>
+              <div className="text-[12px] font-bold text-muted">Demo {isGo ? "waiters" : "kitchen staff"} · password Demo@1234</div>
               <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {accounts.map((a) => (
                   <button

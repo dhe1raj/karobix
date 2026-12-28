@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, HelpCircle, RotateCcw, Sparkles, X } from "lucide-react";
+import { CONTACT_MOBILE_NUMBERS, telHref } from "../../config";
 
 /**
  * Guided assistant for demo.karobix.in.
@@ -238,7 +239,7 @@ export function GuideAssistant({
         className="fixed inset-x-3 bottom-3 z-[80] max-h-[46vh] overflow-y-auto rounded-[14px] border border-brand-300 bg-white shadow-[0_18px_50px_-12px_rgba(18,16,14,0.5)] xl:inset-x-auto xl:bottom-auto xl:right-4 xl:top-[92px] xl:w-[304px] xl:max-h-[calc(100vh-108px)]"
       >
         <div className="sticky top-0 z-[1] flex items-center justify-between gap-2 border-b border-line bg-canvas px-3.5 py-2.5">
-          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-brand-800">
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-brand-800">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Your guide · {label}
           </span>
           <span className="flex items-center gap-1">
@@ -256,11 +257,23 @@ export function GuideAssistant({
         <div className="px-3.5 pb-3.5 pt-3" aria-live="polite">
           {finished ? (
             <>
-              <p className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-emerald-700">Guide complete</p>
+              <p className="text-[11.5px] font-semibold text-emerald-700">Guide complete</p>
               <h2 ref={headingRef} tabIndex={-1} className="mt-1 font-display text-[19px] font-semibold leading-snug text-ink-900 outline-none">
                 {finishTitle ?? "Journey complete"}
               </h2>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-600">{finishText ?? "You reached the end of this walkthrough. Restart it whenever you like."}</p>
+              <div className="mt-3 rounded-[9px] border border-line bg-white px-3 py-2">
+                <p className="text-[11.5px] font-semibold text-ink-600">Questions about KAROBIX? Call the team.</p>
+                <ul className="mt-1 flex flex-wrap gap-x-4">
+                  {CONTACT_MOBILE_NUMBERS.map((mobile) => (
+                    <li key={mobile}>
+                      <a href={telHref(mobile)} aria-label={`Call KAROBIX at ${mobile}`} className="inline-flex min-h-[44px] items-center text-[12.5px] font-bold text-brand-800 underline underline-offset-2 hover:text-brand-700">
+                        {mobile}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={onRestart} className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-line-strong bg-white px-3 text-[12px] font-bold text-ink-800 hover:bg-brand-50">
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start again
@@ -277,12 +290,12 @@ export function GuideAssistant({
               <h2 ref={headingRef} tabIndex={-1} className="mt-1 font-display text-[19px] font-semibold leading-snug tracking-tight text-ink-900 outline-none">{current.title}</h2>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-600">{current.why}</p>
               <div className="mt-2.5 rounded-[9px] border border-brand-200 bg-brand-50 px-3 py-2 text-[12.5px] leading-relaxed text-brand-950">
-                <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-brand-700">Do this</span>
+                <span className="block text-[11.5px] font-semibold text-brand-700">Do this</span>
                 <span className="mt-0.5 block font-semibold">{actionLabel}</span>
               </div>
               {hit && (
                 <div role="status" className="mt-2.5 rounded-[9px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] leading-relaxed text-emerald-900">
-                  <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-emerald-700">What just happened</span>
+                  <span className="block text-[11.5px] font-semibold text-emerald-700">What just happened</span>
                   <span className="mt-0.5 block font-semibold">{current.done ?? "Done. The sample restaurant updated on this screen."}</span>
                 </div>
               )}

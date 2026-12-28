@@ -125,9 +125,9 @@ export default function RecipeEditor({ productId, productName, open, onClose, ca
           </div>
 
           <div className="grid grid-cols-3 gap-3 rounded-[10px] bg-canvas p-3.5 text-center">
-            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Plate cost</p><p className="mt-1 text-base font-semibold text-ink-900">{inr(costPaise)}</p></div>
-            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Selling price</p><p className="mt-1 text-base font-semibold text-ink-900">{inr(pricePaise)}</p></div>
-            <div><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Gross margin</p><p className={`mt-1 text-base font-semibold ${marginPaise >= 0 ? "text-emerald-700" : "text-red-700"}`}>{inr(marginPaise)} <span className="text-xs font-normal">({marginPct}%)</span></p></div>
+            <div><p className="text-[11.5px] font-semibold text-muted">Plate cost</p><p className="mt-1 text-base font-semibold text-ink-900">{inr(costPaise)}</p></div>
+            <div><p className="text-[11.5px] font-semibold text-muted">Selling price</p><p className="mt-1 text-base font-semibold text-ink-900">{inr(pricePaise)}</p></div>
+            <div><p className="text-[11.5px] font-semibold text-muted">Gross margin</p><p className={`mt-1 text-base font-semibold ${marginPaise >= 0 ? "text-emerald-700" : "text-red-700"}`}>{inr(marginPaise)} <span className="text-xs font-normal">({marginPct}%)</span></p></div>
           </div>
           <p className="text-[11px] leading-relaxed text-muted">
             Cost is based on each ingredient's current cost per unit. When a bill's first payment is confirmed, these quantities are deducted from the branch's stock. Refunds and cancellations reverse the deduction proportionally in the stock ledger.

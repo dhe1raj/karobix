@@ -58,7 +58,7 @@ export function Markdown({ source, className }: { source: string; className?: st
       blocks.push(
         <div key={key++} className="overflow-x-auto rounded-[10px] border border-line">
           <table className="w-full text-left text-xs">
-            <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted"><tr>{head.map((c, ci) => <th key={ci} className="px-3 py-2 font-semibold">{c}</th>)}</tr></thead>
+            <thead className="bg-canvas text-[12px] text-muted"><tr>{head.map((c, ci) => <th key={ci} className="px-3 py-2 font-semibold">{c}</th>)}</tr></thead>
             <tbody>{rows.map((r, ri) => <tr key={ri} className="border-t border-line">{r.map((c, ci) => <td key={ci} className="px-3 py-2 text-ink-700">{inline(c, key + ci)}</td>)}</tr>)}</tbody>
           </table>
         </div>,

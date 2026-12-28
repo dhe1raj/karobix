@@ -199,7 +199,7 @@ export default function GoOrdersPage() {
               <h2 className="text-sm font-bold text-ink-900">Items <span className="ml-1 text-xs font-normal text-muted">{detail.round_count ?? rounds.length} round{(detail.round_count ?? rounds.length) === 1 ? "" : "s"}</span></h2>
               {rounds.map((rn) => (
                 <div key={rn} className="mt-3">
-                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">Round {rn}</p>
+                  <p className="mb-1.5 text-[11.5px] font-bold text-muted">Round {rn}</p>
                   <ul className="divide-y divide-line">
                     {items.filter((i) => (i.round_no ?? 1) === rn).map((i) => (
                       <li key={i.id} className="flex items-start justify-between gap-3 py-2.5">

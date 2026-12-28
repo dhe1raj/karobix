@@ -1,34 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, X } from "lucide-react";
-import { APP_LOGIN_URL, BRAND, CONTACT_EMAIL, CONTACT_PHONE, DEMO_SITE_URL, IS_MARKETING_SITE } from "../config";
+import { APP_LOGIN_URL, BRAND, CONTACT_EMAIL, CONTACT_MOBILE_NUMBERS, CONTACT_PHONE, DEMO_SITE_URL, IS_MARKETING_SITE, telHref } from "../config";
 import { useSiteConfig } from "./site-config";
 import { btnPrimary, Container } from "./components";
-import { Magnetic } from "./Living";
 
 const NAV = [
-  { label: "Product", to: "/#product", index: "01" },
-  { label: "Capabilities", to: "/#capabilities", index: "02" },
-  { label: "About", to: "/#about", index: "03" },
-  { label: "Contact", to: "/#contact", index: "04" },
+  { label: "Product", to: "/product" },
+  { label: "Capabilities", to: "/#capabilities" },
+  { label: "About", to: "/about" },
+  { label: "Contact", to: "/contact" },
 ];
 
 function navActive(to: string, pathname: string, hash: string) {
-  if (to === "/#product") return pathname === "/product" || (pathname === "/" && hash === "#product");
+  if (to === "/product") return pathname === "/product";
   if (to === "/#capabilities") return pathname === "/" && hash === "#capabilities";
-  if (to === "/#about") return pathname === "/about" || (pathname === "/" && hash === "#about");
-  if (to === "/#contact") return pathname === "/contact" || pathname === "/book-demo" || (pathname === "/" && hash === "#contact");
+  if (to === "/about") return pathname === "/about";
+  if (to === "/contact") return pathname === "/contact" || pathname === "/book-demo";
   return false;
 }
 
 function BrandLockup({ className = "" }: { className?: string }) {
   return (
     <Link to="/" className={`mk-brand ${className}`}>
-      <img src="/brand/karobix-mark.svg" alt="" className="mk-brand-mark" width={38} height={38} />
-      <span className="mk-brand-text">
-        <span className="mk-brand-word">KAROBIX</span>
-        <span className="mk-brand-sub">Restaurant operating system</span>
-      </span>
+      <img src="/brand/karobix-mark.svg" alt="" className="mk-brand-mark" width={36} height={36} />
+      <span className="mk-brand-word">KAROBIX</span>
     </Link>
   );
 }
@@ -64,18 +60,6 @@ function Footer() {
   return (
     <footer className="mk-footer mk-on-dark">
       <Container>
-        <div className="mk-footer-rail" aria-hidden="true">
-          <span />
-          <i />
-          <span />
-          <i />
-          <span />
-          <i />
-          <span />
-          <i />
-          <span />
-        </div>
-
         <div className="mk-footer-grid">
           <div className="mk-footer-brand">
             <BrandLockup />
@@ -90,11 +74,23 @@ function Footer() {
                 </a>
               )}
               {phone && (
-                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="mk-footer-contact-link">
+                <a href={telHref(phone)} className="mk-footer-contact-link" aria-label={`Call KAROBIX at ${phone}`}>
                   {phone}
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </a>
               )}
+            </div>
+            <div className="mk-footer-phones">
+              <span className="mk-footer-heading">Call the team</span>
+              <ul className="mk-footer-phones-list">
+                {CONTACT_MOBILE_NUMBERS.map((mobile) => (
+                  <li key={mobile}>
+                    <a href={telHref(mobile)} className="mk-footer-contact-link" aria-label={`Call KAROBIX at ${mobile}`}>
+                      {mobile}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
 
@@ -130,12 +126,6 @@ function Footer() {
               </ul>
             </nav>
           </div>
-        </div>
-
-        <div className="mk-footer-wordmark" aria-hidden="true">
-          <svg viewBox="0 0 800 150" focusable="false">
-            <text x="0" y="135">KAROBIX</text>
-          </svg>
         </div>
 
         <div className="mk-footer-bottom">
@@ -221,9 +211,6 @@ export default function MarketingLayout() {
               const active = navActive(item.to, location.pathname, location.hash);
               return (
                 <Link key={item.to} to={item.to} className={`mk-nav-link ${active ? "is-active" : ""}`} aria-current={active ? "location" : undefined}>
-                  <span className="mk-nav-index" aria-hidden="true">
-                    {item.index}
-                  </span>
                   {item.label}
                 </Link>
               );
@@ -234,19 +221,15 @@ export default function MarketingLayout() {
             {IS_MARKETING_SITE ? (
               <a href={loginHref} className="mk-signin">
                 Sign in
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             ) : (
               <Link to={loginHref} className="mk-signin">
                 Sign in
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             )}
-            <Magnetic strength={6} className="mk-header-cta-wrap">
-              <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} mk-btn-sm mk-header-cta`}>
-                Explore the demo <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </Magnetic>
+            <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} mk-btn-sm mk-header-cta`}>
+              Explore the demo <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
           </div>
 
           <button
@@ -268,20 +251,15 @@ export default function MarketingLayout() {
               <nav aria-label="Mobile navigation" className="mk-mobile-nav">
                 {NAV.map((item) => (
                   <Link key={item.to} to={item.to} className="mk-mobile-link" onClick={() => setOpen(false)}>
-                    <span className="mk-mobile-num" aria-hidden="true">
-                      {item.index}
-                    </span>
                     <span>{item.label}</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 ))}
               </nav>
               <div className="mk-mobile-actions">
-                <Magnetic strength={0} className="w-full">
-                  <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} w-full`} onClick={() => setOpen(false)}>
-                    Explore the demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                </Magnetic>
+                <a href={DEMO_SITE_URL} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} w-full`} onClick={() => setOpen(false)}>
+                  Explore the demo <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
                 <Link to="/contact" className="mk-btn mk-btn-outline w-full" onClick={() => setOpen(false)}>
                   Talk to our team
                 </Link>
@@ -297,7 +275,16 @@ export default function MarketingLayout() {
               </div>
               <div className="mk-mobile-contact">
                 {email && <a href={`mailto:${email}`}>{email}</a>}
-                {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a>}
+                {phone && (
+                  <a href={telHref(phone)} aria-label={`Call KAROBIX at ${phone}`}>
+                    {phone}
+                  </a>
+                )}
+                {CONTACT_MOBILE_NUMBERS.map((mobile) => (
+                  <a key={mobile} href={telHref(mobile)} aria-label={`Call KAROBIX at ${mobile}`}>
+                    {mobile}
+                  </a>
+                ))}
               </div>
             </Container>
           </div>

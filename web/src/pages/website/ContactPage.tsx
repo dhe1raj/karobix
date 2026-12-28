@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
+import { CONTACT_MOBILE_NUMBERS, telHref } from "../../config";
 import { usePageMeta } from "../../marketing/seo";
 import { useSiteConfig } from "../../marketing/site-config";
 import LeadForm from "../../marketing/LeadForm";
@@ -25,7 +26,7 @@ export default function ContactPage() {
         <Container className="py-12 sm:py-16 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-14">
             <div>
-              <Eyebrow>Official contact details</Eyebrow>
+              <Eyebrow>Direct contact</Eyebrow>
               <h2 className="mk-h3 mt-3">Official contact details.</h2>
               <p className="mt-3 text-[14px] leading-relaxed text-ink-600">
                 Reach the KAROBIX team by email or phone. The contact form below also reaches the same team. The office address is not published yet.
@@ -34,7 +35,8 @@ export default function ContactPage() {
               <div className="mt-6 border-t-2 border-ink-900">
                 {[
                   { icon: Mail, label: "Email", value: config.contact.email, href: config.contact.email ? `mailto:${config.contact.email}` : null },
-                  { icon: Phone, label: "Phone", value: config.contact.phone, href: config.contact.phone ? `tel:${config.contact.phone.replace(/[^\d+]/g, "")}` : null },
+                  { icon: Phone, label: "Phone", value: config.contact.phone, href: config.contact.phone ? telHref(config.contact.phone) : null },
+                  { icon: Phone, label: "Mobile", value: null, href: null },
                   { icon: MapPin, label: "Office address", value: config.contact.address, href: null },
                 ].map((item) => (
                   <div key={item.label} className="flex items-start gap-3 border-b border-[color:var(--mk-line)] py-4">
@@ -42,10 +44,18 @@ export default function ContactPage() {
                       <item.icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">{item.label}</p>
-                      {item.value ? (
+                      <p className="text-[12.5px] font-semibold text-ink-500">{item.label}</p>
+                      {item.label === "Mobile" ? (
+                        <ul className="mt-1 flex flex-col">
+                          {CONTACT_MOBILE_NUMBERS.map((mobile) => (
+                            <li key={mobile}>
+                              <a href={telHref(mobile)} aria-label={`Call KAROBIX at ${mobile}`} className="inline-flex min-h-[44px] items-center break-words text-[14.5px] font-semibold text-brand-800 underline underline-offset-2">{mobile}</a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : item.value ? (
                         item.href ? (
-                          <a href={item.href} className="mt-1 inline-block break-words text-[14.5px] font-semibold text-brand-800 underline underline-offset-2">{item.value}</a>
+                          <a href={item.href} className="mt-1 inline-flex min-h-[44px] items-center break-words text-[14.5px] font-semibold text-brand-800 underline underline-offset-2">{item.value}</a>
                         ) : (
                           <p className="mt-1 break-words text-[14.5px] font-semibold text-ink-900">{item.value}</p>
                         )
@@ -58,7 +68,7 @@ export default function ContactPage() {
               </div>
 
               <div className="mt-7">
-                <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-900">What happens after you write</h3>
+                <h3 className="text-[12.5px] font-semibold text-ink-700">What happens after you write</h3>
                 <ol className="mt-3 space-y-3">
                   {[
                     "Your message is validated and stored as a KAROBIX enquiry with a reference number.",

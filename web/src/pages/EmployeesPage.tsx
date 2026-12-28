@@ -418,7 +418,7 @@ export default function EmployeesPage() {
               {[
                 { l: "Billed orders", v: activity.summary.ordersCount }, { l: "Sales", v: inr(activity.summary.salesPaise) }, { l: "Avg order", v: inr(activity.summary.avgOrderPaise) }, { l: "Discount requests", v: activity.summary.discountsCount },
               ].map((x) => (
-                <div key={x.l} className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{x.l}</p><p className="mt-1 text-base font-semibold text-ink-900">{x.v}</p></div>
+                <div key={x.l} className="rounded-[10px] border border-line bg-canvas p-3"><p className="text-[11.5px] font-semibold text-muted">{x.l}</p><p className="mt-1 text-base font-semibold text-ink-900">{x.v}</p></div>
               ))}
             </div>
             <div>
