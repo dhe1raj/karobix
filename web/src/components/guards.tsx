@@ -81,8 +81,9 @@ export function RequireOnboardingAccess({ children }: { children: ReactNode }) {
 
 export function RequirePlatform({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <FullScreenLoader />;
-  if (!me) return <Navigate to="/login" replace />;
+  if (!me) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (!me.isPlatformAdmin) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }

@@ -577,7 +577,7 @@ export function TablesScreen({
         ))}
         <span className="ml-auto text-[11.5px] text-muted">{state.tables.filter((t) => t.status === "FREE").length} free · {state.tables.filter((t) => t.status === "OCCUPIED").length} occupied · {state.tables.filter((t) => t.status === "RESERVED").length} reserved</span>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4" data-tour="tables-grid">
         {shown.map((t) => {
           const isSelected = activeSelectedId === t.id;
           const order = activeOrder(t.id);
@@ -626,7 +626,7 @@ export function TablesScreen({
               <Field label="Time"><input value={guestTime} onChange={(e) => setGuestTime(e.target.value)} placeholder="7:30 PM" className={inputCls} /></Field>
               <Field label="Guests"><input type="number" min={1} max={30} value={guests} onChange={(e) => setGuests(e.target.value)} className={inputCls} /></Field>
             </div>
-            <button type="button" onClick={reserve} disabled={!selected} className={`${btnSecondary} mt-3`}><Clock3 className="h-4 w-4" aria-hidden="true" /> Reserve table</button>
+            <button type="button" onClick={reserve} disabled={!selected} data-tour="table-reserve" className={`${btnSecondary} mt-3`}><Clock3 className="h-4 w-4" aria-hidden="true" /> Reserve table</button>
           </Panel>
         </div>
       )}
@@ -658,7 +658,7 @@ export function KitchenTicketCard({
   const action = nextTicketAction(ticket);
   const typeTone = ticket.ticketType === "NEW" ? "teal" : ticket.ticketType === "ADDITION" ? "violet" : "red";
   return (
-    <article className={`rounded-[14px] border bg-white ${focused ? "border-brand-400 shadow-[0_4px_16px_rgba(41,37,33,0.10)]" : "border-line"}`} aria-label={`Kitchen ticket KOT ${ticket.kotNo}`}>
+    <article data-tour="kitchen-ticket" className={`rounded-[14px] border bg-white ${focused ? "border-brand-400 shadow-[0_4px_16px_rgba(41,37,33,0.10)]" : "border-line"}`} aria-label={`Kitchen ticket KOT ${ticket.kotNo}`}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -699,13 +699,13 @@ export function KitchenTicketCard({
       {ticket.notes && ticket.lines.length > 0 && <div className="mx-4 mb-3 rounded-[8px] border border-line bg-canvas px-3 py-2 text-[12px] font-semibold text-ink-700 sm:mx-5">Order note: {ticket.notes}</div>}
       <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 sm:px-5">
         {action ? (
-          <button type="button" onClick={() => dispatch({ type: "ADVANCE_TICKET", ticketId: ticket.id, actor, actorRole })} className={btnPrimary}>
+          <button type="button" onClick={() => dispatch({ type: "ADVANCE_TICKET", ticketId: ticket.id, actor, actorRole })} data-tour="kitchen-action" className={btnPrimary}>
             {action.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Ticket complete</span>
         )}
-        <button type="button" onClick={() => onPreview?.(ticket.id)} className={btnSecondary}><Printer className="h-4 w-4" aria-hidden="true" /> Preview KOT</button>
+        <button type="button" onClick={() => onPreview?.(ticket.id)} data-tour="kot-open" className={btnSecondary}><Printer className="h-4 w-4" aria-hidden="true" /> Preview KOT</button>
         <span className="ml-auto text-[11px] text-muted">No prices or payment details on a KOT</span>
       </div>
     </article>
@@ -855,7 +855,7 @@ export function InvoicePaymentPanel({
       <div className="space-y-4">
         {allowPayment && due > 0 && (
           <Panel title="Record payment" subtitle="Record money your staff already collected. This is not a gateway charge.">
-            <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Payment method">
+            <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Payment method" data-tour="bill-method">
               {(["CASH", "UPI", "CARD"] as PaymentMethod[]).map((m) => (
                 <button key={m} type="button" aria-pressed={method === m} onClick={() => { setMethod(m); setError(null); }} className={`min-h-[56px] rounded-[10px] border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${method === m ? "border-brand-500 bg-brand-50" : "border-line bg-white hover:bg-brand-50/60"}`}>
                   <span className="block text-[13px] font-bold text-ink-900">{METHOD_LABEL[m]}</span>
@@ -868,7 +868,7 @@ export function InvoicePaymentPanel({
                 <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={(due / 100).toFixed(2)} className={inputCls} />
               </Field>
               <Field label="Reference (optional)">
-                <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={quickRefs[method]} className={inputCls} />
+                <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={quickRefs[method]} data-tour="bill-ref" className={inputCls} />
               </Field>
             </div>
             <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-[12.5px]">
@@ -877,7 +877,7 @@ export function InvoicePaymentPanel({
             </dl>
             {error && <p role="alert" className="mt-3 rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">{error}</p>}
             {message && <p role="status" className="mt-3 rounded-[8px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium leading-relaxed text-emerald-800">{message}</p>}
-            <button type="button" onClick={pay} className={`${btnPrimary} mt-3 w-full`}><CreditCard className="h-4 w-4" aria-hidden="true" /> Record {METHOD_LABEL[method]} payment</button>
+            <button type="button" onClick={pay} data-tour="bill-record" className={`${btnPrimary} mt-3 w-full`}><CreditCard className="h-4 w-4" aria-hidden="true" /> Record {METHOD_LABEL[method]} payment</button>
           </Panel>
         )}
         {due <= 0 && (
@@ -974,7 +974,7 @@ export function BillWorkspace({
       {allowOrderSelect && !orderId && (
         <Panel title="Choose an order" subtitle="Orders sent to the kitchen or served and not yet paid.">
           {candidates.length === 0 ? <p className="text-sm text-muted">No orders are waiting for billing. Send an order to the kitchen first.</p> : (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2" data-tour="bill-orders">
               {candidates.map((o) => {
                 const inv = state.invoices.find((i) => i.orderId === o.id && i.status !== "CANCELLED");
                 const active = o.id === selectedOrderId;
@@ -1051,7 +1051,7 @@ export function BillWorkspace({
             </dl>
             {error && <p role="alert" className="mt-3 rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">{error}</p>}
             {message && <p role="status" className="mt-3 rounded-[8px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium leading-relaxed text-emerald-800">{message}</p>}
-            <button type="button" onClick={prepare} className={`${btnPrimary} mt-4 w-full`}><ReceiptText className="h-4 w-4" aria-hidden="true" /> Prepare bill</button>
+            <button type="button" onClick={prepare} data-tour="bill-prepare" className={`${btnPrimary} mt-4 w-full`}><ReceiptText className="h-4 w-4" aria-hidden="true" /> Prepare bill</button>
             <p className="mt-2.5 text-[11px] leading-relaxed text-muted">Preparing the bill saves it as payment pending. The kitchen ticket and order stay unchanged.</p>
           </Panel>
         </div>
@@ -1286,7 +1286,7 @@ export function AuditTrailScreen({ limit, readOnly = true }: { limit?: number; r
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search actor, action, record or detail" aria-label="Search audit trail" className={`${inputCls} pl-9`} />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search actor, action, record or detail" data-tour="audit-search" aria-label="Search audit trail" className={`${inputCls} pl-9`} />
         </div>
         <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)} aria-label="Filter audit action" className={`${inputCls} sm:w-64`}>
           <option value="ALL">All actions</option>

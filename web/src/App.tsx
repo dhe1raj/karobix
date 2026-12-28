@@ -4,23 +4,10 @@ import { RequireAuth, RequirePerm, RequireOnboardingAccess, RequirePlatform, Req
 import { Spinner } from "./components/ui";
 import AdminLayout from "./layouts/AdminLayout";
 import GoLayout from "./layouts/GoLayout";
-import { SiteConfigProvider } from "./marketing/site-config";
-import { APP_LOGIN_URL, IS_MARKETING_SITE, IS_PUBLIC_DEMO_SITE } from "./config";
+import { IS_MARKETING_SITE, IS_PUBLIC_DEMO_SITE } from "./config";
 
 // Route-level code splitting keeps the initial bundle small, especially for KAROBIX Go on phones.
-const MarketingLayout = lazy(() => import("./marketing/MarketingLayout"));
-const HomePage = lazy(() => import("./pages/website/HomePage"));
-const ProductPage = lazy(() => import("./pages/website/ProductPage"));
-const FeaturesPage = lazy(() => import("./pages/website/FeaturesPage"));
-const SolutionsPage = lazy(() => import("./pages/website/SolutionsPage"));
-const AboutPage = lazy(() => import("./pages/website/AboutPage"));
-const HowItWorksPage = lazy(() => import("./pages/website/HowItWorksPage"));
-const ResourcesPage = lazy(() => import("./pages/website/ResourcesPage"));
-const FaqPage = lazy(() => import("./pages/website/FaqPage"));
-const ContactPage = lazy(() => import("./pages/website/ContactPage"));
-const BookDemoPage = lazy(() => import("./pages/website/BookDemoPage"));
-const LegalPage = lazy(() => import("./pages/website/LegalPage"));
-
+const MarketingApp = lazy(() => import("./MarketingApp"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const PasswordResetPage = lazy(() => import("./pages/PasswordResetPage"));
 const PlatformPage = lazy(() => import("./pages/PlatformPage"));
@@ -68,63 +55,34 @@ function PageFallback() {
   );
 }
 
+/** The application domain has no marketing pages. Unknown addresses point back to sign-in. */
 function NotFound() {
-  const signInClass =
-    "inline-flex min-h-[48px] items-center justify-center rounded-[7px] border border-[#8f8276] bg-white px-5 text-[14px] font-bold text-ink-900 transition-colors hover:border-ink-900 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
   return (
-    <section className="bg-canvas">
-      <div className="mk-wrap py-20 sm:py-28">
-        <p className="mk-eyebrow">404 · Page not found</p>
-        <h1 className="mk-display mt-5 max-w-3xl">This page does not exist.</h1>
-        <p className="mk-lead mt-5 max-w-xl">
-          The link may be wrong, or the page may have moved. Go back to the KAROBIX website, or sign in to your restaurant workspace.
+    <main className="flex min-h-[100dvh] items-center justify-center bg-canvas px-4 py-16">
+      <section className="w-full max-w-md rounded-[14px] border border-line bg-white p-8 text-center">
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">404 · Page not found</p>
+        <h1 className="mt-3 font-display text-2xl font-semibold text-ink-900">This page is not part of the workspace.</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-600">
+          Sign in to open your restaurant workspace. Product and company information live on the KAROBIX website.
         </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
           <Link
             to="/"
-            className="inline-flex min-h-[48px] items-center justify-center rounded-[7px] bg-brand-500 px-5 text-[14px] font-bold text-white transition-colors hover:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-[8px] bg-brand-600 px-5 text-[14px] font-bold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
-            Back to the website
+            Go to sign in
           </Link>
-          {IS_MARKETING_SITE ? (
-            <a href={APP_LOGIN_URL} className={signInClass}>
-              Sign in to your workspace
-            </a>
-          ) : (
-            <Link to="/login" className={signInClass}>
-              Sign in to your workspace
-            </Link>
-          )}
+          <a
+            href="https://karobix.in"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-[8px] border border-line-strong bg-white px-5 text-[14px] font-bold text-ink-900 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          >
+            Open karobix.in
+          </a>
         </div>
-      </div>
-    </section>
+      </section>
+    </main>
   );
 }
-
-const marketingRoute = (
-  <Route
-    element={
-      <SiteConfigProvider>
-        <MarketingLayout />
-      </SiteConfigProvider>
-    }
-  >
-    <Route path="/" element={<HomePage />} />
-    <Route path="/product" element={<ProductPage />} />
-    <Route path="/features" element={<FeaturesPage />} />
-    <Route path="/solutions" element={<SolutionsPage />} />
-    <Route path="/about" element={<AboutPage />} />
-    <Route path="/how-it-works" element={<HowItWorksPage />} />
-    <Route path="/resources" element={<ResourcesPage />} />
-    <Route path="/faq" element={<FaqPage />} />
-    <Route path="/contact" element={<ContactPage />} />
-    <Route path="/book-demo" element={<BookDemoPage />} />
-    <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-    <Route path="/terms" element={<LegalPage kind="terms" />} />
-    <Route path="/cookies" element={<LegalPage kind="cookies" />} />
-    <Route path="*" element={<NotFound />} />
-  </Route>
-);
 
 export default function App() {
   // demo.karobix.in is a small guided product experience, not a copy of the full application.
@@ -138,22 +96,22 @@ export default function App() {
     );
   }
 
-  // The static marketing build ships only public company pages; the app deployment keeps the full router.
+  // karobix.in is the static company website.
   if (IS_MARKETING_SITE) {
     return (
       <Suspense fallback={<PageFallback />}>
-        <Routes>{marketingRoute}</Routes>
+        <Routes>
+          <Route path="*" element={<MarketingApp />} />
+        </Routes>
       </Suspense>
     );
   }
 
+  // app.karobix.in is the working product. It opens to sign-in, never to a marketing page.
   return (
     <Suspense fallback={<PageFallback />}>
       <Routes>
-        {/* Public KAROBIX company website and product landing pages */}
-        {marketingRoute}
-
-        {/* Application entry and authentication */}
+        <Route path="/" element={<HomeRedirect />} />
         <Route path="/app" element={<HomeRedirect />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<PasswordResetPage />} />
@@ -215,6 +173,8 @@ export default function App() {
             <Route path="/help" element={<RequirePerm perm="help.view"><HelpPage /></RequirePerm>} />
           </Route>
         </Route>
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );

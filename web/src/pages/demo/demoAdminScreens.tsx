@@ -145,7 +145,7 @@ export function MenuManager({ actor, actorRole, allowAdd = true }: { actor: stri
                 <label className="flex min-h-[44px] items-center gap-2 rounded-[8px] border border-line bg-canvas px-3 text-xs font-semibold text-ink-700"><input type="checkbox" checked={newVeg} onChange={(e) => setNewVeg(e.target.checked)} /> Vegetarian</label>
               </div>
             </div>
-            <button type="button" onClick={addItem} className={`${btnPrimary} mt-3`}><Plus className="h-4 w-4" aria-hidden="true" /> Add dish</button>
+            <button type="button" onClick={addItem} data-tour="menu-add" className={`${btnPrimary} mt-3`}><Plus className="h-4 w-4" aria-hidden="true" /> Add dish</button>
           </Panel>
           <Panel title="Add a category">
             <Field label="Category name"><input value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="e.g. Soups" className={inputCls} /></Field>
@@ -235,7 +235,7 @@ export function TeamPanel({ actor, actorRole, allowAdd = true, showPermissions =
             <Field label="Role"><select value={roleId} onChange={(e) => setRoleId(e.target.value as RoleId)} className={inputCls}>{TENANT_ROLE_IDS.map((r) => <option key={r} value={r}>{ROLE_BY_ID[r].name}</option>)}</select></Field>
             <Field label="Branch"><select value={branch} onChange={(e) => setBranch(e.target.value)} disabled={ROLE_BY_ID[roleId].scope === "All branches"} className={inputCls}>{state.branches.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}</select></Field>
           </div>
-          <button type="button" onClick={add} className={`${btnPrimary} mt-3`}><Plus className="h-4 w-4" aria-hidden="true" /> Add staff member</button>
+          <button type="button" onClick={add} data-tour="team-add" className={`${btnPrimary} mt-3`}><Plus className="h-4 w-4" aria-hidden="true" /> Add staff member</button>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">No invitation email is sent from this demo. In the live app, email delivery requires SMTP settings; otherwise an owner shares the invitation link manually.</p>
         </Panel>
       )}
@@ -600,14 +600,14 @@ export function StockAdjustmentPanel({ actor, actorRole }: { actor: string; acto
   return (
     <Panel title="Record a stock movement" subtitle="Every addition or deduction needs a quantity and a reason.">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Ingredient"><select value={ingredientId} onChange={(e) => setIngredientId(e.target.value)} className={inputCls}>{state.stock.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.qty} {s.unit}</option>)}</select></Field>
-        <Field label="Movement"><select value={direction} onChange={(e) => setDirection(e.target.value as "add" | "deduct")} className={inputCls}><option value="add">Add stock</option><option value="deduct">Deduct stock</option></select></Field>
+        <Field label="Ingredient"><select value={ingredientId} onChange={(e) => setIngredientId(e.target.value)} data-tour="stock-ingredient" className={inputCls}>{state.stock.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.qty} {s.unit}</option>)}</select></Field>
+        <Field label="Movement"><select value={direction} onChange={(e) => setDirection(e.target.value as "add" | "deduct")} data-tour="stock-direction" className={inputCls}><option value="add">Add stock</option><option value="deduct">Deduct stock</option></select></Field>
         <Field label={`Quantity (${ing?.unit ?? ""})`}><input type="number" min="0.001" step="0.01" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={ing ? `e.g. ${ing.step}` : "1"} className={inputCls} /></Field>
         <Field label="Reason"><select value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls}>{["Kitchen use", "Wastage", "Stock count correction", "Supplier delivery", "Transfer", "Other"].map((r) => <option key={r}>{r}</option>)}</select></Field>
       </div>
       {error && <p role="alert" className="mt-3 rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">{error}</p>}
       {message && <p role="status" className="mt-3 rounded-[8px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium leading-relaxed text-emerald-800">{message}</p>}
-      <button type="button" onClick={submit} className={`${btnPrimary} mt-3`}><Package className="h-4 w-4" aria-hidden="true" /> Record stock movement</button>
+      <button type="button" onClick={submit} data-tour="stock-submit" className={`${btnPrimary} mt-3`}><Package className="h-4 w-4" aria-hidden="true" /> Record stock movement</button>
     </Panel>
   );
 }
@@ -795,7 +795,7 @@ export function ExpensesPanel({ actor, actorRole }: { actor: string; actorRole: 
         </div>
         {error && <p role="alert" className="mt-3 rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">{error}</p>}
         {message && <p role="status" className="mt-3 rounded-[8px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">{message}</p>}
-        <button type="button" onClick={submit} className={`${btnPrimary} mt-3 w-full`}>Record expense</button>
+        <button type="button" onClick={submit} data-tour="expense-submit" className={`${btnPrimary} mt-3 w-full`}>Record expense</button>
       </Panel>
       <Panel title={`Expense list (${state.expenses.length})`} right={<Badge tone="neutral">Total {inr(total)}</Badge>} pad={false}>
         <ul className="divide-y divide-line">

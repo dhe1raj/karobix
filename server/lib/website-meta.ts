@@ -94,6 +94,8 @@ export interface MarketingUrlOptions {
   trailingSlash?: boolean;
   /** Public demo runtime: serve a noindex guided-demo shell instead of marketing metadata. */
   publicDemo?: boolean;
+  /** Application runtime (app.karobix.in): never inject marketing page metadata; the root is a sign-in screen. */
+  appOnly?: boolean;
 }
 
 function marketingUrlPath(path: string, options?: MarketingUrlOptions): string {
@@ -105,8 +107,8 @@ export function renderHtmlWithMeta(template: string, pathname: string, origin: s
   const path = normalizeMarketingPath(pathname);
   const site = loadSeo();
   const isDemo = !!urlOptions?.publicDemo;
-  const page = isDemo ? null : site.pages[path] ?? null;
-  const title = page ? page.title : isDemo ? "KAROBIX Demo | Guided restaurant walkthrough" : "KAROBIX Workspace";
+  const page = isDemo || urlOptions?.appOnly ? null : site.pages[path] ?? null;
+  const title = page ? page.title : isDemo ? "KAROBIX Demo | Guided restaurant walkthrough" : urlOptions?.appOnly ? "Sign in | KAROBIX" : "KAROBIX Workspace";
   const description = page
     ? page.description
     : isDemo

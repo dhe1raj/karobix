@@ -33,9 +33,13 @@ export interface RoleInfo {
   who: string;
   responsible: string;
   canDo: string[];
+  /** Operations the live role cannot perform (mirrors server/seed.ts ROLE_PERMISSIONS). */
+  restricted: string[];
   learn: string[];
   minutes: string;
   landing: string;
+  /** Role-specific home page, in plain words. */
+  homePage: string;
   navGuide: string;
   accent: string;
   initials: string;
@@ -61,6 +65,8 @@ export const ROLES: RoleInfo[] = [
     who: "KAROBIX staff who run the platform and bring new restaurants onboard.",
     responsible: "Controls tenant setup, the onboarding pipeline, implementation staff and platform health.",
     canDo: ["Review tenants and the onboarding pipeline", "Provision a new restaurant tenant", "Create the first owner invitation and activation", "Assign implementation specialists and check platform activity"],
+    restricted: ["Restaurant orders, bills, stock and staff records", "Editing a customer menu, prices or bills", "Creating a workspace without an owner invitation"],
+    homePage: "Platform console · /platform",
     learn: ["How the controlled onboarding process works", "Why KAROBIX has no public self-service signup", "How each restaurant tenant stays separate"],
     minutes: "6 min",
     landing: "/platform",
@@ -80,6 +86,8 @@ export const ROLES: RoleInfo[] = [
     who: "KAROBIX staff who prepare a new restaurant for launch and train its team.",
     responsible: "Learns how the restaurant works, configures KAROBIX around it and completes handover.",
     canDo: ["Capture the restaurant's operation and service model", "Configure menu, taxes, staff, kitchen and printing", "Run a pre-launch rehearsal and record training", "Complete the handover checklist"],
+    restricted: ["Platform console: tenant status, provisioning and platform people", "Any customer not assigned to you", "Customer records before the owner authorises access or after it is revoked"],
+    homePage: "Implementation workspace · /implementation (assigned customers only)",
     learn: ["How the restaurant's preferred model shapes setup", "How to set up waiter, counter or mixed service", "What must be checked before handover"],
     minutes: "7 min",
     landing: "/implementation",
@@ -99,6 +107,8 @@ export const ROLES: RoleInfo[] = [
     who: "The restaurant's owner or main decision maker.",
     responsible: "Owns the full setup, staff access, prices, operating preferences and business performance.",
     canDo: ["Change service model, printer width, GST and invoice settings", "Manage menu, branches, staff and roles", "Review sales, stock, audit and reports", "Decide whether cashier is a separate role or owner bills personally"],
+    restricted: ["Platform console and tenant provisioning", "Another restaurant tenant's data"],
+    homePage: "Owner dashboard · /dashboard (all branches)",
     learn: ["How to set up KAROBIX around your service style", "How staff permissions control billing, discounts and reports", "How one order flows to the kitchen, bill, stock and reports"],
     minutes: "8 min",
     landing: "/dashboard",
@@ -118,6 +128,8 @@ export const ROLES: RoleInfo[] = [
     who: "The person who runs day-to-day configuration and office work for the restaurant company.",
     responsible: "Keeps menus, staff, branch setup and daily operations running smoothly.",
     canDo: ["Manage menu, categories and prices", "Add staff and assign roles within the company", "Configure branches, POS preferences and settings", "Oversee orders, billing, inventory and reports"],
+    restricted: ["Platform console and tenant provisioning", "Removing the company owner", "Platform-wide settings"],
+    homePage: "Dashboard · /dashboard (all branches)",
     learn: ["What company administration covers", "How it differs from KAROBIX platform administration", "How branch access limits what staff can see"],
     minutes: "6 min",
     landing: "/dashboard",
@@ -137,6 +149,8 @@ export const ROLES: RoleInfo[] = [
     who: "The person who keeps invoices, payments, expenses and reports accurate.",
     responsible: "Reviews financial records, records manual payments and expenses, and exports reports.",
     canDo: ["Review invoices, tax splits and payment records", "Record customer payments and business expenses", "Record refunds and check outstanding amounts", "Export financial summaries and reports"],
+    restricted: ["Creating or editing orders", "Preparing or cancelling bills", "Recording payments or refunds", "Changing menu, stock, staff or settings"],
+    homePage: "Billing · /billing (all branches, read-only for bills and payments)",
     learn: ["Manual payment records vs payment-gateway settlement", "How to read an invoice and payment trail", "How refunds and expenses are recorded"],
     minutes: "6 min",
     landing: "/billing",
@@ -156,6 +170,8 @@ export const ROLES: RoleInfo[] = [
     who: "An internal or external reviewer who checks records without changing them.",
     responsible: "Inspects orders, invoices, payments, stock history, user activity and reports in read-only mode.",
     canDo: ["Read orders, invoices and payment records", "Review stock movements and audit logs", "Identify who changed what and when", "Export reports without editing records"],
+    restricted: ["Creating or editing orders", "Preparing bills, recording payments or refunds", "Changing menu, stock, staff or settings"],
+    homePage: "Reports · /reports (read-only)",
     learn: ["What read-only access means", "How to trace a transaction across records", "Which actions are blocked for auditors"],
     minutes: "5 min",
     landing: "/reports",
@@ -175,6 +191,8 @@ export const ROLES: RoleInfo[] = [
     who: "The person who runs one restaurant branch during a shift.",
     responsible: "Runs the floor, kitchen coordination, billing, staff and stock for one branch.",
     canDo: ["Manage tables, reservations, orders and kitchen flow for the branch", "Oversee billing, payments and discounts", "Manage branch staff, attendance, stock and expenses", "Read branch reports within branch scope"],
+    restricted: ["Other branches' orders, staff, stock or reports", "Company-wide setup outside the branch", "Platform console"],
+    homePage: "Orders · /orders (own branch only)",
     learn: ["How branch-only data stays separate", "How to run a busy service from one screen", "When a branch action is blocked"],
     minutes: "7 min",
     landing: "/orders",
@@ -194,6 +212,8 @@ export const ROLES: RoleInfo[] = [
     who: "Optional counter staff who take orders and settle bills.",
     responsible: "Finds orders, prepares bills, records payments and hands over receipts.",
     canDo: ["Take a counter or takeaway order", "Find an existing order and prepare the bill", "Apply allowed discounts and add GST", "Record cash, UPI or card payments", "Preview and reprint receipts"],
+    restricted: ["Approving a discount above the cashier limit", "Cancelling a bill", "Approving refunds", "Changing menu, staff or settings"],
+    homePage: "Take order · /pos (own branch)",
     learn: ["How to settle a bill quickly at the counter", "What is a manual record vs a gateway charge", "Why a reprint is written to the audit trail"],
     minutes: "5 min",
     landing: "/pos",
@@ -213,6 +233,8 @@ export const ROLES: RoleInfo[] = [
     who: "Floor staff who take orders at tables.",
     responsible: "Takes table orders, sends them to the kitchen and checks order status.",
     canDo: ["See table availability and open orders", "Add dishes, quantities, modifiers and preparation notes", "Send new and added items to the kitchen", "Check kitchen status and order history"],
+    restricted: ["Billing, payments and refunds", "Discounts", "Changing menu, stock, staff or settings"],
+    homePage: "Tables · /go/tables (KAROBIX Go waiter app)",
     learn: ["The fastest way to take a table order", "How changes reach the kitchen", "Which actions a waiter cannot do (no billing or payments)"],
     minutes: "5 min",
     landing: "/go/tables",
@@ -232,6 +254,8 @@ export const ROLES: RoleInfo[] = [
     who: "Kitchen staff who cook and pass tickets.",
     responsible: "Accepts kitchen tickets, prepares dishes and marks them ready or served.",
     canDo: ["Read every item, quantity, modifier and preparation note", "Accept, start preparing, mark ready and serve", "Acknowledge order changes and additions", "Print or reprint a kitchen order ticket"],
+    restricted: ["Billing, payments and receipts", "Viewing sales reports", "Changing menu, stock, staff or settings"],
+    homePage: "Kitchen board · /kitchen/board",
     learn: ["How a ticket moves through the kitchen", "How additions and changes stand out", "Why a KOT never shows prices or payment details"],
     minutes: "4 min",
     landing: "/kitchen/board",
@@ -251,6 +275,8 @@ export const ROLES: RoleInfo[] = [
     who: "The person who keeps ingredients and supplies ready for service.",
     responsible: "Tracks stock levels, records movements, buys from suppliers and reviews stock reports.",
     canDo: ["Add or deduct stock with a reason", "Maintain suppliers and purchase orders", "Receive goods and check low-stock items", "Review recipes and stock reports"],
+    restricted: ["Orders, kitchen, bills and payments", "Changing menu prices (view only)", "Staff or company settings"],
+    homePage: "Stock · /inventory (own branch)",
     learn: ["How every stock movement is recorded", "How recipe-linked ingredients deduct when a bill is paid", "When to reorder low-stock items"],
     minutes: "6 min",
     landing: "/inventory",
@@ -904,6 +930,7 @@ export const PRESENTER_STOPS = [
   { id: "bill", title: "The customer pays", minutes: 2, role: "cashier", talking: "At the counter, the bill shows items, tax and total. The cashier records how the guest paid — this is a payment record, not a gateway charge. The saved bill never depends on printing.", screen: "billing" },
   { id: "printing", title: "Receipt and KOT, 58mm and 80mm", minutes: 2, role: "cashier", talking: "Customer receipts and kitchen tickets are different documents. Receipts show tax and payment; KOTs show only what the kitchen needs. Both fit 58mm and 80mm rolls, and every print or reprint is logged.", screen: "print-preview" },
   { id: "result", title: "The owner sees the result", minutes: 1, role: "owner", talking: "The sale appears in the dashboard, the invoice list and the stock movements. Recipe-linked ingredients deduct once when the bill is paid. The owner gets one accurate picture without chasing paper.", screen: "reports" },
+  { id: "closing", title: "The value in one minute", minutes: 1, role: "owner", talking: "Close with the value, not the features. One shared record means fewer order mistakes, faster service and a bill the guest trusts. Staff see only their job. The owner sees the whole day. Stock follows paid bills. And the same KAROBIX runs a counter, a full-service dining room or both. Next step: let the guest try the self-guided tour.", screen: "dashboard" },
 ] as const;
 
 export const SELF_CHAPTERS = [

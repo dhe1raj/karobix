@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Container } from "../components";
 import SignalFlow from "../SignalFlow";
+import FadeContent from "../../components/reactbits/FadeContent";
 import { useHeroParallax } from "../Living";
 
 type Shot = {
@@ -163,7 +164,7 @@ export default function ProductEnvironment() {
           <span>Actual screens / synthetic demo data</span>
         </div>
 
-        <div className="mk-env-head">
+        <FadeContent className="mk-env-head" trigger="scroll" duration={0.7} effect="fade" once threshold={0.15}>
           <h2 id="product-title" className="mk-display-sm">
             One workspace.
             <em>Every station.</em>
@@ -171,7 +172,7 @@ export default function ProductEnvironment() {
           <p className="mk-lead">
             The cashier sees the counter. The kitchen sees tickets. The owner sees the day. All three read the same record.
           </p>
-        </div>
+        </FadeContent>
 
         <div className="mk-env-grid">
           <div className="mk-env-side">
@@ -277,11 +278,11 @@ export default function ProductEnvironment() {
       <div className="mk-cap-wrap">
         <Container>
           <div id="capabilities" className="mk-cap-rail" aria-labelledby="capabilities-title">
-            <div className="mk-cap-head">
+            <FadeContent className="mk-cap-head" trigger="scroll" duration={0.7} effect="fade" once threshold={0.15}>
               <span className="mk-mono-label">Capability index / 01–06</span>
               <h2 id="capabilities-title">Everything the day asks for, on one record.</h2>
               <p>Start with the counter. Add the floor, kitchen, stock and reports as your team is ready.</p>
-            </div>
+            </FadeContent>
             <div className="mk-cap-list">
               {CAPABILITIES.map((capability) => (
                 <Link key={capability.slug} to={`/product#module-${capability.slug}`} className="mk-cap-item">

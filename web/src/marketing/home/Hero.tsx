@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { DEMO_SITE_URL } from "../../config";
 import { btnPrimary, Container } from "../components";
 import HeroField, { type FieldMode } from "../HeroField";
+import SplitText from "../../components/reactbits/SplitText";
 import { Magnetic, useHeroParallax } from "../Living";
 
 const MODES: { id: FieldMode; label: string }[] = [
@@ -49,9 +50,10 @@ export default function Hero() {
         <div className="mk-hero-grid">
           <div className="mk-hero-copy">
             <h1 id="hero-title" className="mk-hero-title">
-              <span>Your restaurant.</span>
+              <SplitText tag="span" text="Your restaurant." splitType="words" textAlign="left" trigger="load" effect="blur" delay={70} duration={0.65} />
               <span className="mk-hero-title-accent">
-                All in sync<span className="mk-hero-period">.</span>
+                <SplitText tag="span" text="All in sync" splitType="words" textAlign="left" trigger="load" effect="blur" delay={70} duration={0.65} />
+                <span className="mk-hero-period">.</span>
               </span>
             </h1>
             <p className="mk-hero-lede">

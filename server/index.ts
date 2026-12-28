@@ -199,7 +199,7 @@ app.get("*", async (c) => {
   }
   const index = join(distDir, "index.html");
   if (existsSync(index)) {
-    const html = renderHtmlWithMeta(readFileSync(index, "utf8"), path, publicOrigin(c), c.get("cspNonce"), { publicDemo: publicDemoInstance() });
+    const html = renderHtmlWithMeta(readFileSync(index, "utf8"), path, publicOrigin(c), c.get("cspNonce"), { publicDemo: publicDemoInstance(), appOnly: !publicDemoInstance() });
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
   }
   return c.text("KAROBIX API is running. Build the frontend with `bun run build` and restart, or run the Vite dev server with `bun run dev:web`.", 200);

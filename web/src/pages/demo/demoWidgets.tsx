@@ -310,6 +310,7 @@ export function WidthSwitch({ width, onChange }: { width: 58 | 80; onChange: (w:
           key={w}
           type="button"
           aria-pressed={width === w}
+          data-tour={`print-${w}`}
           onClick={() => onChange(w)}
           className={`min-h-[38px] rounded-[6px] px-3.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${width === w ? "bg-brand-500 text-white" : "text-ink-600 hover:bg-brand-50"}`}
         >
@@ -386,7 +387,7 @@ export function PrintPreviewPanel({
       )}
       <ThermalPaper text={thermalText(lines)} width={width} kind={kind} />
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={simulatePrint} className={btnSecondary}>
+        <button type="button" onClick={simulatePrint} data-tour={kind === "receipt" ? "print-button" : "kot-print-button"} className={btnSecondary}>
           <Printer className="h-4 w-4" aria-hidden="true" /> {printed > 0 ? `Reprint ${width}mm preview` : `Print ${width}mm preview`}
         </button>
         <span className="text-[11.5px] text-muted">{printed > 0 ? `${printed} print${printed === 1 ? "" : "s"} recorded for this document` : "No print recorded yet"}</span>
@@ -606,7 +607,7 @@ export function OrderComposer({
             <span className="rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-600">{channel === "WAITER" ? "Waiter order" : "Counter order"}</span>
             <span className="text-[11px] text-muted">{available.length} dishes available · sample menu</span>
           </div>
-          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Menu categories">
+          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Menu categories" data-tour="order-category">
             {categories.map((c) => (
               <button
                 key={c}
@@ -626,6 +627,7 @@ export function OrderComposer({
               value={query}
               onChange={(e) => { setQuery(e.target.value); setError(null); }}
               placeholder="Search dishes, e.g. biryani, naan, lassi"
+              data-tour="order-search"
               aria-label="Search dishes"
               className={`${inputCls} pl-9`}
             />
@@ -656,6 +658,7 @@ export function OrderComposer({
                         type="button"
                         aria-pressed={on}
                         onClick={() => setOptionMods((prev) => (on ? prev.filter((x) => x !== m.id) : [...prev, m.id]))}
+                        data-tour="order-modifier"
                         className={`min-h-[40px] rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${on ? "border-brand-500 bg-brand-500 text-white" : "border-line-strong bg-white text-ink-700 hover:bg-brand-50"}`}
                       >
                         {on ? "✓ " : "+ "}{m.name}{m.pricePaise > 0 ? ` · ${inr(m.pricePaise)}` : ""}
@@ -703,7 +706,7 @@ export function OrderComposer({
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
                   <button type="button" onClick={() => openOptions(item)} className={btnSmall} aria-label={`Customise ${item.name}`}>Customise</button>
-                  <button type="button" onClick={() => addQuick(item)} className={btnPrimary} style={{ minHeight: 40, paddingLeft: 14, paddingRight: 14, fontSize: 12 }} aria-label={`Add ${item.name} to order`}>
+                  <button type="button" onClick={() => addQuick(item)} data-tour="order-dish" className={btnPrimary} style={{ minHeight: 40, paddingLeft: 14, paddingRight: 14, fontSize: 12 }} aria-label={`Add ${item.name} to order`}>
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add
                   </button>
                 </div>
@@ -744,7 +747,7 @@ export function OrderComposer({
                       <div className="mt-2 flex items-center gap-1.5">
                         <button type="button" onClick={() => changeQty(row.key, -1)} aria-label={`Decrease ${item.name} quantity`} className="flex h-9 w-9 items-center justify-center rounded-[7px] border border-line-strong bg-white text-ink-800 hover:bg-brand-50"><Minus className="h-3.5 w-3.5" /></button>
                         <span className="w-7 text-center text-xs font-bold text-ink-900" aria-label={`${item.name} quantity ${row.qty}`}>{row.qty}</span>
-                        <button type="button" onClick={() => changeQty(row.key, 1)} aria-label={`Increase ${item.name} quantity`} className="flex h-9 w-9 items-center justify-center rounded-[7px] border border-line-strong bg-white text-ink-800 hover:bg-brand-50"><Plus className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => changeQty(row.key, 1)} data-tour="order-qty" aria-label={`Increase ${item.name} quantity`} className="flex h-9 w-9 items-center justify-center rounded-[7px] border border-line-strong bg-white text-ink-800 hover:bg-brand-50"><Plus className="h-3.5 w-3.5" /></button>
                         <button type="button" onClick={() => removeRow(row.key)} aria-label={`Remove ${item.name} from order`} className="ml-1 inline-flex h-9 items-center gap-1 rounded-[7px] px-2 text-[11px] font-semibold text-red-700 hover:bg-red-50"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove</button>
                       </div>
                     </li>
@@ -759,11 +762,11 @@ export function OrderComposer({
             </dl>
             <label className="mt-3 block">
               <span className={labelCls}>Order note for the kitchen (optional)</span>
-              <input type="text" value={orderNote} maxLength={120} onChange={(e) => setOrderNote(e.target.value)} placeholder="e.g. serve drinks first" className={`${inputCls} mt-1.5`} />
+              <input type="text" value={orderNote} maxLength={120} onChange={(e) => setOrderNote(e.target.value)} placeholder="e.g. serve drinks first" data-tour="order-notes" className={`${inputCls} mt-1.5`} />
             </label>
             {error && <p role="alert" className="mt-3 rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">{error}</p>}
             {sentMessage && <p role="status" className="mt-3 rounded-[8px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium leading-relaxed text-emerald-800">{sentMessage}</p>}
-            <button type="button" onClick={send} className={`${btnPrimary} mt-4 w-full`}>
+            <button type="button" onClick={send} data-tour="order-send" className={`${btnPrimary} mt-4 w-full`}>
               {ctaLabel ?? (existingOrderId ? "Send addition to kitchen" : "Send order to kitchen")} <Send className="h-4 w-4" aria-hidden="true" />
             </button>
             <p className="mt-2.5 text-[11px] leading-relaxed text-muted">
