@@ -130,7 +130,7 @@ Core pages keep distinct roles: `/product` = product tour / operating system ove
 | Brand profiles / backlinks | Confirmed official social profiles and any genuine partner/press pages for `sameAs` and outreach | None verified; must not be invented |
 | Keyword volumes | Google Keyword Planner / Search Console query data access | Only qualitative SERP research was possible |
 
-Environment variables must be set where the marketing build runs (Hostinger website build settings), then the site must be rebuilt and redeployed.
+Public marketing identifiers can be set in the tracked `web`-root file `.env.marketing` (`VITE_GA4_MEASUREMENT_ID`, `BING_SITE_VERIFICATION`). The marketing build reads that file; shell or Hostinger build env vars win when both are present. App and demo builds ignore it. Do not put secrets in it: its values appear in public page source. After adding values, rebuild and redeploy.
 
 ---
 
@@ -143,6 +143,7 @@ Environment variables must be set where the marketing build runs (Hostinger webs
 - App login page and published sample ordering page rendered in Playwright with no unexpected errors. Test data stayed in the local temp SQLite database only; production data was not modified.
 - Analytics/GEO follow-up (29 December 2026): `server/tests/analytics.test.ts` (12 tests) pass; `bun run typecheck` passes; `VITE_GA4_MEASUREMENT_ID=G-TEST123456 bun run build:marketing` and `bun run build` pass. `tmp/ga4_check.py` (35 checks, 0 failed) ran against the production-style marketing build under intercepted hosts with a synthetic GA4 ID: `page_view` on load and SPA route change, `demo_request`, `contact_form_submit`, `phone_click`, `email_click`, `whatsapp_click` and `demo_click` fire once; double clicks, double form submits and duplicate server responses send no extra conversion; no customer PII appears in event params or GA4 collect requests; collect requests use the configured ID and `npa=1`; no analytics dataLayer or Google requests occur on `www`, `app`, `demo` or preview hosts; the app build has no GSC file and no analytics CSP. GA4 collect requests were captured locally, not sent to Google.
 - Not verified yet: live GA4 property data/Realtime, a real `VITE_GA4_MEASUREMENT_ID`, Bing ownership and Bing sitemap submission. These need the owner's GA4 Measurement ID and Bing token/account access (section 4).
+- Tracked `.env.marketing` config check: with test values in `.env.marketing`, the marketing build injected the `msvalidate.01` meta tag on pages and analytics CSP, while the app build stayed free of the test GA4 ID and meta tag. Restored to empty values before commit.
 
 ---
 

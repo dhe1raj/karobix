@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { build as esbuild } from "esbuild";
@@ -19,9 +19,11 @@ function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function verificationTags(): string {
-  const google = (process.env.GOOGLE_SITE_VERIFICATION || process.env.VITE_GOOGLE_SITE_VERIFICATION || "").trim();
-  const bing = (process.env.BING_SITE_VERIFICATION || process.env.VITE_BING_SITE_VERIFICATION || "").trim();
+type BuildEnv = Record<string, string | undefined>;
+
+function verificationTags(env: BuildEnv): string {
+  const google = (env.GOOGLE_SITE_VERIFICATION || env.VITE_GOOGLE_SITE_VERIFICATION || "").trim();
+  const bing = (env.BING_SITE_VERIFICATION || env.VITE_BING_SITE_VERIFICATION || "").trim();
   const tags: string[] = [];
   if (/^[A-Za-z0-9_-]{8,}$/.test(google)) tags.push(`<meta name="google-site-verification" content="${escapeAttr(google)}" />`);
   if (/^[A-Za-z0-9_-]{8,}$/.test(bing)) tags.push(`<meta name="msvalidate.01" content="${escapeAttr(bing)}" />`);
@@ -29,7 +31,7 @@ function verificationTags(): string {
 }
 
 /** Render each public marketing page to static HTML so crawlers see the full content without JavaScript. */
-async function prerenderMarketing(outDir: string, origin: string, apiOrigin: string, analytics: boolean): Promise<number> {
+async function prerenderMarketing(outDir: string, origin: string, apiOrigin: string, analytics: boolean, env: BuildEnv): Promise<number> {
   const ssrEntry = resolve(__dirname, ".kb-ssr-entry.mjs");
   try {
     await esbuild({
@@ -47,7 +49,7 @@ async function prerenderMarketing(outDir: string, origin: string, apiOrigin: str
           VITE_SITE_MODE: "marketing",
           VITE_SITE_URL: origin,
           VITE_API_BASE_URL: apiOrigin,
-          VITE_GA4_MEASUREMENT_ID: process.env.VITE_GA4_MEASUREMENT_ID || "",
+          VITE_GA4_MEASUREMENT_ID: (env.VITE_GA4_MEASUREMENT_ID || "").trim(),
           PROD: true,
           DEV: false,
           SSR: true,
@@ -56,7 +58,7 @@ async function prerenderMarketing(outDir: string, origin: string, apiOrigin: str
     });
     const mod = (await import(`${pathToFileURL(ssrEntry).href}?t=${Date.now()}`)) as { render: (path: string) => string };
     const template = readFileSync(resolve(outDir, "index.html"), "utf8");
-    const verification = verificationTags();
+    const verification = verificationTags(env);
     let renderedCount = 0;
 
     for (const { path } of seoPages()) {
@@ -98,7 +100,7 @@ async function prerenderMarketing(outDir: string, origin: string, apiOrigin: str
  * The marketing build statically renders one HTML file per route (with crawlable body content),
  * plus sitemap.xml, robots.txt and llms.txt.
  */
-function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: string, apiOrigin: string): Plugin {
+function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: string, apiOrigin: string, env: BuildEnv): Plugin {
   return {
     name: "karobix-build-outputs",
     async closeBundle() {
@@ -114,9 +116,9 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
       const marketingPublic = resolve(__dirname, "web/marketing-public");
       if (existsSync(marketingPublic)) cpSync(marketingPublic, outDir, { recursive: true });
 
-      const analytics = isValidMeasurementId(process.env.VITE_GA4_MEASUREMENT_ID);
+      const analytics = isValidMeasurementId(env.VITE_GA4_MEASUREMENT_ID);
       const urlOptions = { trailingSlash: true };
-      const rendered = await prerenderMarketing(outDir, marketingOrigin, apiOrigin, analytics);
+      const rendered = await prerenderMarketing(outDir, marketingOrigin, apiOrigin, analytics, env);
       writeFileSync(resolve(outDir, "sitemap.xml"), buildSitemapXml(marketingOrigin, urlOptions));
       writeFileSync(resolve(outDir, "robots.txt"), buildRobotsTxt(marketingOrigin));
       writeFileSync(resolve(outDir, "llms.txt"), buildLlmsTxt(marketingOrigin));
@@ -127,15 +129,18 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
 
 export default defineConfig(({ mode }) => {
   const isMarketing = mode === "marketing";
-  const rawOrigin = (process.env.VITE_SITE_URL || "https://karobix.in").trim().replace(/\/+$/, "");
+  // Public marketing identifiers live in the tracked .env.marketing file. Real shell env vars win.
+  const fileEnv = loadEnv(mode, process.cwd(), "");
+  const env: BuildEnv = { ...fileEnv, ...process.env };
+  const rawOrigin = (env.VITE_SITE_URL || "https://karobix.in").trim().replace(/\/+$/, "");
   const marketingOrigin = /^https?:\/\/[^\s/]+$/i.test(rawOrigin) ? rawOrigin : "https://karobix.in";
-  const rawApiOrigin = (process.env.VITE_API_BASE_URL || "https://app.karobix.in").trim().replace(/\/+$/, "");
+  const rawApiOrigin = (env.VITE_API_BASE_URL || "https://app.karobix.in").trim().replace(/\/+$/, "");
   const apiOrigin = /^https?:\/\/[^\s/]+$/i.test(rawApiOrigin) ? rawApiOrigin : "https://app.karobix.in";
   const outDir = resolve(__dirname, isMarketing ? "dist-marketing" : "dist");
 
   return {
     root: resolve(__dirname, "web"),
-    plugins: [react(), tailwindcss(), buildOutputs(isMarketing, outDir, marketingOrigin, apiOrigin)],
+    plugins: [react(), tailwindcss(), buildOutputs(isMarketing, outDir, marketingOrigin, apiOrigin, env)],
     define: {
       // Build-time site mode: `vite build --mode marketing` produces the static company site;
       // the default build produces the full app (used by app.karobix.in and demo.karobix.in).
