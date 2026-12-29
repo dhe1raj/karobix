@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { CalendarDays, Clock, UserRound } from "lucide-react";
 import { usePageMeta } from "../../marketing/seo";
 import { ARTICLES, type ArticleDef } from "../../marketing/articles";
+import { LANDING_PAGES } from "../../marketing/landing-pages";
 import { ArrowLink, Container, CtaBand, Eyebrow, FaqAccordion, PageIntro } from "../../marketing/components";
 
 function formatDate(iso: string): string {
@@ -13,7 +14,11 @@ export default function ArticlePage({ article }: { article: ArticleDef }) {
   usePageMeta(article.path);
   const relatedArticles = ARTICLES.filter((a) => a.slug !== article.slug && a.related.some((r) => article.related.includes(r) || r === article.path)).slice(0, 3);
   const moreArticles = relatedArticles.length ? relatedArticles : ARTICLES.filter((a) => a.slug !== article.slug).slice(0, 3);
-  const relatedPages = article.related;
+  const relatedPages = article.related.map((path) => {
+    const landing = LANDING_PAGES.find((page) => page.path === path);
+    const fallback = path.split("/").filter(Boolean).pop()?.replace(/-/g, " ") ?? path;
+    return { path, label: landing?.eyebrow ?? fallback };
+  });
 
   return (
     <>
@@ -87,7 +92,20 @@ export default function ArticlePage({ article }: { article: ArticleDef }) {
                 </section>
               )}
 
-              <div className="mt-10 rounded-[8px] border border-[color:var(--mk-line-strong)] bg-canvas p-5 sm:p-6">
+              <div className="mt-10 rounded-[8px] border border-[color:var(--mk-line)] bg-white p-5 sm:p-6">
+                <p className="text-[12px] font-semibold uppercase tracking-wide text-brand-700">About the author</p>
+                <h2 className="mk-h3 mt-2">Written by the KAROBIX product team</h2>
+                <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-ink-600">
+                  This guide is written in-house by the people who build and support the KAROBIX restaurant system. We check product details against the current build, state limits plainly and update the page when something changes. We do not publish paid placements or invented reviews. Corrections and questions:{" "}
+                  <a href="mailto:hello@karobix.in" className="font-semibold text-brand-800 underline underline-offset-2">hello@karobix.in</a>.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-4">
+                  <ArrowLink to="/about">About KAROBIX</ArrowLink>
+                  <ArrowLink to="/contact">Contact the team</ArrowLink>
+                </div>
+              </div>
+
+              <div className="mt-6 rounded-[8px] border border-[color:var(--mk-line-strong)] bg-canvas p-5 sm:p-6">
                 <h2 className="mk-h3">See KAROBIX on your own menu</h2>
                 <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-ink-600">
                   Request a walkthrough of billing, kitchen tickets, stock and reports. We show the current build, including its limits.
@@ -119,14 +137,11 @@ export default function ArticlePage({ article }: { article: ArticleDef }) {
             <div>
               <h2 className="mk-h3">Related product pages</h2>
               <ul className="mt-4 border-t border-ink-900">
-                {relatedPages.map((path) => {
-                  const label = path.split("/").filter(Boolean).pop()?.replace(/-/g, " ") ?? path;
-                  return (
-                    <li key={path} className="border-b border-[color:var(--mk-line)] py-3">
-                      <Link to={path} className="text-[14px] font-semibold capitalize text-brand-800 hover:underline hover:underline-offset-4">{label}</Link>
-                    </li>
-                  );
-                })}
+                {relatedPages.map(({ path, label }) => (
+                  <li key={path} className="border-b border-[color:var(--mk-line)] py-3">
+                    <Link to={path} className="text-[14px] font-semibold text-brand-800 hover:underline hover:underline-offset-4">{label}</Link>
+                  </li>
+                ))}
                 <li className="border-b border-[color:var(--mk-line)] py-3">
                   <Link to="/resources" className="text-[14px] font-semibold text-brand-800 hover:underline hover:underline-offset-4">All guides and resources</Link>
                 </li>

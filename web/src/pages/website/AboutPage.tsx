@@ -148,6 +148,8 @@ export default function AboutPage() {
           <dl className="mt-9 grid border-t-2 border-ink-900 sm:grid-cols-2">
             {[
               ["Legal company name", config.legalName || pending],
+              ["Business type", "Restaurant software (SaaS)"],
+              ["Service area", "India"],
               ["Registered address", config.contact.address || pending],
               ["Official email", config.contact.email || pending],
               ["Official phone", config.contact.phone || pending],

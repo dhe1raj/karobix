@@ -210,7 +210,7 @@ export function pageJsonLd(path: string, origin: string): JsonLd[] {
       datePublished: article.datePublished,
       dateModified: article.dateModified,
       inLanguage: "en-IN",
-      author: { "@type": "Organization", name: SITE_NAME, url: `${base}/` },
+      author: { "@type": "Organization", name: `${SITE_NAME} Product Team`, url: `${base}/about` },
       publisher: { "@id": `${base}${ORG_ID_PATH}` },
       mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl(origin, clean) },
       image: `${base}${page.image}`,

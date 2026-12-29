@@ -20,6 +20,11 @@ export interface LandingShot {
   caption: string;
 }
 
+export interface LandingUseCase {
+  title: string;
+  text: string;
+}
+
 export interface LandingPageDef {
   path: string;
   keyword: string;
@@ -36,10 +41,14 @@ export interface LandingPageDef {
   features: string[];
   limits: string[];
   steps: LandingStep[];
+  checksTitle?: string;
+  checks?: string[];
+  useCases?: LandingUseCase[];
   faqs: LandingFaq[];
   related: string[];
   articleSlugs: string[];
   shot?: LandingShot;
+  moreShots?: LandingShot[];
   priority: string;
 }
 
@@ -92,15 +101,38 @@ const CORE_LANDING_PAGES: LandingPageDef[] = [
       { q: "Can a bill be split across several payments?", a: "Yes. More than one payment can be recorded against the same invoice until it is paid in full. A guided split-by-seat interface is not built." },
       { q: "What hardware do I need?", a: "KAROBIX runs in a modern web browser on a desktop, laptop, tablet or Android phone. KAROBIX Go is an installable web app for phones, not a native Android package." },
       { q: "Are payments processed through a live gateway?", a: "No. The current build records counter payments and runs labelled sandbox simulations. No real money moves through KAROBIX today." },
+      { q: "Can waiters keep taking orders when the network drops?", a: "KAROBIX Go can queue new waiter orders on the phone while offline and sync them when the connection returns, using a unique client ID to prevent duplicates. The kitchen board, billing counter and reports need a network connection." },
     ],
     related: ["/restaurant-billing-software", "/kot-and-kitchen-display-software", "/restaurant-inventory-management-software"],
-    articleSlugs: ["how-to-choose-restaurant-pos-software-india", "restaurant-gst-billing-guide"],
+    articleSlugs: ["how-to-choose-restaurant-pos-software-india", "restaurant-gst-billing-guide", "small-restaurant-pos-software-india", "petpooja-alternatives-india-restaurant-software"],
+    useCases: [
+      { title: "Small dine-in restaurant", text: "A single dining room with a counter, waiters and a kitchen. One order moves from the table to the KOT and back to the bill without being written twice." },
+      { title: "Takeaway and delivery counter", text: "Walk-in parcels, phone orders and direct online orders use the same menu and bill. Counter staff see what is pending and record payment in one place." },
+      { title: "Cafe or quick-service outlet", text: "Fast counter service with variants, add-ons and quick payments. Tables are optional and the kitchen still gets station-wise tickets." },
+    ],
+    checksTitle: "Questions to ask before choosing a restaurant POS",
+    checks: [
+      "Does the POS create sequential GST invoices with your branch prefix and show CGST, SGST or IGST clearly?",
+      "Does sending an order create station-wise kitchen tickets in the same step?",
+      "Can you record part cash and part UPI on one invoice without rewriting it?",
+      "Are discounts, cancellations and refunds approved and stored with an audit trail?",
+      "Does stock deduct only when a bill is paid, not when an order is opened?",
+      "Does the vendor state its current limits in writing, such as aggregator connectors and thermal printing?",
+    ],
     shot: {
       src: "/product/billing.webp",
       label: "KAROBIX Control · Billing counter",
       alt: "KAROBIX restaurant POS billing counter showing bill requests, open orders and collection totals with demo data",
       caption: "Actual KAROBIX billing counter screen with sample data.",
     },
+    moreShots: [
+      {
+        src: "/product/tables.webp",
+        label: "KAROBIX Control · Tables",
+        alt: "KAROBIX tables screen showing live floor status and bill states with sample data",
+        caption: "Actual KAROBIX tables screen with sample data. The floor and counter work from the same open orders.",
+      },
+    ],
     priority: "0.9",
   },
   {
@@ -150,15 +182,38 @@ const CORE_LANDING_PAGES: LandingPageDef[] = [
       { q: "Does KAROBIX work for small restaurants?", a: "Yes. A single outlet with a small team can use only the screens it needs. Staff accounts, roles and branch scope are included, so a shared password is not necessary." },
       { q: "Can I import my existing menu and staff list?", a: "Yes. Smart Import reads Excel, CSV, PDF files with a text layer, images through English OCR or pasted text. Every row stays a draft until a person reviews and approves it." },
       { q: "Is there a mobile app?", a: "KAROBIX Go is an installable web app for Android and iOS home screens. A native Android APK or AAB is not packaged today." },
+      { q: "Does KAROBIX handle billing and inventory in one system?", a: "Yes. Billing creates the invoice and payment records, and recipe-linked ingredients are deducted when the first payment on an invoice is confirmed. Stock increases only when goods receipts are posted, and refunds reverse linked ingredients proportionally. Recipes must be configured for the dishes you want to track. The current build does not sync with Tally or Zoho Books, and reports export as CSV." },
     ],
     related: ["/restaurant-pos-software", "/restaurant-billing-software", "/multi-outlet-restaurant-management-software"],
-    articleSlugs: ["how-to-choose-restaurant-pos-software-india", "recipe-linked-restaurant-inventory"],
+    articleSlugs: ["how-to-choose-restaurant-pos-software-india", "recipe-linked-restaurant-inventory", "petpooja-alternatives-india-restaurant-software"],
+    useCases: [
+      { title: "Single outlet, growing team", text: "Start with menu, tables, orders, kitchen and billing. Add stock, staff roles and reports when the team is ready." },
+      { title: "Small restaurant group", text: "Separate branches with their own staff, stock and invoice series, and one owner view across outlets." },
+      { title: "Cloud kitchen or takeaway-first business", text: "Run takeaway and delivery orders without a dining-room floor plan. Tickets go by station and recipes feed stock." },
+    ],
+    checksTitle: "Questions to ask before choosing restaurant management software",
+    checks: [
+      "Can billing, kitchen tickets, inventory and reports read the same order and invoice records?",
+      "Can you start with the modules you need and add more without moving data?",
+      "Are staff roles and branch access enforced on the server, not only hidden in the menu?",
+      "Does the system state which integrations are live today and which are planned?",
+      "Can you export reports to CSV for your accountant?",
+      "Is there a readable audit trail for discounts, refunds, stock changes and permissions?",
+    ],
     shot: {
       src: "/product/dashboard.webp",
       label: "KAROBIX Control · Today's sales",
       alt: "KAROBIX owner dashboard showing sales trend, today's figures and floor activity with sample data",
       caption: "Actual KAROBIX Control dashboard with demo restaurant sample data.",
     },
+    moreShots: [
+      {
+        src: "/product/reports.webp",
+        label: "KAROBIX Control · Reports",
+        alt: "KAROBIX reports screen showing sales, tax and payment figures from sample transactions",
+        caption: "Actual KAROBIX reports screen with sample data. Reports read the same invoices, payments and stock records.",
+      },
+    ],
     priority: "0.9",
   },
   {
@@ -210,15 +265,38 @@ const CORE_LANDING_PAGES: LandingPageDef[] = [
       { q: "How do refunds and cancelled invoices work?", a: "A refund is requested against a successful payment and approved by a user with refund permission. KAROBIX tracks the remaining refundable amount in paise, rejects over-refunds, creates a credit note and writes an audit entry. Cancelled invoices keep their history and are corrected with a credit note." },
       { q: "Does KAROBIX store card details?", a: "No. Card numbers, CVV and other card credentials are never collected or stored. A staff-entered reference can be added to a card payment if you choose." },
       { q: "Can I print bills on my existing printer?", a: "Invoices and KOTs print through the browser print dialog on any printer your browser supports, and Save as PDF works. Direct silent thermal or ESC-POS integration is not included." },
+      { q: "Can one bill have dishes with different GST rates?", a: "Yes. Tax rates and HSN codes can be set on dishes, and the invoice shows the tax breakdown for the bill. Confirm your rates, HSN codes and invoice wording with your accountant before go-live. KAROBIX creates the invoice and CSV reports; it does not file GST returns." },
     ],
     related: ["/restaurant-pos-software", "/restaurant-inventory-management-software", "/kot-and-kitchen-display-software"],
     articleSlugs: ["restaurant-gst-billing-guide", "how-to-choose-restaurant-pos-software-india"],
+    useCases: [
+      { title: "Busy dine-in counter", text: "Waiters send bill requests from the floor. The cashier works from one queue instead of hunting for tables." },
+      { title: "Counter with mixed payments", text: "A guest pays part by UPI and the rest in cash. Both payments stay attached to one tax invoice." },
+      { title: "Owner checking daily collection", text: "Cash, UPI and card totals match the invoices and refunds recorded that day, ready to export." },
+    ],
+    checksTitle: "Questions to ask before choosing restaurant billing software",
+    checks: [
+      "Can you set tax-inclusive or tax-exclusive prices to match your printed menu?",
+      "Does the invoice show HSN details, tax rates, CGST/SGST or IGST and a clear total?",
+      "How are discounts approved, and who can see who approved them?",
+      "What happens to a paid invoice when a guest returns part of the order?",
+      "Does the software file GST returns, or only create invoices and exports?",
+      "Are card numbers and CVV kept out of the system?",
+    ],
     shot: {
       src: "/product/invoice.webp",
       label: "KAROBIX Control · Tax invoice",
       alt: "KAROBIX GST tax invoice with item rows, tax breakdown and totals using sample data",
       caption: "Actual KAROBIX invoice screen with demo restaurant sample data.",
     },
+    moreShots: [
+      {
+        src: "/product/billing.webp",
+        label: "KAROBIX Control · Billing counter",
+        alt: "KAROBIX billing counter with bill requests, open orders and collection totals using sample data",
+        caption: "Actual KAROBIX billing counter with sample data. Bill requests and unpaid invoices sit in one queue.",
+      },
+    ],
     priority: "0.9",
   },
 ];

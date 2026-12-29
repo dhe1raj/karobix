@@ -96,6 +96,17 @@ const CORE_ARTICLES: ArticleDef[] = [
         ],
       },
       {
+        heading: "A fair demo script to use with every vendor",
+        bullets: [
+          "Load three dishes with different tax rates and at least one variant or add-on.",
+          "Take one dine-in order, send it to the kitchen and check that station tickets split correctly.",
+          "Request the bill, apply a discount that needs approval, record part UPI and part cash, then print the invoice.",
+          "Refund one item and check the credit note, payment reversal and stock reversal in reports.",
+          "Open the system on the phone your waiters use and test what happens when the connection drops.",
+          "Ask the vendor to write down three current limits and one planned feature.",
+        ],
+      },
+      {
         heading: "Use a short trial before go-live",
         paragraphs: [
           "Load your real menu, not a sample one. Run one full cycle for a table: order, kitchen ticket, bill request, invoice, payment and refund. Test the waiter app on the actual phones and network your staff use.",
@@ -107,6 +118,7 @@ const CORE_ARTICLES: ArticleDef[] = [
       { q: "How long does it take to set up restaurant POS software?", a: "It depends on menu size and how much data you import. Start with your menu, tables, staff and one service flow. KAROBIX includes Smart Import for menus and staff lists, and a guided onboarding checklist. Many teams can complete a first test service without adding every module at once." },
       { q: "Do I need offline billing in India?", a: "It helps to know what works without internet. KAROBIX Go queues new waiter orders on the device and syncs when the connection returns. Payments are never marked paid offline. Billing, kitchen and reports need a connection." },
       { q: "Should I choose a POS with Swiggy and Zomato integration?", a: "If you rely on delivery aggregators, check whether the integration is official and active. KAROBIX does not connect to Swiggy, Zomato or ONDC today; direct ordering is built in. Treat partner connectors as unavailable until approved credentials exist." },
+      { q: "Which restaurant POS software is best for a small Indian restaurant?", a: "There is no single best answer for every outlet. Compare systems on GST invoicing, station-wise KOTs, payment recording, stock deduction and current limits. KAROBIX is built for Indian restaurants and lets a single outlet start with billing, ordering and kitchen tickets before adding stock or more branches. Check that current limits, such as no Swiggy or Zomato connector and no live payment gateway, fit your needs before you choose." },
     ],
     related: ["/restaurant-pos-software", "/restaurant-management-software", "/restaurant-billing-software"],
   },
@@ -189,6 +201,7 @@ const CORE_ARTICLES: ArticleDef[] = [
       { q: "Does KAROBIX calculate CGST, SGST and IGST?", a: "Yes. You configure tax components and rates in settings, choose tax-inclusive or tax-exclusive pricing, and KAROBIX prints the tax breakdown on the invoice. Confirm your rates and setup with your accountant before go-live." },
       { q: "Can KAROBIX file GST returns?", a: "No. KAROBIX does not file GST returns or connect to the GST portal or e-invoicing system. It creates invoices and exports reports as CSV so your accountant or filing tool can use the data." },
       { q: "How are refunds shown in GST billing?", a: "A successful refund creates a credit note and an audit entry. The original invoice and payment remain in history. Partial refunds are tracked in paise, and over-refunds are rejected." },
+      { q: "What should I check on a restaurant GST invoice before go-live?", a: "Check the business name and GSTIN, invoice number and prefix, date, item description, HSN code where required, tax rate, CGST/SGST or IGST split, discount, rounding and total. Generate a normal bill, a discounted bill, a refund and a cancelled bill, then export a tax report and review it with your accountant. KAROBIX creates invoices and CSV reports but does not file GST returns." },
     ],
     related: ["/restaurant-billing-software", "/restaurant-pos-software", "/restaurant-management-software"],
   },
@@ -196,5 +209,6 @@ const CORE_ARTICLES: ArticleDef[] = [
 
 import { ARTICLES_MORE_1 } from "./articles-more1";
 import { ARTICLES_MORE_2 } from "./articles-more2";
+import { ARTICLES_MORE_3 } from "./articles-more3";
 
-export const ARTICLES: ArticleDef[] = [...CORE_ARTICLES, ...ARTICLES_MORE_1, ...ARTICLES_MORE_2];
+export const ARTICLES: ArticleDef[] = [...CORE_ARTICLES, ...ARTICLES_MORE_1, ...ARTICLES_MORE_2, ...ARTICLES_MORE_3];

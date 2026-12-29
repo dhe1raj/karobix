@@ -112,6 +112,16 @@ export default function LandingPage({ def }: { def: LandingPageDef }) {
                   />
                 </div>
               )}
+              {def.moreShots?.map((extraShot) => (
+                <div key={extraShot.src} className="mt-6">
+                  <ProductShot
+                    src={extraShot.src}
+                    label={extraShot.label}
+                    alt={extraShot.alt}
+                    caption={extraShot.caption}
+                  />
+                </div>
+              ))}
             </div>
           </div>
         </Container>
@@ -135,6 +145,51 @@ export default function LandingPage({ def }: { def: LandingPageDef }) {
           </ol>
         </Container>
       </section>
+
+      {/* Use cases */}
+      {def.useCases && def.useCases.length > 0 && (
+        <section className="border-b border-[color:var(--mk-line)] bg-canvas">
+          <Container className="py-14 sm:py-20">
+            <div className="max-w-3xl">
+              <Eyebrow>Who it fits</Eyebrow>
+              <h2 className="mk-display-sm mt-4">Built around real restaurant setups.</h2>
+            </div>
+            <div className="mt-9 grid gap-5 border-t-2 border-ink-900 pt-6 sm:grid-cols-3">
+              {def.useCases.map((useCase) => (
+                <div key={useCase.title} className="border-b border-[color:var(--mk-line)] pb-5 sm:border-b-0 sm:border-r sm:border-[color:var(--mk-line)] sm:pr-5 sm:last:border-r-0">
+                  <h3 className="text-[16px] font-bold text-ink-900">{useCase.title}</h3>
+                  <p className="mt-2 text-[13.5px] leading-relaxed text-ink-600">{useCase.text}</p>
+                </div>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
+
+      {/* Buying checklist */}
+      {def.checks && def.checks.length > 0 && (
+        <section className="border-b border-[color:var(--mk-line)] bg-white">
+          <Container className="py-14 sm:py-20">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] lg:gap-14">
+              <div>
+                <Eyebrow>Buying checklist</Eyebrow>
+                <h2 className="mk-display-sm mt-4">{def.checksTitle ?? "Questions to ask before you choose"}</h2>
+                <p className="mt-4 text-[14px] leading-relaxed text-ink-600">
+                  Use the same questions for every vendor demo, including ours. Ask for the answers in writing.
+                </p>
+              </div>
+              <ul className="border-t border-ink-900">
+                {def.checks.map((check) => (
+                  <li key={check} className="flex items-start gap-3 border-b border-[color:var(--mk-line)] py-3.5 text-[14px] leading-relaxed text-ink-700">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
+                    <span>{check}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Container>
+        </section>
+      )}
 
       {/* FAQ */}
       <section className="border-b border-[color:var(--mk-line)] bg-canvas">

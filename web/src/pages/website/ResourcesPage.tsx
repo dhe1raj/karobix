@@ -104,6 +104,13 @@ export default function ResourcesPage() {
             <p className="mk-lead mt-4">
               Practical reads on choosing software, GST billing, kitchen tickets, stock control and online ordering. Written by the KAROBIX team and reviewed for accuracy.
             </p>
+            <div className="mt-5 border-l-2 border-brand-500 bg-white px-4 py-4 sm:px-5">
+              <h3 className="text-[13px] font-bold text-ink-900">How our guides are written</h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-ink-600">
+                Every guide is written in-house by the people who build and support the KAROBIX restaurant system. We check product details against the current build, state current limits, show the updated date and do not publish paid placements or invented reviews. Send corrections to{" "}
+                <a href="mailto:hello@karobix.in" className="font-semibold text-brand-800 underline underline-offset-2">hello@karobix.in</a>.
+              </p>
+            </div>
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {ARTICLES.map((article) => (

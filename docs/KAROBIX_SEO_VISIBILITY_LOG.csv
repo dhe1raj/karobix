@@ -4,3 +4,18 @@ date,engine,query,karobix_appears,cited_url,competitors_or_notes
 2026-12-29,Web search (baseline),restaurant POS software India,no,,Petpooja; Restroworks; DotPe; Gofrugal; Zoho POS; Vyapar; DineOpen
 2026-12-29,Web search (baseline),cloud kitchen management software India,no,,Habytet; DotPe; Gofrugal; and other POS vendors
 2026-12-29,Web search (baseline),restaurant management software India,no,,Petpooja; Restroworks; Swiggy Partner; others
+2026-12-29,Google web search (direct),All ten priority queries,not observable,,"Direct automated Google search returned a captcha page ('unusual traffic') from this network. No Google positions, impressions or clicks were recorded. Use GSC once owner access is available."
+2026-12-29,Web search tool (live),KAROBIX,no,,"Top results: karobix.biz (Erasoft Solution Pvt. Ltd., Nepal), Crunchbase KAROBIX LTD (karobix.com, UK), Karobix HR app, karobarix.com, GitHub karobix-app, Karibu Restaurant Software. karobix.in absent from returned results."
+2026-12-29,Web search tool (live),KAROBIX restaurant software,no,,No karobix.in result in returned excerpts; similar-name businesses and generic software pages appeared. Brand entity is not yet established in search.
+2026-12-29,Web search tool (live),Restaurant POS software India,no,,"Petpooja, Restroworks, GoFrugal, DotPe/Rista, LimeTray, Zoho POS, SlickPOS, Vyapar; comparison and directory pages (F&Bos guide, RestaBee, App Advisor, SoftwareSuggest)."
+2026-12-29,Web search tool (live),Restaurant management software India,no,,"Petpooja, Restroworks, GoFrugal, SlickPOS, DotPe/Rista; directories App Advisor and SoftwareSuggest; listicle/comparison sites."
+2026-12-29,Web search tool (live),Restaurant billing software India,no,,"Petpooja, Zoho POS, Vyapar, myBillBook, GoFrugal ServeEasy, TMBill; comparison guides (CompareCrest, DiningHub, BuildMenu, F&Bos)."
+2026-12-29,Web search tool (live),Restaurant inventory management software,no,,"GoFrugal, Petpooja, Restroworks plus global inventory guides (MarketMan, WISK, MarginEdge, Restaurant365, meez)."
+2026-12-29,Web search tool (live),KOT and kitchen display software,no,,"Returned kitchen management comparisons (MarketMan, Toast, Square, Lightspeed, SpotOn, Clover, Fresh KDS) and global guides; Indian POS pages were not prominent in returned excerpts."
+2026-12-29,Web search tool (live),Cloud kitchen management software,no,,"Petpooja, Restroworks, UrbanPiper, DotPe/Rista, LimeTray, Grubtech; global tools Otter, Deliverect, Flipdish, Cuboh."
+2026-12-29,Web search tool (live),Restaurant online order management,no,,"Olo, ChowNow, Lunchbox, Toast, Square, UrbanPiper, DotPe, LimeTray, Petpooja online ordering, GoOrderly; directory and comparison pages."
+2026-12-29,Web search tool (live),Multi-outlet restaurant management software,no,,"Restroworks, Petpooja HQ, GoFrugal, Rista/DotPe, Restrofi, F&Bos; comparison guides and directory pages."
+2026-12-29,"Web search tool (live, local)",restaurant POS software Hyderabad,no,,"Restrofi Hyderabad city page, SoftwareSuggest Hyderabad listing, industry/comparison pages. No KAROBIX presence; no verified local office."
+2026-12-29,"Web search tool (live, local)",restaurant POS software Bengaluru,no,,"City pages from Billoop, ChefDesk, Restrofi, MentorPOS, FoodChow; directory pages. No KAROBIX presence."
+2026-12-29,"Web search tool (live, local)",restaurant billing software Mumbai,no,,"City pages from Billoop, ChefDesk, Restrofi, DineOS; comparison pages. No KAROBIX presence."
+2026-12-29,"Web search tool (live, local)",restaurant management software Delhi NCR,no,,"City pages from Billoop, FoodChow, Restrofi; listicle pages. No KAROBIX presence."
