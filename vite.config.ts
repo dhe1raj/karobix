@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { build as esbuild } from "esbuild";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -107,6 +107,11 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
         if (existsSync(src)) copyFileSync(src, dest);
         return;
       }
+
+      // Files that belong only to the static marketing root (for example search-engine verification files).
+      // Kept out of web/public so app and demo builds never include them.
+      const marketingPublic = resolve(__dirname, "web/marketing-public");
+      if (existsSync(marketingPublic)) cpSync(marketingPublic, outDir, { recursive: true });
 
       const gaId = (process.env.VITE_GA4_MEASUREMENT_ID || "").trim();
       const analytics = /^G-[A-Z0-9]{4,}$/i.test(gaId);
