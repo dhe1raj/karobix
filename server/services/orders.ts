@@ -20,6 +20,8 @@ export interface OrderItemInput {
   quantity: number;
   modifierIds?: string[];
   notes?: string | null;
+  /** Internal-only: channel-specific unit price set by the online ordering service. Never accepted from public APIs. */
+  overrideUnitPricePaise?: number | null;
 }
 
 export interface CreateOrderInput {
@@ -79,6 +81,10 @@ async function buildItems(tenantId: string, inputs: OrderItemInput[], branchId: 
       unitPrice = variant.price_paise;
       variantId = variant.id;
       variantName = variant.name;
+    }
+    // Internal-only channel pricing override. Public order routes strip this field before calling createOrder.
+    if (typeof raw.overrideUnitPricePaise === "number" && Number.isInteger(raw.overrideUnitPricePaise) && raw.overrideUnitPricePaise >= 0 && raw.overrideUnitPricePaise <= 10_000_000) {
+      unitPrice = raw.overrideUnitPricePaise;
     }
     const modifierIds = Array.isArray(raw.modifierIds) ? [...new Set(raw.modifierIds.map(String))] : [];
     const modifiers: BuiltItem["modifiers"] = [];

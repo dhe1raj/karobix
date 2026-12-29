@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, BarChart3, Bell, Building2, CalendarCheck, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard, FileBarChart, FileText, FileUp, FolderOpen, FolderTree, HelpCircle, LayoutDashboard, LogOut, Megaphone, Menu as MenuIcon, MoreHorizontal, Package, Plug, PlusCircle, Receipt, Rocket, Settings, ShoppingBag, Smartphone, Soup, Table2, Truck, UserRound, Users, Wallet, Wrench, X,
+  Activity, BarChart3, Bell, Building2, CalendarCheck, ChevronDown, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard, FileBarChart, FileText, FileUp, FolderOpen, FolderTree, Globe, HelpCircle, LayoutDashboard, LifeBuoy, LogOut, Megaphone, Menu as MenuIcon, MoreHorizontal, Package, Plug, PlusCircle, Receipt, Rocket, Settings, ShoppingBag, Smartphone, Soup, Table2, Truck, UserRound, Users, Wallet, Wrench, X,
 } from "lucide-react";
 import { BRAND, MARKETING_SITE_ORIGIN } from "../config";
 import { useAuth } from "../lib/auth";
@@ -69,6 +69,13 @@ const SECONDARY_NAV: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/analytics", label: "Analytics", icon: BarChart3, perm: "analytics.view" },
       { to: "/audit", label: "Activity log", icon: Activity, perm: "audit.view" },
+    ],
+  },
+  {
+    label: "Online & support",
+    items: [
+      { to: "/online-orders", label: "Online orders", icon: Globe, perm: "online.view" },
+      { to: "/support", label: "Help desk", icon: LifeBuoy, perm: "support.view" },
     ],
   },
   {

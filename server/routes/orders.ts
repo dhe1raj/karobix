@@ -6,6 +6,18 @@ import { addRound, cancelOrder, cancelOrderItem, createOrder, getOrderDetail, re
 
 const orderRoutes = new Hono<AppEnv>();
 
+/** Accept only public item fields. Internal fields such as channel price overrides are never taken from request bodies. */
+function sanitizeOrderItems(raw: unknown): OrderItemInput[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 200).map((r: any) => ({
+    productId: String(r?.productId ?? ""),
+    variantId: r?.variantId ? String(r.variantId) : null,
+    quantity: Number(r?.quantity),
+    modifierIds: Array.isArray(r?.modifierIds) ? r.modifierIds.slice(0, 20).map(String) : [],
+    notes: typeof r?.notes === "string" ? r.notes.slice(0, 240) : null,
+  }));
+}
+
 function canSeeAllOrders(auth: Auth): boolean {
   return can(auth, "orders.manage") || can(auth, "billing.view");
 }
@@ -91,7 +103,7 @@ orderRoutes.post("/api/orders", perm("orders.create"), async (c) => {
     guestCount: body.guestCount ?? null,
     customerId: optStr(body, "customerId"),
     notes: optStr(body, "notes", { max: 400 }),
-    items: (Array.isArray(body.items) ? body.items : []) as OrderItemInput[],
+    items: sanitizeOrderItems(body.items),
     clientUuid: optStr(body, "clientUuid", { max: 80 }),
     source: auth.roleCode === "waiter" ? "WAITER" : "CASHIER",
   };
@@ -106,7 +118,7 @@ orderRoutes.post("/api/orders/:id/rounds", perm("orders.create"), async (c) => {
   if (!existing) fail(404, "Order not found", "NOT_FOUND");
   assertOwnOrder(auth, existing);
   const body = await c.req.json().catch(() => ({}));
-  const items = (Array.isArray(body.items) ? body.items : []) as OrderItemInput[];
+  const items = sanitizeOrderItems(body.items);
   const order = await addRound({ ...actorFrom(c), branchId: existing.branch_id }, orderId, items);
   return c.json({ ok: true, order }, 201);
 });
@@ -159,7 +171,7 @@ orderRoutes.post("/api/orders/sync", perm("orders.create"), async (c) => {
       const branchId = await requireBranch(auth, raw.branchId);
       const result = await createOrder({ ...actorFrom(c), branchId }, {
         branchId, tableId: optStr(raw, "tableId"), orderType: raw.orderType, guestCount: raw.guestCount ?? null,
-        customerId: optStr(raw, "customerId"), notes: optStr(raw, "notes", { max: 400 }), items: Array.isArray(raw.items) ? raw.items : [],
+        customerId: optStr(raw, "customerId"), notes: optStr(raw, "notes", { max: 400 }), items: sanitizeOrderItems(raw.items),
         clientUuid, source: "OFFLINE_SYNC",
       });
       results.push({ clientUuid, ok: true, duplicate: result.duplicate, orderId: result.order.id, orderNumber: result.order.order_number });

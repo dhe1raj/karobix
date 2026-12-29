@@ -14,6 +14,8 @@ export interface Membership {
 export interface Me {
   user: { id: string; name: string; email: string };
   isPlatformAdmin: boolean;
+  platformRole: string | null;
+  mfaEnabled: boolean;
   tenant: { id: string; name: string; slug: string; is_demo: number; status: string; trade_name: string | null; currency_symbol: string | null; onboarding_complete: number } | null;
   role: { code: string; name: string; scope: string } | null;
   branchId: string | null;

@@ -1,11 +1,17 @@
-import { Hono, type MiddlewareHandler } from "hono";
+import { Hono } from "hono";
 import { createHash, randomBytes } from "node:crypto";
 import { all, get, run, tx } from "../db";
-import { audit, logAudit } from "../lib/audit";
+import { logAudit } from "../lib/audit";
 import type { AppEnv } from "../lib/auth";
-import { fail, isEmail, istDate, now, optStr, safeJson, uid } from "../lib/util";
+import { fail, isEmail, istDate, now, optStr, uid } from "../lib/util";
 import { publicOrigin } from "../lib/website-meta";
 import { readJsonWithLimit } from "../lib/body";
+import { platformActorFrom, platformGate } from "./platform-guard";
+import {
+  CRM_STAGES, LEAD_SOURCES, LEGACY_STATUSES,
+  addLeadActivity, completeLeadReminder, convertLead, createManualLead, crmReport, leadDetail,
+  sourceFromLeadRow, stageForLegacyStatus, updateLead,
+} from "../services/crm";
 
 const leadRoutes = new Hono<AppEnv>();
 
@@ -197,15 +203,16 @@ async function createLead(c: any, type: LeadType) {
   const ts = now();
   const id = uid();
   const reference = makeReference(type);
+  const leadSource = type === "DEMO_REQUEST" ? "BOOK_DEMO" : sourcePage.startsWith("/contact") ? "WEBSITE_CONTACT" : "DIRECT";
 
   try {
     await tx(async () => {
       await run(
         `INSERT INTO website_leads (id, reference, lead_type, name, business_name, phone, email, business_type, branch_count, message,
-            preferred_date, preferred_time, source_page, status, spam_score, ip_hash, user_agent, dedupe_hash, idempotency_key, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            preferred_date, preferred_time, source_page, status, spam_score, ip_hash, user_agent, dedupe_hash, idempotency_key, lead_source, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         id, reference, type, name, businessName, phone, email, businessType, branchCount, message ?? null,
-        preferredDate, preferredTime, sourcePage, "NEW", spamScore, hashIp(ip), userAgent || null, dedupeHash, idempotencyKey, ts, ts,
+        preferredDate, preferredTime, sourcePage, "NEW", spamScore, hashIp(ip), userAgent || null, dedupeHash, idempotencyKey, leadSource, ts, ts,
       );
       await logAudit({
         tenantId: null,
@@ -262,112 +269,110 @@ leadRoutes.post("/api/public/enquiries", (c) => createLead(c, "ENQUIRY"));
 
 leadRoutes.post("/api/public/demo-requests", (c) => createLead(c, "DEMO_REQUEST"));
 
-// ---------- Platform administrator lead management ----------
+// ---------- Platform administrator lead management (CRM) ----------
+const crmActor = (c: any) => platformActorFrom(c);
 
-const platformOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const auth = c.get("auth");
-  if (!auth) fail(401, "Please sign in to continue", "UNAUTHENTICATED");
-  if (!auth.isPlatformAdmin) fail(403, "Platform administrator access required", "FORBIDDEN");
-  await next();
-};
-
-async function leadEvents(id: string) {
-  const rows = await all<any>(
-    `SELECT id, event_type, user_name, metadata_json, created_at
-       FROM audit_logs WHERE entity_type = 'website_lead' AND entity_id = ?
-      ORDER BY created_at DESC LIMIT 30`,
-    id,
-  );
-  return rows.map((r) => ({
-    id: r.id,
-    eventType: r.event_type,
-    userName: r.user_name,
-    metadata: safeJson<Record<string, unknown>>(r.metadata_json, {}),
-    createdAt: r.created_at,
-  }));
-}
-
-leadRoutes.get("/api/platform/leads", platformOnly, async (c) => {
+leadRoutes.get("/api/platform/leads", platformGate("platform.leads"), async (c) => {
   const type = (c.req.query("type") ?? "").trim().toUpperCase();
   const status = (c.req.query("status") ?? "").trim().toUpperCase();
+  const stage = (c.req.query("stage") ?? "").trim().toUpperCase();
+  const source = (c.req.query("source") ?? "").trim().toUpperCase();
+  const followUp = (c.req.query("followUp") ?? "").trim().toLowerCase();
+  const assignedTo = (c.req.query("assignedTo") ?? "").trim();
   if (type && !(LEAD_TYPES as readonly string[]).includes(type)) fail(400, "Invalid lead type filter", "VALIDATION");
-  if (status && !(LEAD_STATUSES as readonly string[]).includes(status)) fail(400, "Invalid lead status filter", "VALIDATION");
+  if (status && !(LEGACY_STATUSES as readonly string[]).includes(status)) fail(400, "Invalid lead status filter", "VALIDATION");
+  if (stage && !(CRM_STAGES as readonly string[]).includes(stage)) fail(400, "Invalid pipeline stage filter", "VALIDATION");
+  if (source && !(LEAD_SOURCES as readonly string[]).includes(source)) fail(400, "Invalid lead source filter", "VALIDATION");
+  if (followUp && !["overdue", "upcoming"].includes(followUp)) fail(400, "followUp must be overdue or upcoming", "VALIDATION");
   const rawQ = (c.req.query("q") ?? "").trim().toLowerCase().slice(0, 80);
   const q = rawQ.replace(/[^a-z0-9@.+ -]/g, "");
   const limitRaw = Number(c.req.query("limit") ?? 50);
   const limit = Number.isFinite(limitRaw) ? Math.min(100, Math.max(1, Math.trunc(limitRaw))) : 50;
+  const offsetRaw = Number(c.req.query("offset") ?? 0);
+  const offset = Number.isFinite(offsetRaw) ? Math.max(0, Math.trunc(offsetRaw)) : 0;
 
   let where = "WHERE 1 = 1";
   const params: any[] = [];
-  if (type) {
-    where += " AND lead_type = ?";
-    params.push(type);
-  }
-  if (status) {
-    where += " AND status = ?";
-    params.push(status);
-  }
+  if (type) { where += " AND l.lead_type = ?"; params.push(type); }
+  if (status) { where += " AND l.status = ?"; params.push(status); }
+  if (stage) { where += " AND COALESCE(l.crm_stage, 'NEW') = ?"; params.push(stage); }
+  if (source) { where += " AND COALESCE(l.lead_source, CASE WHEN l.source_page LIKE '/book-demo%' THEN 'BOOK_DEMO' WHEN l.source_page LIKE '/contact%' THEN 'WEBSITE_CONTACT' ELSE 'DIRECT' END) = ?"; params.push(source); }
+  if (assignedTo) { where += " AND l.assigned_to = ?"; params.push(assignedTo); }
+  if (followUp === "overdue") { where += " AND l.next_follow_up_at IS NOT NULL AND l.next_follow_up_at < ?"; params.push(now()); }
+  if (followUp === "upcoming") { where += " AND l.next_follow_up_at IS NOT NULL AND l.next_follow_up_at >= ?"; params.push(now()); }
   if (q) {
-    where += " AND (LOWER(reference) LIKE ? OR LOWER(name) LIKE ? OR LOWER(business_name) LIKE ? OR LOWER(email) LIKE ? OR LOWER(phone) LIKE ?)";
+    where += " AND (LOWER(l.reference) LIKE ? OR LOWER(l.name) LIKE ? OR LOWER(l.business_name) LIKE ? OR LOWER(l.email) LIKE ? OR LOWER(l.phone) LIKE ? OR LOWER(COALESCE(l.location,'')) LIKE ?)";
     const like = `%${q}%`;
-    params.push(like, like, like, like, like);
+    params.push(like, like, like, like, like, like);
   }
-  const items = await all<any>(`SELECT * FROM website_leads ${where} ORDER BY created_at DESC LIMIT ?`, ...params, limit);
+  const matched = (await get<{ c: number }>(`SELECT COUNT(*) AS c FROM website_leads l ${where}`, ...params))!.c;
+  const rows = await all<any>(
+    `SELECT l.*, u.name AS assigned_to_name,
+            (SELECT COUNT(*) FROM crm_lead_reminders r WHERE r.lead_id = l.id AND r.status = 'PENDING') AS pending_reminders
+       FROM website_leads l LEFT JOIN users u ON u.id = l.assigned_to ${where} ORDER BY l.created_at DESC LIMIT ? OFFSET ?`,
+    ...params, limit, offset,
+  );
   const countRows = await all<any>(`SELECT status, COUNT(*) AS count FROM website_leads GROUP BY status`);
   const counts: Record<string, number> = { NEW: 0, CONTACTED: 0, QUALIFIED: 0, CLOSED: 0, SPAM: 0 };
   for (const row of countRows) counts[row.status] = Number(row.count) || 0;
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
-  return c.json({ ok: true, items, counts, total });
+  const stageRows = await all<any>(`SELECT COALESCE(crm_stage, 'NEW') AS stage, COUNT(*) AS count FROM website_leads GROUP BY COALESCE(crm_stage, 'NEW')`);
+  const stageCounts: Record<string, number> = Object.fromEntries(CRM_STAGES.map((s) => [s, 0]));
+  for (const row of stageRows) stageCounts[row.stage in stageCounts ? row.stage : "NEW"] += Number(row.count) || 0;
+  const sourceRows = await all<any>(`SELECT COALESCE(lead_source, CASE WHEN source_page LIKE '/book-demo%' THEN 'BOOK_DEMO' WHEN source_page LIKE '/contact%' THEN 'WEBSITE_CONTACT' ELSE 'DIRECT' END) AS source, COUNT(*) AS count FROM website_leads GROUP BY 1`);
+  const sourceCounts: Record<string, number> = {};
+  for (const row of sourceRows) sourceCounts[row.source] = Number(row.count) || 0;
+  const items = rows.map((l) => ({
+    ...l,
+    crm_stage: l.crm_stage ?? stageForLegacyStatus(l.status),
+    lead_source: sourceFromLeadRow(l),
+    pending_reminders: Number(l.pending_reminders) || 0,
+    follow_up_overdue: !!l.next_follow_up_at && l.next_follow_up_at < now() && !["CONVERTED", "LOST"].includes(l.crm_stage ?? "NEW"),
+  }));
+  const overdue = (await get<{ c: number }>(`SELECT COUNT(*) AS c FROM crm_lead_reminders WHERE status = 'PENDING' AND due_at < ?`, now()))!.c;
+  return c.json({ ok: true, items, counts, total, stageCounts, sourceCounts, matched, overdueReminders: overdue, limit, offset });
 });
 
-leadRoutes.get("/api/platform/leads/:id", platformOnly, async (c) => {
-  const row = await get<any>(`SELECT * FROM website_leads WHERE id = ?`, c.req.param("id"));
-  if (!row) fail(404, "Lead not found", "NOT_FOUND");
-  return c.json({ ok: true, lead: row, events: await leadEvents(row.id) });
+leadRoutes.post("/api/platform/leads", platformGate("platform.leads"), async (c) => {
+  const body = await readJsonWithLimit(c, 32 * 1024);
+  const result = await createManualLead(crmActor(c), body);
+  if (result.duplicate) {
+    return c.json({ ok: true, duplicate: true, message: "A similar lead already exists. Review it before adding another.", lead: result.lead, existing: result.existing }, 200);
+  }
+  return c.json({ ok: true, duplicate: false, lead: { ...result.lead, lead_source: result.lead.lead_source ?? sourceFromLeadRow(result.lead) } }, 201);
 });
 
-leadRoutes.patch("/api/platform/leads/:id", platformOnly, async (c) => {
-  const auth = c.get("auth")!;
-  const row = await get<any>(`SELECT * FROM website_leads WHERE id = ?`, c.req.param("id"));
-  if (!row) fail(404, "Lead not found", "NOT_FOUND");
+leadRoutes.get("/api/platform/leads/:id", platformGate("platform.leads"), async (c) => {
+  const detail = await leadDetail(c.req.param("id"));
+  return c.json({ ok: true, ...detail });
+});
+
+leadRoutes.patch("/api/platform/leads/:id", platformGate("platform.leads"), async (c) => {
   const body = await readJsonWithLimit(c, 32 * 1024);
   if (!body || typeof body !== "object") fail(400, "Invalid request body", "VALIDATION");
-  const hasStatus = body.status !== undefined && body.status !== null;
-  const hasNotes = body.internalNotes !== undefined;
-  if (!hasStatus && !hasNotes) fail(400, "Provide a status or internal notes to update", "VALIDATION");
+  const result = await updateLead(crmActor(c), c.req.param("id"), body);
+  return c.json({ ok: true, lead: result.lead, events: result.events, activities: result.activities });
+});
 
-  let nextStatus = row.status;
-  if (hasStatus) {
-    if (typeof body.status !== "string") fail(400, "Status must be text", "VALIDATION");
-    nextStatus = body.status.trim().toUpperCase();
-    if (!(LEAD_STATUSES as readonly string[]).includes(nextStatus)) fail(400, "Invalid lead status", "VALIDATION");
-  }
-  let nextNotes = row.internal_notes ?? null;
-  if (hasNotes) {
-    if (body.internalNotes === null || body.internalNotes === "") nextNotes = null;
-    else if (typeof body.internalNotes !== "string") fail(400, "Internal notes must be text", "VALIDATION");
-    else {
-      nextNotes = body.internalNotes.trim();
-      if (nextNotes.length > 4000) fail(400, "Internal notes are too long (maximum 4000 characters)", "VALIDATION");
-      if (!nextNotes) nextNotes = null;
-    }
-  }
+leadRoutes.post("/api/platform/leads/:id/activities", platformGate("platform.leads"), async (c) => {
+  const body = await readJsonWithLimit(c, 32 * 1024);
+  const result = await addLeadActivity(crmActor(c), c.req.param("id"), body);
+  return c.json({ ok: true, ...result }, 201);
+});
 
-  const ts = now();
-  await tx(async () => {
-    await run(
-      `UPDATE website_leads SET status = ?, internal_notes = ?, status_updated_by = ?, status_updated_at = ?, updated_at = ? WHERE id = ?`,
-      nextStatus, nextNotes, auth.user.name, ts, ts, row.id,
-    );
-    await audit(c, "WEBSITE_LEAD_UPDATED", "website_lead", row.id, {
-      reference: row.reference,
-      fromStatus: row.status,
-      toStatus: nextStatus,
-      notesChanged: nextNotes !== (row.internal_notes ?? null),
-    });
-  });
-  const updated = await get<any>(`SELECT * FROM website_leads WHERE id = ?`, row.id);
-  return c.json({ ok: true, lead: updated, events: await leadEvents(row.id) });
+leadRoutes.post("/api/platform/leads/:id/convert", platformGate("platform.leads"), async (c) => {
+  const body = await readJsonWithLimit(c, 16 * 1024);
+  const result = await convertLead(crmActor(c), c.req.param("id"), body ?? {});
+  return c.json({ ok: true, ...result }, result.existing ? 200 : 201);
+});
+
+leadRoutes.post("/api/platform/crm/reminders/:id/complete", platformGate("platform.leads"), async (c) => {
+  const result = await completeLeadReminder(crmActor(c), c.req.param("id"));
+  return c.json({ ok: true, ...result });
+});
+
+leadRoutes.get("/api/platform/crm/report", platformGate("platform.leads", "platform.reports"), async (c) => {
+  return c.json({ ok: true, report: await crmReport() });
 });
 
 export default leadRoutes;

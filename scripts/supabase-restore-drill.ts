@@ -97,6 +97,12 @@ async function main() {
   const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
   const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
   const rowsAll: Array<{ table: string; row: any }> = gunzipSync(readFileSync(dataPath)).toString("utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  // Migrations recorded inside the backup: the restore must rebuild the schema exactly as it was
+  // when the backup was taken; migrations newer than the backup are applied afterwards.
+  const backupMigrations = new Set<string>();
+  for (const item of rowsAll) {
+    if (item.table === "schema_migrations" && item.row?.version) backupMigrations.add(String(item.row.version));
+  }
 
   const tempDir = mkdtempSync(join(tmpdir(), "karobix-restore-drill-"));
   const pgDir = join(tempDir, "pgdata");
@@ -119,12 +125,16 @@ async function main() {
     `);
     const migDir = resolve(root, "server/db/migrations");
     const migFiles = readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort();
+    const migVersion = (f: string) => f.split("_")[0];
+    const preRestoreMigs = backupMigrations.size ? migFiles.filter((f) => backupMigrations.has(migVersion(f))) : migFiles;
+    const postRestoreMigs = backupMigrations.size ? migFiles.filter((f) => !backupMigrations.has(migVersion(f))) : [];
     const applied: string[] = [];
-    for (const f of migFiles) {
+    for (const f of preRestoreMigs) {
       await db.exec(readFileSync(join(migDir, f), "utf8"));
       applied.push(f);
     }
     summary.migrationsApplied = applied;
+    summary.pendingMigrationsAfterRestore = postRestoreMigs;
     // Apply exported RLS enablement state where migrations intentionally skip a table (live has schema_migrations RLS enabled).
     const restoredRlsRows = (await db.query(`SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname='public'`)).rows;
     const restoredRlsMap = new Map(restoredRlsRows.map((r: any) => [r.tablename, !!r.rowsecurity]));
@@ -152,7 +162,10 @@ async function main() {
     let inserted = 0;
     for (const item of rowsAll) {
       const table = String(item.table).replace(/[^a-zA-Z0-9_]/g, "");
-      await db.query(`INSERT INTO public."${table}" SELECT * FROM json_populate_record(NULL::public."${table}", $1::text::json)`, [JSON.stringify(item.row)]);
+      // Insert only the columns present in the backup row so columns added by later migrations take their defaults.
+      const cols = Object.keys(item.row || {}).filter((c) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(c));
+      const colList = cols.map((c) => `"${c}"`).join(", ");
+      await db.query(`INSERT INTO public."${table}" (${colList}) SELECT ${colList} FROM json_populate_record(NULL::public."${table}", $1::text::json)`, [JSON.stringify(item.row)]);
       inserted++;
     }
     await db.exec("COMMIT");
@@ -277,6 +290,47 @@ async function main() {
     const orphanFks = fkResults.filter((r) => r.orphans > 0);
     checks.fkIntegrityOk = orphanFks.length === 0;
     summary.foreignKeys = { checked: fkResults.length, orphanViolations: orphanFks.length, details: orphanFks };
+
+    // 8b. Apply migrations newer than the backup on top of the restored data and verify no data loss.
+    const pendingSummary: any = { applied: [], newTables: [], newColumns: 0, rlsEnabledNewTables: 0, policiesAfter: 0, countsPreserved: false, errors: [] as string[] };
+    if (postRestoreMigs.length) {
+      const tablesBefore = new Set((await adapter.unsafe(`SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'`)).map((r: any) => r.table_name));
+      for (const f of postRestoreMigs) {
+        const body = readFileSync(join(migDir, f), "utf8");
+        try {
+          await db.exec(body);
+          await db.query(`INSERT INTO schema_migrations (version, name, checksum) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [migVersion(f), f, sha256(body)]);
+          pendingSummary.applied.push(f);
+        } catch (e) {
+          pendingSummary.errors.push(`${f}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      const tablesAfter = (await adapter.unsafe(`SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'`)).map((r: any) => r.table_name);
+      pendingSummary.newTables = tablesAfter.filter((t: string) => !tablesBefore.has(t));
+      pendingSummary.newColumns = Number((await adapter.unsafe(`SELECT count(*)::int AS c FROM information_schema.columns WHERE table_schema='public'`))[0].c) - restored.columns.length;
+      const rlsAfter = await adapter.unsafe(`SELECT count(*)::int AS c FROM pg_tables WHERE schemaname='public' AND rowsecurity = true`);
+      const newTablesWithoutRls: string[] = [];
+      for (const t of pendingSummary.newTables as string[]) {
+        const rs = await adapter.unsafe(`SELECT rowsecurity FROM pg_tables WHERE schemaname='public' AND tablename=$1`, [t]);
+        if (!rs[0]?.rowsecurity) newTablesWithoutRls.push(t);
+      }
+      pendingSummary.rlsEnabledNewTables = (pendingSummary.newTables as string[]).length - newTablesWithoutRls.length;
+      pendingSummary.newTablesWithoutRls = newTablesWithoutRls;
+      pendingSummary.rlsEnabledAfter = Number(rlsAfter[0].c);
+      pendingSummary.policiesAfter = Number((await adapter.unsafe(`SELECT count(*)::int AS c FROM pg_policies WHERE schemaname='public'`))[0].c);
+      const lost: Array<{ table: string; before: number; after: number }> = [];
+      for (const table of original.tables as string[]) {
+        if (table === "schema_migrations") continue; // gains one row per pending migration by design
+        const c = Number((await db.query(`SELECT count(*)::int AS c FROM public."${table}"`)).rows[0].c);
+        if (c !== restoredCounts[table]) lost.push({ table, before: restoredCounts[table], after: c });
+      }
+      pendingSummary.countsPreserved = lost.length === 0;
+      pendingSummary.countMismatches = lost;
+    }
+    checks.pendingMigrationsApplied = postRestoreMigs.length === 0 || (pendingSummary.errors.length === 0 && pendingSummary.applied.length === postRestoreMigs.length);
+    checks.pendingMigrationsPreservedData = postRestoreMigs.length === 0 || pendingSummary.countsPreserved === true;
+    summary.pendingMigrations = pendingSummary;
+    if (postRestoreMigs.length) console.log(`Pending migrations on restored data: ${pendingSummary.applied.length}/${postRestoreMigs.length} applied, counts preserved: ${pendingSummary.countsPreserved}, new tables: ${pendingSummary.newTables.length}`);
 
     // 9. Storage restore to isolated temp folder + metadata/object verification.
     const restoredBucketDir = join(tempDir, "restored-storage", inventory.bucket);

@@ -32,6 +32,12 @@ import invitationRoutes from "./routes/invitations";
 import helpRoutes from "./routes/help";
 import leadRoutes from "./routes/leads";
 import platformRoutes from "./routes/platform";
+import platformOnboardingRoutes from "./routes/platform-onboarding";
+import platformBillingRoutes from "./routes/platform-billing";
+import platformSupportRoutes from "./routes/platform-support";
+import platformConsoleRoutes from "./routes/platform-console";
+import supportRoutes from "./routes/support";
+import onlineOrderRoutes from "./routes/online-orders";
 import posRoutes from "./routes/pos";
 import { buildRobotsTxt, buildSitemapXml, publicOrigin, renderHtmlWithMeta } from "./lib/website-meta";
 
@@ -131,6 +137,13 @@ app.use("/api/platform/*", async (c, next) => {
   }
   await next();
 });
+// Partner webhooks are server-to-server only; they are never available on the public demo instance.
+app.use("/api/webhooks/*", async (c, next) => {
+  if (publicDemoInstance()) {
+    return c.json({ ok: false, error: "Partner webhooks are not available on the public demo instance", code: "DEMO_INSTANCE" }, 403);
+  }
+  await next();
+});
 app.use("/api/impl/*", async (c, next) => {
   if (publicDemoInstance()) {
     return c.json({ ok: false, error: "Implementation access is not available on the public demo instance", code: "DEMO_INSTANCE" }, 403);
@@ -163,6 +176,12 @@ app.route("/", invitationRoutes);
 app.route("/", helpRoutes);
 app.route("/", leadRoutes);
 app.route("/", platformRoutes);
+app.route("/", platformOnboardingRoutes);
+app.route("/", platformBillingRoutes);
+app.route("/", platformSupportRoutes);
+app.route("/", platformConsoleRoutes);
+app.route("/", supportRoutes);
+app.route("/", onlineOrderRoutes);
 app.route("/", posRoutes);
 
 app.onError((err, c) => {

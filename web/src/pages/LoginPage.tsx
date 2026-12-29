@@ -40,6 +40,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mfaChallenge, setMfaChallenge] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const [demo, setDemo] = useState<{ enabled: boolean; accounts: DemoAccount[]; publicDemo: boolean }>({ enabled: false, accounts: [], publicDemo: false });
 
   useEffect(() => {
@@ -59,7 +61,13 @@ export default function LoginPage() {
     setError(null);
     setBusy(key);
     try {
-      await post("/api/auth/login", { email: loginEmail, password: loginPassword });
+      const res = await post("/api/auth/login", { email: loginEmail, password: loginPassword });
+      if (res?.mfaRequired && res?.challengeToken) {
+        // Password accepted, but a second factor is required before a session is created.
+        setMfaChallenge(res.challengeToken);
+        setMfaCode("");
+        return;
+      }
       await refresh();
       navigate(from ?? "/app", { replace: true });
     } catch (e) {
@@ -67,6 +75,33 @@ export default function LoginPage() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const onVerifyMfa = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!mfaChallenge) return;
+    const code = mfaCode.replace(/\s+/g, "");
+    if (!/^\d{6}$/.test(code)) {
+      setError("Enter the 6-digit code from your authenticator app.");
+      return;
+    }
+    setError(null);
+    setBusy("mfa");
+    try {
+      await post("/api/auth/mfa/verify", { challengeToken: mfaChallenge, code });
+      await refresh();
+      navigate(from ?? "/app", { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const cancelMfa = () => {
+    setMfaChallenge(null);
+    setMfaCode("");
+    setError(null);
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -118,6 +153,31 @@ export default function LoginPage() {
           <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ink-900 sm:text-[28px]">Sign in</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">One sign-in for owners, managers, cashiers, kitchen and inventory staff. You go straight to your own work screen.</p>
 
+          {mfaChallenge ? (
+            <form onSubmit={onVerifyMfa} className="mt-6 space-y-4" noValidate>
+              <InfoNote tone="info">Two-factor verification is on for this account. Enter the 6-digit code from your authenticator app to finish signing in.</InfoNote>
+              <Field label="Authentication code" required>
+                <div className="relative">
+                  <ShieldCheck className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                  <Input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    maxLength={6}
+                    placeholder="123456"
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+                    className="pl-9 tracking-[0.3em]"
+                  />
+                </div>
+              </Field>
+              {error && <div role="alert"><InfoNote tone="warning">{error}</InfoNote></div>}
+              <Button type="submit" block size="lg" loading={busy === "mfa"} icon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}>
+                Verify and sign in
+              </Button>
+              <button type="button" onClick={cancelMfa} className="block w-full text-center text-xs font-semibold text-brand-700 hover:underline">Use a different account</button>
+            </form>
+          ) : (
           <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
             <Field label="Work email" required>
               <div className="relative">
@@ -140,6 +200,7 @@ export default function LoginPage() {
               Sign in
             </Button>
           </form>
+          )}
 
           <div className="mt-5 text-xs leading-relaxed text-muted">
             {demo.publicDemo ? (

@@ -7,6 +7,7 @@ import { assertRuntimeIdentity, KAROBIX_PROJECT_REFS, projectRefFromDatabaseUrl 
 import { demoEnabled, publicDemoInstance } from "../lib/instance";
 import { mailConfigured, sendMail } from "../lib/mailer";
 import { BoundedRateLimiter } from "../lib/rate-limit";
+import { platformRoleHas } from "../lib/platform-access";
 import { fail, now } from "../lib/util";
 import {
   completeTenantOnboarding,
@@ -31,6 +32,9 @@ const platformOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
   const auth = c.get("auth");
   if (!auth) fail(401, "Please sign in to continue", "UNAUTHENTICATED");
   if (!auth.isPlatformAdmin) fail(403, "Platform administrator access required", "FORBIDDEN");
+  // Tenant provisioning and customer operations need a platform role that includes them.
+  const allowed = ["platform.customers", "platform.onboarding", "platform.billing", "platform.integrations", "platform.settings"].some((p) => platformRoleHas(auth.platformRole, p));
+  if (!allowed) fail(403, "Your platform role does not include customer administration", "FORBIDDEN");
   await next();
 };
 
@@ -43,7 +47,17 @@ function actorFromRequest(c: any, auth: Auth): PlatformActor {
   };
 }
 
-platformRoutes.get("/api/platform/tenants", platformOnly, async (c) => {
+const platformReadOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
+  if (publicDemoInstance()) fail(403, "Platform administration is not available on the public demo instance", "DEMO_INSTANCE");
+  const auth = c.get("auth");
+  if (!auth) fail(401, "Please sign in to continue", "UNAUTHENTICATED");
+  if (!auth.isPlatformAdmin) fail(403, "Platform administrator access required", "FORBIDDEN");
+  const allowed = ["platform.customers", "platform.onboarding", "platform.billing", "platform.integrations", "platform.settings", "platform.leads", "platform.support", "platform.reports"].some((p) => platformRoleHas(auth.platformRole, p));
+  if (!allowed) fail(403, "Your platform role does not include customer administration", "FORBIDDEN");
+  await next();
+};
+
+platformRoutes.get("/api/platform/tenants", platformReadOnly, async (c) => {
   const tenants = await listPlatformTenants();
   return c.json({
     ok: true,

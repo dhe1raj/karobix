@@ -32,6 +32,9 @@ const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const BranchesPage = lazy(() => import("./pages/BranchesPage"));
 const IntegrationsPage = lazy(() => import("./pages/IntegrationsPage"));
+const OnlineOrdersPage = lazy(() => import("./pages/OnlineOrdersPage"));
+const SupportPage = lazy(() => import("./pages/SupportPage"));
+const DirectOrderPage = lazy(() => import("./pages/DirectOrderPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const AuditPage = lazy(() => import("./pages/AuditPage"));
 const GoTablesPage = lazy(() => import("./pages/go/GoTablesPage"));
@@ -121,6 +124,9 @@ export default function App() {
         <Route path="/kitchen/login" element={<StaffLogin mode="kitchen" />} />
         <Route path="/onboarding" element={<Navigate to="/onboarding-tracker" replace />} />
         <Route path="/invite/:token" element={<InvitePage />} />
+        {/* Public direct ordering page for each restaurant (no sign-in) */}
+        <Route path="/order/:slug" element={<DirectOrderPage mode="menu" />} />
+        <Route path="/order/:slug/track/:token" element={<DirectOrderPage mode="track" />} />
         <Route path="/platform" element={<RequirePlatform><PlatformPage /></RequirePlatform>} />
 
         {/* Signed-in owner/company administrator, or a signed-in prospect with no workspace: white-glove onboarding tracker */}
@@ -165,6 +171,8 @@ export default function App() {
             <Route path="/reports" element={<RequirePerm perm="reports.view"><ReportsPage /></RequirePerm>} />
             <Route path="/branches" element={<RequirePerm perm="branches.view"><BranchesPage /></RequirePerm>} />
             <Route path="/integrations" element={<RequirePerm perm="integrations.view"><IntegrationsPage /></RequirePerm>} />
+            <Route path="/online-orders" element={<RequirePerm perm="online.view"><OnlineOrdersPage /></RequirePerm>} />
+            <Route path="/support" element={<RequirePerm perm="support.view"><SupportPage /></RequirePerm>} />
             <Route path="/settings" element={<RequirePerm perm="settings.view"><SettingsPage /></RequirePerm>} />
             <Route path="/audit" element={<RequirePerm perm="audit.view"><AuditPage /></RequirePerm>} />
             <Route path="/imports" element={<RequirePerm perm="imports.view"><ImportCentrePage /></RequirePerm>} />

@@ -75,6 +75,32 @@ export function createSqliteAdapter(): DbAdapter & { dbPath: string } {
       ensureColumn("refunds", "failure_reason", "TEXT");
       ensureColumn("business_profiles", "service_modes_json", "TEXT NOT NULL DEFAULT '[\"TABLE\",\"COUNTER\"]'");
       ensureColumn("employee_invitations", "invite_kind", "TEXT NOT NULL DEFAULT 'STAFF'");
+      // Business operations platform (additive, backward compatible).
+      ensureColumn("users", "platform_role", "TEXT");
+      ensureColumn("users", "mfa_enabled", "INTEGER NOT NULL DEFAULT 0");
+      ensureColumn("users", "mfa_secret", "TEXT");
+      ensureColumn("users", "mfa_pending_secret", "TEXT");
+      ensureColumn("users", "mfa_enabled_at", "TEXT");
+      ensureColumn("plans", "yearly_price_paise", "INTEGER NOT NULL DEFAULT 0");
+      ensureColumn("plans", "description", "TEXT");
+      ensureColumn("plans", "trial_days", "INTEGER NOT NULL DEFAULT 14");
+      ensureColumn("plans", "is_active", "INTEGER NOT NULL DEFAULT 1");
+      ensureColumn("subscriptions", "billing_period", "TEXT NOT NULL DEFAULT 'monthly'");
+      ensureColumn("subscriptions", "trial_ends_at", "TEXT");
+      ensureColumn("subscriptions", "cancelled_at", "TEXT");
+      ensureColumn("website_leads", "crm_stage", "TEXT NOT NULL DEFAULT 'NEW'");
+      ensureColumn("website_leads", "lead_source", "TEXT");
+      ensureColumn("website_leads", "location", "TEXT");
+      ensureColumn("website_leads", "interested_plan", "TEXT");
+      ensureColumn("website_leads", "assigned_to", "TEXT");
+      ensureColumn("website_leads", "next_follow_up_at", "TEXT");
+      ensureColumn("website_leads", "converted_tenant_id", "TEXT");
+      ensureColumn("website_leads", "converted_at", "TEXT");
+      ensureColumn("website_leads", "created_by", "TEXT");
+      ensureColumn("website_leads", "created_by_name", "TEXT");
+      db.exec(
+        "CREATE INDEX IF NOT EXISTS idx_website_leads_stage ON website_leads(crm_stage, created_at); CREATE INDEX IF NOT EXISTS idx_website_leads_assigned ON website_leads(assigned_to, next_follow_up_at);",
+      );
       db.exec(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_refunds_tenant_idempotency ON refunds(tenant_id, idempotency_key); CREATE INDEX IF NOT EXISTS idx_refunds_payment_status ON refunds(payment_id, status);",
       );

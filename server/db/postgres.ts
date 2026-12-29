@@ -14,6 +14,8 @@ export function adaptSqlForPostgres(rawSql: string): string {
   let sql = rawSql
     .replace(/\bORDER\s+BY\s+([a-zA-Z_][a-zA-Z0-9_]*\.)?rowid\b/gi, "ORDER BY $1seq")
     .replace(/,\s*([a-zA-Z_][a-zA-Z0-9_]*\.)?rowid\b/gi, ", $1seq")
+    // SQLite GROUP_CONCAT(DISTINCT x) -> PostgreSQL STRING_AGG(DISTINCT x, ',') (single-argument STRING_AGG is invalid).
+    .replace(/\bGROUP_CONCAT\s*\(\s*DISTINCT\s+([^(),]+?)\s*\)/gi, "STRING_AGG(DISTINCT $1, ',')")
     .replace(/\bGROUP_CONCAT\s*\(/gi, "STRING_AGG(")
     // SQLite LIKE is case-insensitive for ASCII; PostgreSQL LIKE is not. Use ILIKE to keep search behaviour.
     .replace(/\bLIKE\b/gi, "ILIKE")

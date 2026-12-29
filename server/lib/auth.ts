@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { createHash, randomBytes } from "node:crypto";
 import { all, get, run } from "../db";
+import { platformPermissionsForRole, normalizePlatformRole } from "./platform-access";
 import { fail, now, uid } from "./util";
 
 export const SESSION_COOKIE = "onepos_session";
@@ -20,6 +21,8 @@ export interface Auth {
   branchId: string | null;
   permissions: Set<string>;
   isPlatformAdmin: boolean;
+  platformRole: string | null;
+  mfaEnabled: boolean;
   employeeId: string | null;
 }
 
@@ -94,7 +97,7 @@ export async function loadAuthFromToken(token: string | undefined): Promise<Auth
   if (!token) return null;
   const row = await get<any>(
     `SELECT s.id AS session_id, s.user_id, s.tenant_id, s.user_role_id, s.active_branch_id, s.expires_at, s.revoked_at,
-            u.name AS user_name, u.email AS user_email, u.is_platform_admin, u.is_active
+            u.name AS user_name, u.email AS user_email, u.is_platform_admin, u.platform_role, u.mfa_enabled, u.is_active
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ?`,
     hashToken(token),
@@ -116,9 +119,13 @@ export async function loadAuthFromToken(token: string | undefined): Promise<Auth
     branchId: null,
     permissions: new Set(),
     isPlatformAdmin: !!row.is_platform_admin,
+    platformRole: row.is_platform_admin ? normalizePlatformRole(row.platform_role) : null,
+    mfaEnabled: !!row.mfa_enabled,
     employeeId: null,
   };
-  if (row.is_platform_admin) base.permissions.add("platform.manage");
+  if (row.is_platform_admin) {
+    base.permissions = new Set(platformPermissionsForRole(row.platform_role));
+  }
   if (!row.tenant_id) return base;
 
   // Tenant membership must be active.
@@ -171,7 +178,7 @@ export async function loadAuthFromToken(token: string | undefined): Promise<Auth
     roleScope: ur.scope,
     userRoleId: ur.id,
     branchId,
-    permissions: new Set([...perms, ...(row.is_platform_admin ? ["platform.manage"] : [])]),
+    permissions: new Set([...perms, ...(row.is_platform_admin ? platformPermissionsForRole(row.platform_role) : [])]),
     employeeId: employee?.id ?? null,
   };
 }

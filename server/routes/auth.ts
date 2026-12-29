@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { randomBytes } from "node:crypto";
 import { all, get, run, tx } from "../db";
 import { logAudit } from "../lib/audit";
 import {
@@ -13,6 +14,7 @@ import { readJsonWithLimit } from "../lib/body";
 import { BoundedRateLimiter, positiveIntEnv, type RateLimitResult } from "../lib/rate-limit";
 import { mailConfigured, sendPasswordResetEmail } from "../lib/mailer";
 import { publicAppBaseUrl } from "../services/provisioning";
+import { generateMfaSecret, otpauthUri, verifyTotp } from "../lib/mfa";
 
 const authRoutes = new Hono<AppEnv>();
 
@@ -23,6 +25,7 @@ const loginEmailLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process
 const loginPairLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_LOGIN_PAIR_LIMIT", 8, 10_000), windowMs: LOGIN_WINDOW_MS });
 const resetIpLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_RESET_IP_LIMIT", 20, 10_000), windowMs: LOGIN_WINDOW_MS });
 const resetEmailLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_RESET_EMAIL_LIMIT", 5, 10_000), windowMs: LOGIN_WINDOW_MS });
+const mfaUserLimiter = new BoundedRateLimiter({ limit: positiveIntEnv(process.env, "AUTH_MFA_USER_LIMIT", 10, 10_000), windowMs: LOGIN_WINDOW_MS });
 function rateLimited(c: any, result: RateLimitResult, message: string): never {
   c.header("retry-after", String(Math.max(1, Math.ceil(result.retryAfterMs / 1000))));
   fail(429, message, "RATE_LIMITED");
@@ -58,6 +61,8 @@ export async function mePayload(auth: Auth): Promise<any> {
   return {
     user: auth.user,
     isPlatformAdmin: auth.isPlatformAdmin,
+    platformRole: auth.platformRole,
+    mfaEnabled: auth.mfaEnabled,
     tenant: tenant ?? null,
     role: auth.roleCode ? { code: auth.roleCode, name: auth.roleName, scope: auth.roleScope } : null,
     branchId: auth.branchId,
@@ -132,6 +137,25 @@ authRoutes.post("/api/auth/login", async (c) => {
   }
   loginEmailLimiter.reset(emailKey);
   loginPairLimiter.reset(pairKey);
+  // Second factor: a correct password only opens a short-lived, single-use challenge.
+  if (user.mfa_enabled && user.mfa_secret) {
+    const challenge = await issueMfaChallenge(user.id);
+    await logAudit({ tenantId: null, userId: user.id, userName: user.name, eventType: "LOGIN_MFA_CHALLENGE", entityType: "user", entityId: user.id, metadata: { email }, ip, correlationId: c.get("correlationId") });
+    return c.json({ ok: true, mfaRequired: true, challengeToken: challenge, message: "Enter the 6-digit code from your authenticator app." });
+  }
+  return await completeLogin(c, user, ip, email);
+});
+
+async function issueMfaChallenge(userId: string): Promise<string> {
+  const token = randomBytes(48).toString("hex");
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  await run(`INSERT INTO mfa_challenges (id, user_id, token_hash, expires_at, created_at) VALUES (?,?,?,?,?)`, uid(), userId, hashToken(token), expiresAt, now());
+  return token;
+}
+
+/** Finish sign-in after the password (and MFA, when enabled) has been verified. */
+async function completeLogin(c: any, user: any, ip: string, email: string) {
+  const ts = now();
   // Pick the primary membership: tenant-wide roles first, then earliest assignment.
   const ur = await get<any>(
     `SELECT ur.id, ur.tenant_id, ur.branch_id, ur.role_id, r.scope
@@ -145,9 +169,94 @@ authRoutes.post("/api/auth/login", async (c) => {
   const branchId = ur && ur.scope === "branch" ? ur.branch_id : null;
   await run(`UPDATE users SET last_login_at = ? WHERE id = ?`, ts, user.id);
   await run(`INSERT INTO login_history (id, user_id, tenant_id, email, ip, success, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user.id, tenantId, email, ip, 1, ts);
-  await logAudit({ tenantId, branchId, userId: user.id, userName: user.name, eventType: "LOGIN", entityType: "user", entityId: user.id, metadata: { email, roleId: ur?.role_id ?? null }, ip, correlationId: c.get("correlationId") });
+  await logAudit({ tenantId, branchId, userId: user.id, userName: user.name, eventType: "LOGIN", entityType: "user", entityId: user.id, metadata: { email, roleId: ur?.role_id ?? null, mfa: !!user.mfa_enabled }, ip, correlationId: c.get("correlationId") });
   const me = await loginResponse(c, user.id, ip, c.req.header("user-agent") ?? "", tenantId, userRoleId, branchId);
   return c.json({ ok: true, ...me });
+}
+
+// ---------- Multi-factor authentication (TOTP authenticator apps) ----------
+
+authRoutes.post("/api/auth/mfa/verify", async (c) => {
+  const ip = clientIp(c);
+  const ipLimit = loginIpLimiter.consume(`login-ip:${ip}`);
+  if (!ipLimit.allowed) rateLimited(c, ipLimit, "Too many login attempts. Try again in a few minutes.");
+  const body = await readJsonWithLimit(c);
+  const challengeToken = String(body?.challengeToken ?? "");
+  const code = String(body?.code ?? "").trim();
+  if (!challengeToken || !code) fail(400, "Enter the 6-digit code from your authenticator app", "VALIDATION");
+  const challenge = await get<any>(`SELECT * FROM mfa_challenges WHERE token_hash = ?`, hashToken(challengeToken));
+  if (!challenge || challenge.used_at || challenge.expires_at <= now()) {
+    fail(401, "This sign-in request has expired. Sign in again.", "MFA_CHALLENGE_INVALID");
+  }
+  const user = await get<any>(`SELECT * FROM users WHERE id = ?`, challenge.user_id);
+  if (!user || !user.is_active || !user.mfa_enabled || !user.mfa_secret) {
+    fail(401, "This sign-in request is no longer valid. Sign in again.", "MFA_CHALLENGE_INVALID");
+  }
+  if (publicDemoInstance() && user.is_platform_admin) {
+    fail(403, "Platform administrator sign-in is disabled on the public demo instance", "DEMO_INSTANCE");
+  }
+  const userLimit = mfaUserLimiter.consume(`mfa-user:${user.id}`);
+  if (!userLimit.allowed) rateLimited(c, userLimit, "Too many verification attempts. Try again in a few minutes.");
+  const ts = now();
+  if (!verifyTotp(user.mfa_secret, code)) {
+    await run(`INSERT INTO login_history (id, user_id, email, ip, success, reason, created_at) VALUES (?,?,?,?,?,?,?)`, uid(), user.id, user.email, ip, 0, "Invalid MFA code", ts);
+    fail(401, "That code is not valid. Check your authenticator app and try again.", "MFA_INVALID_CODE");
+  }
+  if (!user.is_platform_admin) {
+    const memberships = await all<any>(
+      `SELECT t.status FROM tenant_users tu JOIN tenants t ON t.id = tu.tenant_id WHERE tu.user_id = ? AND tu.status = 'active'`,
+      user.id,
+    );
+    if (memberships.length > 0 && memberships.every((m) => m.status === "suspended")) {
+      fail(403, "This organisation is not active. Contact KAROBIX support.", "TENANT_SUSPENDED");
+    }
+  }
+  const used = await run(`UPDATE mfa_challenges SET used_at = ? WHERE id = ? AND used_at IS NULL`, ts, challenge.id);
+  if (used.changes !== 1) fail(401, "This sign-in request was already used. Sign in again.", "MFA_CHALLENGE_INVALID");
+  mfaUserLimiter.reset(`mfa-user:${user.id}`);
+  await logAudit({ tenantId: null, userId: user.id, userName: user.name, eventType: "LOGIN_MFA_VERIFIED", entityType: "user", entityId: user.id, metadata: { email: user.email }, ip, correlationId: c.get("correlationId") });
+  return await completeLogin(c, user, ip, String(user.email).toLowerCase());
+});
+
+authRoutes.post("/api/auth/mfa/setup", authed, async (c) => {
+  if (publicDemoInstance()) fail(403, "MFA changes are disabled on the public demo instance", "DEMO_INSTANCE");
+  const auth = c.get("auth")!;
+  const user = await get<any>(`SELECT id, email, mfa_enabled FROM users WHERE id = ?`, auth.user.id);
+  if (user.mfa_enabled) fail(409, "Two-factor authentication is already enabled. Disable it before setting up a new device.", "MFA_ALREADY_ENABLED");
+  const secret = generateMfaSecret();
+  await run(`UPDATE users SET mfa_pending_secret = ? WHERE id = ?`, secret, auth.user.id);
+  await logAudit({ tenantId: auth.tenantId, userId: auth.user.id, userName: auth.user.name, eventType: "MFA_SETUP_STARTED", entityType: "user", entityId: auth.user.id, correlationId: c.get("correlationId") });
+  return c.json({ ok: true, secret, otpauthUri: otpauthUri({ secret, accountName: user.email, issuer: "KAROBIX" }), message: "Add this secret to your authenticator app, then enter the 6-digit code to enable two-factor authentication." });
+});
+
+authRoutes.post("/api/auth/mfa/enable", authed, async (c) => {
+  if (publicDemoInstance()) fail(403, "MFA changes are disabled on the public demo instance", "DEMO_INSTANCE");
+  const auth = c.get("auth")!;
+  const body = await readJsonWithLimit(c);
+  const code = String(body?.code ?? "").trim();
+  const user = await get<any>(`SELECT mfa_enabled, mfa_pending_secret FROM users WHERE id = ?`, auth.user.id);
+  if (user.mfa_enabled) fail(409, "Two-factor authentication is already enabled", "MFA_ALREADY_ENABLED");
+  if (!user.mfa_pending_secret) fail(400, "Start setup again to get a new authenticator secret", "MFA_SETUP_REQUIRED");
+  if (!verifyTotp(user.mfa_pending_secret, code)) fail(400, "That code is not valid. Check your authenticator app and try again.", "MFA_INVALID_CODE");
+  await run(`UPDATE users SET mfa_enabled = 1, mfa_secret = mfa_pending_secret, mfa_pending_secret = NULL, mfa_enabled_at = ? WHERE id = ?`, now(), auth.user.id);
+  await logAudit({ tenantId: auth.tenantId, userId: auth.user.id, userName: auth.user.name, eventType: "MFA_ENABLED", entityType: "user", entityId: auth.user.id, correlationId: c.get("correlationId") });
+  return c.json({ ok: true, mfaEnabled: true });
+});
+
+authRoutes.post("/api/auth/mfa/disable", authed, async (c) => {
+  if (publicDemoInstance()) fail(403, "MFA changes are disabled on the public demo instance", "DEMO_INSTANCE");
+  const auth = c.get("auth")!;
+  const body = await readJsonWithLimit(c);
+  const password = String(body?.password ?? "");
+  const code = String(body?.code ?? "").trim();
+  const user = await get<any>(`SELECT password_hash, mfa_enabled, mfa_secret FROM users WHERE id = ?`, auth.user.id);
+  if (!user.mfa_enabled || !user.mfa_secret) fail(400, "Two-factor authentication is not enabled", "MFA_NOT_ENABLED");
+  const ok = await Bun.password.verify(password, user.password_hash).catch(() => false);
+  if (!ok) fail(400, "Current password is incorrect", "INVALID_PASSWORD");
+  if (!verifyTotp(user.mfa_secret, code)) fail(400, "That code is not valid. Check your authenticator app and try again.", "MFA_INVALID_CODE");
+  await run(`UPDATE users SET mfa_enabled = 0, mfa_secret = NULL, mfa_pending_secret = NULL, mfa_enabled_at = NULL WHERE id = ?`, auth.user.id);
+  await logAudit({ tenantId: auth.tenantId, userId: auth.user.id, userName: auth.user.name, eventType: "MFA_DISABLED", entityType: "user", entityId: auth.user.id, correlationId: c.get("correlationId") });
+  return c.json({ ok: true, mfaEnabled: false });
 });
 
 authRoutes.post("/api/auth/logout", attachAuth, async (c) => {

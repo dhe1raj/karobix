@@ -5,6 +5,8 @@ import { createOrder, requestBill, type OrderItemInput } from "./services/orders
 import { HELP_ARTICLES } from "./lib/help-articles";
 import { demoEnabled, publicDemoInstance } from "./lib/instance";
 import { updateTicketStatus } from "./services/kitchen";
+import { PLATFORM_PERMISSIONS, PLATFORM_ROLES } from "./lib/platform-access";
+import { ensurePlatformOwner } from "./services/platform-owner";
 
 export { demoEnabled };
 
@@ -62,13 +64,22 @@ export const PERMISSIONS: Record<string, string> = {
   "documents.manage": "Upload, download and manage documents",
   "onboarding.manage": "Manage white-glove onboarding and specialist access",
   "help.view": "Use the Help & Support centre",
+  "online.view": "View online orders and connected channels",
+  "online.manage": "Accept, update and configure online orders and channels",
+  "support.view": "View support tickets",
+  "support.manage": "Create and reply to support tickets",
   "implementation.access": "Use the KAROBIX Implementation Specialist workspace",
+  ...PLATFORM_PERMISSIONS,
 };
 
-const ALL_BUSINESS = Object.keys(PERMISSIONS).filter((p) => p !== "platform.manage" && p !== "implementation.access");
+const ALL_BUSINESS = Object.keys(PERMISSIONS).filter((p) => !p.startsWith("platform.") && p !== "implementation.access");
+
+const PLATFORM_ROLE_ENTRIES = Object.fromEntries(
+  Object.entries(PLATFORM_ROLES).map(([code, role]) => [code, { name: role.name, scope: "platform" as const, description: role.description, perms: role.perms }]),
+);
 
 export const ROLE_PERMISSIONS: Record<string, { name: string; scope: "platform" | "tenant" | "branch"; description: string; perms: string[] }> = {
-      platform_admin: { name: "Platform Administrator", scope: "platform", description: "KAROBIX platform operator.", perms: ["platform.manage"] },
+  ...PLATFORM_ROLE_ENTRIES,
   implementation_specialist: {
     name: "KAROBIX Implementation Specialist",
     scope: "platform",
@@ -100,6 +111,7 @@ export const ROLE_PERMISSIONS: Record<string, { name: string; scope: "platform" 
       "employees.view", "employees.manage", "attendance.view", "attendance.manage", "expenses.view", "expenses.manage", "analytics.view", "reports.view",
       "branches.view", "settings.view", "audit.view", "notifications.view", "go.access", "kitchen.access",
       "imports.view", "imports.manage", "documents.view", "documents.manage", "help.view",
+      "online.view", "online.manage", "support.view", "support.manage",
     ],
   },
   cashier: {
@@ -109,6 +121,7 @@ export const ROLE_PERMISSIONS: Record<string, { name: string; scope: "platform" 
     perms: [
       "dashboard.view", "orders.view", "orders.create", "kot.view", "tables.view", "billing.view", "billing.create", "billing.discount.request",
       "payments.view", "payments.create", "payments.refund", "customers.view", "customers.manage", "menu.view", "notifications.view", "help.view",
+      "online.view", "online.manage",
     ],
   },
   waiter: {
@@ -150,16 +163,21 @@ export async function seedBase(): Promise<void> {
       }
     }
     const plans = [
-      { id: "plan_starter", code: "starter", name: "Starter", price: 0, branches: 1, employees: 5, features: { reports: "basic", kitchen_display: true } },
-      { id: "plan_growth", code: "growth", name: "Growth", price: 99900, branches: 3, employees: 25, features: { reports: "full", kitchen_display: true, inventory: true, loyalty: true } },
-      { id: "plan_pro", code: "pro", name: "Pro", price: 249900, branches: 10, employees: 200, features: { reports: "full", kitchen_display: true, inventory: true, loyalty: true, multi_branch_consolidation: true } },
+      { id: "plan_starter", code: "starter", name: "Starter", price: 0, yearly: 0, branches: 1, employees: 5, trial: 14, description: "Single-outlet essentials: billing, KOT and reports.", features: { reports: "basic", kitchen_display: true } },
+      { id: "plan_growth", code: "growth", name: "Growth", price: 99900, yearly: 999000, branches: 3, employees: 25, trial: 14, description: "Growing restaurants: inventory, loyalty and online ordering.", features: { reports: "full", kitchen_display: true, inventory: true, loyalty: true } },
+      { id: "plan_pro", code: "pro", name: "Pro", price: 249900, yearly: 2499000, branches: 10, employees: 200, trial: 14, description: "Multi-outlet chains with consolidated reporting.", features: { reports: "full", kitchen_display: true, inventory: true, loyalty: true, multi_branch_consolidation: true } },
     ];
     for (const p of plans) {
       await run(
-        `INSERT OR IGNORE INTO plans (id, code, name, price_paise, billing_period, max_branches, max_employees, features_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-        p.id, p.code, p.name, p.price, "monthly", p.branches, p.employees, JSON.stringify(p.features), ts,
+        `INSERT OR IGNORE INTO plans (id, code, name, price_paise, billing_period, yearly_price_paise, description, trial_days, is_active, max_branches, max_employees, features_json, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        p.id, p.code, p.name, p.price, "monthly", p.yearly, p.description, p.trial, 1, p.branches, p.employees, JSON.stringify(p.features), ts,
       );
     }
+    // Backfill new plan fields on existing databases without overwriting values an administrator has edited.
+    await run(`UPDATE plans SET yearly_price_paise = price_paise * 10 WHERE yearly_price_paise = 0 AND price_paise > 0`);
+    await run(`UPDATE plans SET description = ? WHERE code = 'starter' AND (description IS NULL OR description = '')`, plans[0].description);
+    await run(`UPDATE plans SET description = ? WHERE code = 'growth' AND (description IS NULL OR description = '')`, plans[1].description);
+    await run(`UPDATE plans SET description = ? WHERE code = 'pro' AND (description IS NULL OR description = '')`, plans[2].description);
     for (const a of HELP_ARTICLES) {
       await run(
         `INSERT INTO help_articles (id, slug, title, summary, category, roles_json, context_keys_json, body_md, sort_order, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)
@@ -734,6 +752,7 @@ export async function ensureSeeded(): Promise<void> {
   await seedBase();
   if (demoEnabled()) await seedDemo();
   await seedPlatformSpecialist();
+  await ensurePlatformOwner();
 }
 
 async function runSeedCli(): Promise<void> {
