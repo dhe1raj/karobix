@@ -112,8 +112,9 @@ Core pages keep distinct roles: `/product` = product tour / operating system ove
 - No fake locations, no city pages, no LocalBusiness schema, no Google Business Profile or Bing Places listing because verified address/legal entity is not available yet.
 
 ### 3.4 Analytics, verification and IndexNow (build-ready)
-- GA4 is wired behind `VITE_GA4_MEASUREMENT_ID`; no script is loaded when unset. Events: `generate_lead` (demo/enquiry form success), `phone_click`, `email_click`, `demo_click`, `demo_cta_click`.
-- Google Search Console meta verification reads `GOOGLE_SITE_VERIFICATION` (or `VITE_GOOGLE_SITE_VERIFICATION`) at marketing build. Bing reads `BING_SITE_VERIFICATION` (or `VITE_BING_SITE_VERIFICATION`).
+- GA4 is wired behind `VITE_GA4_MEASUREMENT_ID`; no script is loaded when unset. Even when set, tracking loads only on `karobix.in` (not `www`, `app`, `demo` or preview hosts). Page views are sent manually with `send_page_view: false` on load and on in-app route changes, with query strings and hashes removed. Events: `page_view`, `demo_request` (demo form saved), `contact_form_submit` (enquiry form saved), `phone_click`, `email_click`, `whatsapp_click`, `demo_click`, `demo_cta_click`. Duplicate form responses and rapid double clicks send no extra event. The payload allowlist sends only `page_path`, `page_location`, `page_title`, `link_url`, `form_type` and `source_page`: no names, emails, phone numbers, messages, order details or reference numbers.
+- In GA4 Admin, turn OFF the enhanced measurement option "Page changes based on browser history events" so route changes are not counted twice. Mark `demo_request` and `contact_form_submit` as key events. `whatsapp_click` fires only when a WhatsApp link exists on the site; none exists today.
+- Google Search Console meta verification reads `GOOGLE_SITE_VERIFICATION` (or `VITE_GOOGLE_SITE_VERIFICATION`) at marketing build. Bing reads `BING_SITE_VERIFICATION` (or `VITE_BING_SITE_VERIFICATION`) and renders `<meta name="msvalidate.01">` on every marketing page. The sitemap is `https://karobix.in/sitemap.xml`.
 - IndexNow key file is published at `web/public/<key>.txt`; script `scripts/indexnow-submit.ts` submits specific URLs or `--all` from the live sitemap after checking the key file is live.
 
 ---
@@ -123,8 +124,8 @@ Core pages keep distinct roles: `/product` = product tour / operating system ove
 | Item | What is needed | Why it is blocked now |
 | --- | --- | --- |
 | Google Search Console | Owner/manager access to a `karobix.in` property, or the verification token for the `GOOGLE_SITE_VERIFICATION` build variable (or DNS TXT access) | No Google account access in this session; verification cannot be claimed without it |
-| Bing Webmaster Tools | Owner access to add `karobix.in` (or import from GSC) and the `BING_SITE_VERIFICATION` token | Same |
-| Google Analytics 4 | GA4 property Measurement ID (`G-XXXXXXXXXX`) set as `VITE_GA4_MEASUREMENT_ID` in the marketing build environment, then mark `generate_lead`, `phone_click`, `demo_click` as key events | No GA4 property access or ID supplied |
+| Bing Webmaster Tools | Owner access to add `karobix.in` (or import from GSC), the `BING_SITE_VERIFICATION` token, then submit `https://karobix.in/sitemap.xml` and confirm ownership | No Bing account access or token supplied |
+| Google Analytics 4 | GA4 property Measurement ID (`G-XXXXXXXXXX`) set as `VITE_GA4_MEASUREMENT_ID` in the marketing build environment, then mark `demo_request` and `contact_form_submit` as key events and turn off history-based page changes | No GA4 property access or ID supplied |
 | Google Business Profile / Bing Places | Approved legal entity name, registered address, GSTIN, eligibility confirmation (customer-facing or service-area business), owner Google/Microsoft account | Legal entity and address are still "pending approval" on the website |
 | Brand profiles / backlinks | Confirmed official social profiles and any genuine partner/press pages for `sameAs` and outreach | None verified; must not be invented |
 | Keyword volumes | Google Keyword Planner / Search Console query data access | Only qualitative SERP research was possible |
@@ -140,6 +141,8 @@ Environment variables must be set where the marketing build runs (Hostinger webs
 - `bun run build` and `bun run build:marketing`: pass; 28 marketing pages prerendered.
 - `tmp/seo_check.py` on the production-style static build and local app server: 28/28 pages with unique title, description, canonical, index robots, CSP, one H1, prerendered content, valid JSON-LD; 33 internal links checked, 0 broken; desktop + mobile browser pass with 0 console/page errors and 0 overflow; demo form validation checked; published and unpublished direct ordering metadata checked; sitemap, robots, llms.txt and IndexNow key checked. Report: `tmp/seo_check_report.json`.
 - App login page and published sample ordering page rendered in Playwright with no unexpected errors. Test data stayed in the local temp SQLite database only; production data was not modified.
+- Analytics/GEO follow-up (29 December 2026): `server/tests/analytics.test.ts` (12 tests) pass; `bun run typecheck` passes; `VITE_GA4_MEASUREMENT_ID=G-TEST123456 bun run build:marketing` and `bun run build` pass. `tmp/ga4_check.py` (35 checks, 0 failed) ran against the production-style marketing build under intercepted hosts with a synthetic GA4 ID: `page_view` on load and SPA route change, `demo_request`, `contact_form_submit`, `phone_click`, `email_click`, `whatsapp_click` and `demo_click` fire once; double clicks, double form submits and duplicate server responses send no extra conversion; no customer PII appears in event params or GA4 collect requests; collect requests use the configured ID and `npa=1`; no analytics dataLayer or Google requests occur on `www`, `app`, `demo` or preview hosts; the app build has no GSC file and no analytics CSP. GA4 collect requests were captured locally, not sent to Google.
+- Not verified yet: live GA4 property data/Realtime, a real `VITE_GA4_MEASUREMENT_ID`, Bing ownership and Bing sitemap submission. These need the owner's GA4 Measurement ID and Bing token/account access (section 4).
 
 ---
 

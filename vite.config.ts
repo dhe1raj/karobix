@@ -5,6 +5,7 @@ import { build as esbuild } from "esbuild";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isValidMeasurementId } from "./web/src/marketing/analytics-core";
 import {
   addMetaCsp,
   buildLlmsTxt,
@@ -113,8 +114,7 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
       const marketingPublic = resolve(__dirname, "web/marketing-public");
       if (existsSync(marketingPublic)) cpSync(marketingPublic, outDir, { recursive: true });
 
-      const gaId = (process.env.VITE_GA4_MEASUREMENT_ID || "").trim();
-      const analytics = /^G-[A-Z0-9]{4,}$/i.test(gaId);
+      const analytics = isValidMeasurementId(process.env.VITE_GA4_MEASUREMENT_ID);
       const urlOptions = { trailingSlash: true };
       const rendered = await prerenderMarketing(outDir, marketingOrigin, apiOrigin, analytics);
       writeFileSync(resolve(outDir, "sitemap.xml"), buildSitemapXml(marketingOrigin, urlOptions));

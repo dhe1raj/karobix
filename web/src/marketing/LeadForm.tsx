@@ -1,9 +1,10 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
 import { errorMessage, post } from "../lib/api";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF } from "../config";
 import { btnPrimary } from "./components";
-import { trackEvent } from "./analytics";
+import { trackConversion } from "./analytics";
+import { sanitizePath } from "./analytics-core";
 
 const BUSINESS_TYPES = ["Restaurant", "Café", "Quick-service restaurant", "Cloud kitchen", "Multi-outlet food business", "Other"];
 const TIME_SLOTS = ["Morning (10 am - 1 pm)", "Afternoon (1 pm - 5 pm)", "Evening (5 pm - 8 pm)", "Any time"];
@@ -80,6 +81,7 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ reference: string; message: string; duplicate: boolean } | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newKey());
+  const inFlight = useRef(false);
   const minDate = useMemo(() => todayLocal(), []);
 
   const set = (key: keyof Fields) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -119,6 +121,7 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (inFlight.current) return;
     setServerError(null);
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -128,6 +131,7 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
       if (el) el.focus();
       return;
     }
+    inFlight.current = true;
     setBusy(true);
     try {
       const payload: Record<string, unknown> = {
@@ -148,14 +152,19 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
       }
       const res = await post(endpoint, payload);
       setDone({ reference: res.reference, message: res.message, duplicate: !!res.duplicate });
-      trackEvent("generate_lead", {
-        form_type: isDemo ? "demo_request" : "enquiry",
-        source_page: sourcePage ?? (isDemo ? "/book-demo" : "/contact"),
-        duplicate: !!res.duplicate,
-      });
+      // One conversion per saved request. A duplicate server response sends nothing.
+      if (!res.duplicate) {
+        const resolvedSource = sanitizePath(sourcePage ?? (isDemo ? "/book-demo" : "/contact"));
+        trackConversion(
+          isDemo ? "demo_request" : "contact_form_submit",
+          `${isDemo ? "demo" : "contact"}|${idempotencyKey}`,
+          { form_type: isDemo ? "demo_request" : "contact_form", source_page: resolvedSource },
+        );
+      }
     } catch (err) {
       setServerError(errorMessage(err));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
