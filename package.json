@@ -18,6 +18,7 @@
     "migrate:pg": "bun run scripts/migrate-postgres.ts",
     "migrate:pg-data": "bun run scripts/sqlite-to-postgres.ts",
     "preflight:supabase": "bun run scripts/supabase-preflight.ts",
+    "seo:indexnow": "bun run scripts/indexnow-submit.ts --all",
     "test": "bun test server/tests",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },

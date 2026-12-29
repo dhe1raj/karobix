@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
 import { errorMessage, post } from "../lib/api";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF } from "../config";
 import { btnPrimary } from "./components";
+import { trackEvent } from "./analytics";
 
 const BUSINESS_TYPES = ["Restaurant", "Café", "Quick-service restaurant", "Cloud kitchen", "Multi-outlet food business", "Other"];
 const TIME_SLOTS = ["Morning (10 am - 1 pm)", "Afternoon (1 pm - 5 pm)", "Evening (5 pm - 8 pm)", "Any time"];
@@ -147,6 +148,11 @@ export default function LeadForm({ kind, sourcePage }: { kind: "enquiry" | "demo
       }
       const res = await post(endpoint, payload);
       setDone({ reference: res.reference, message: res.message, duplicate: !!res.duplicate });
+      trackEvent("generate_lead", {
+        form_type: isDemo ? "demo_request" : "enquiry",
+        source_page: sourcePage ?? (isDemo ? "/book-demo" : "/contact"),
+        duplicate: !!res.duplicate,
+      });
     } catch (err) {
       setServerError(errorMessage(err));
     } finally {

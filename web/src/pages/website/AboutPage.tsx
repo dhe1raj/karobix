@@ -163,6 +163,12 @@ export default function AboutPage() {
           <p className="mt-5 text-[12.5px] leading-relaxed text-muted">
             Approved details appear here automatically once the official company configuration is set. Pending fields are not legal or contact details.
           </p>
+          <div className="mt-7 border-l-2 border-brand-500 bg-canvas px-4 py-4 sm:px-5">
+            <h3 className="text-[13px] font-bold text-ink-900">Name and brand clarity</h3>
+            <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-600">
+              KAROBIX at karobix.in is an independent Indian restaurant software product. It is not affiliated with karobix.biz, karobix.com or any other business that uses a similar name. The official website is karobix.in and official contact is hello@karobix.in.
+            </p>
+          </div>
           <div className="mt-7 flex flex-wrap gap-4">
             <ArrowLink to="/contact">Contact the KAROBIX team</ArrowLink>
             <ArrowLink to="/book-demo">Request a demonstration</ArrowLink>

@@ -1,18 +1,8 @@
 import { useEffect } from "react";
-import seoFile from "../../seo.json";
 import { IS_MARKETING_SITE, MARKETING_SITE_ORIGIN } from "../config";
+import { DEFAULT_OG_IMAGE, SITE_NAME, canonicalUrl, getArticle, pageJsonLd, seoPageMap, type SeoPage } from "./seo-data";
 
-export interface SeoPage {
-  title: string;
-  description: string;
-  image: string;
-  changefreq?: string;
-  priority?: string;
-}
-
-const PAGES = seoFile.pages as Record<string, SeoPage>;
-const SITE_NAME = seoFile.site.name;
-const DEFAULT_IMAGE = seoFile.site.defaultImage;
+export type { SeoPage };
 
 function upsertMeta(attr: "name" | "property", key: string, content: string): void {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -38,23 +28,28 @@ function upsertCanonical(href: string): void {
 
 /**
  * Update public-page metadata during client-side navigation.
- * Initial HTML metadata is injected by the server from the same web/seo.json manifest.
+ * Initial HTML metadata and structured data are injected at build time from the same shared manifest.
  */
 export function usePageMeta(path: string, extraJsonLd: Record<string, unknown>[] = []): void {
   const ldKey = JSON.stringify(extraJsonLd);
   useEffect(() => {
-    const page = PAGES[path] ?? PAGES["/"];
-    const origin = IS_MARKETING_SITE ? MARKETING_SITE_ORIGIN : typeof window !== "undefined" ? window.location.origin : "";
-    const canonicalPath = path === "/" ? "/" : IS_MARKETING_SITE ? `${path.replace(/\/+$/, "")}/` : path;
-    const canonical = `${origin}${canonicalPath}`;
-    const image = `${origin}${page.image || DEFAULT_IMAGE}`;
+    const pages = seoPageMap();
+    const clean = path === "/" ? "/" : path.replace(/\/+$/, "");
+    const page = pages[clean] ?? pages["/"];
+    const origin = (IS_MARKETING_SITE ? MARKETING_SITE_ORIGIN : typeof window !== "undefined" ? window.location.origin : "").replace(/\/+$/, "");
+    const canonical = IS_MARKETING_SITE
+      ? canonicalUrl(origin, clean)
+      : `${origin}${clean === "/" ? "/" : clean}`;
+    const image = `${origin}${page.image || DEFAULT_OG_IMAGE}`;
+    const article = getArticle(clean);
 
     document.title = page.title;
     upsertMeta("name", "description", page.description);
     upsertMeta("name", "robots", "index,follow");
     upsertCanonical(canonical);
     upsertMeta("property", "og:site_name", SITE_NAME);
-    upsertMeta("property", "og:type", "website");
+    upsertMeta("property", "og:type", article ? "article" : "website");
+    upsertMeta("property", "og:locale", "en_IN");
     upsertMeta("property", "og:title", page.title);
     upsertMeta("property", "og:description", page.description);
     upsertMeta("property", "og:url", canonical);
@@ -67,42 +62,9 @@ export function usePageMeta(path: string, extraJsonLd: Record<string, unknown>[]
     upsertMeta("name", "twitter:description", page.description);
     upsertMeta("name", "twitter:image", image);
 
-    // Replace server/previous route structured data with the current route's graph.
+    // Replace server/previous-route structured data with the current route's graph.
     document.head.querySelectorAll('script[data-kb-seo="1"], script[data-kb-client-seo="1"]').forEach((node) => node.remove());
-    const jsonLd: Record<string, unknown>[] = [
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "@id": `${origin}/#organization`,
-        name: SITE_NAME,
-        url: origin,
-        logo: `${origin}/icon-512.png`,
-      },
-    ];
-    if (path === "/") {
-      jsonLd.push({ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: origin, description: page.description });
-    } else {
-      jsonLd.push({
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` },
-          { "@type": "ListItem", position: 2, name: page.title.split("|")[0].trim(), item: canonical },
-        ],
-      });
-    }
-    if (path === "/product" || path === "/features") {
-      jsonLd.push({
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        name: SITE_NAME,
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Web browser, Android PWA",
-        description: page.description,
-        url: canonical,
-        image,
-      });
-    }
+    const jsonLd: Record<string, unknown>[] = pageJsonLd(clean, origin);
     try {
       jsonLd.push(...(JSON.parse(ldKey) as Record<string, unknown>[]));
     } catch {

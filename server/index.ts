@@ -39,7 +39,8 @@ import platformConsoleRoutes from "./routes/platform-console";
 import supportRoutes from "./routes/support";
 import onlineOrderRoutes from "./routes/online-orders";
 import posRoutes from "./routes/pos";
-import { buildRobotsTxt, buildSitemapXml, publicOrigin, renderHtmlWithMeta } from "./lib/website-meta";
+import { buildAppRobotsTxt, buildDemoRobotsTxt, buildDirectOrderSitemapXml, publicOrigin, renderHtmlWithMeta } from "./lib/website-meta";
+import { getDirectOrderPublicSeo, listPublishedDirectOrderSlugs } from "./services/direct-order-seo";
 
 // No top-level await here: Hostinger's LiteSpeed launcher loads the entry graph with require(),
 // and Node/Bun refuse require() for async modules. Startup runs in startServer().
@@ -192,12 +193,20 @@ app.onError((err, c) => {
   return c.json({ ok: false, error: "Something went wrong on our side. Please try again.", code: "INTERNAL" }, 500);
 });
 
-// ---- SEO files for the public website ----
+// ---- SEO files for the app and demo domains ----
+// The public marketing website (karobix.in) is a static build with its own robots.txt, sitemap.xml and llms.txt.
 app.get("/robots.txt", (c) => {
-  return c.text(buildRobotsTxt(publicOrigin(c)), 200, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" });
+  const body = publicDemoInstance() ? buildDemoRobotsTxt() : buildAppRobotsTxt(publicOrigin(c));
+  return c.text(body, 200, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" });
 });
-app.get("/sitemap.xml", (c) => {
-  return c.body(buildSitemapXml(publicOrigin(c)), 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" });
+app.get("/sitemap.xml", async (c) => {
+  if (publicDemoInstance()) return c.json({ ok: false, error: "Not found", code: "NOT_FOUND" }, 404);
+  try {
+    const slugs = await listPublishedDirectOrderSlugs();
+    return c.body(buildDirectOrderSitemapXml(publicOrigin(c), slugs), 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=600" });
+  } catch {
+    return c.body(buildDirectOrderSitemapXml(publicOrigin(c), []), 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=600" });
+  }
 });
 
 // ---- Static frontend (web/dist) with SPA fallback ----
@@ -218,8 +227,89 @@ app.get("*", async (c) => {
   }
   const index = join(distDir, "index.html");
   if (existsSync(index)) {
-    const html = renderHtmlWithMeta(readFileSync(index, "utf8"), path, publicOrigin(c), c.get("cspNonce"), { publicDemo: publicDemoInstance(), appOnly: !publicDemoInstance() });
-    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+    const origin = publicOrigin(c);
+    const demo = publicDemoInstance();
+    let override: {
+      title: string;
+      description: string;
+      canonicalPath?: string | null;
+      robots: string;
+      jsonLd?: Record<string, unknown>[];
+    } | null = null;
+    let robotsHeader = "noindex, nofollow";
+    const orderMatch = demo ? null : /^\/order\/([^/]+)\/?$/.exec(path);
+    if (orderMatch) {
+      let slug = orderMatch[1];
+      try {
+        slug = decodeURIComponent(orderMatch[1]);
+      } catch {
+        slug = "";
+      }
+      const seo = await getDirectOrderPublicSeo(slug);
+      if (seo) {
+        const base = origin.replace(/\/+$/, "");
+        const canonicalPath = `/order/${encodeURIComponent(seo.slug)}`;
+        const canonical = `${base}${canonicalPath}`;
+        const title = `${seo.name} | Order online | KAROBIX`;
+        const restaurant: Record<string, unknown> = {
+          "@context": "https://schema.org",
+          "@type": "Restaurant",
+          name: seo.name,
+          url: canonical,
+          description: seo.description,
+          ...(seo.phone ? { telephone: seo.phone } : {}),
+          ...(seo.address
+            ? { address: { "@type": "PostalAddress", ...seo.address, addressCountry: "IN" } }
+            : {}),
+          hasMenu: {
+            "@type": "Menu",
+            name: `${seo.name} menu`,
+            url: canonical,
+            hasMenuSection: seo.menuSections.map((section) => ({
+              "@type": "MenuSection",
+              name: section.name,
+              hasMenuItem: section.items.map((item) => ({ "@type": "MenuItem", name: item })),
+            })),
+          },
+        };
+        override = {
+          title,
+          description: seo.description,
+          canonicalPath,
+          robots: "index,follow",
+          jsonLd: [
+            restaurant,
+            {
+              "@context": "https://schema.org",
+              "@type": "WebPage",
+              name: title,
+              description: seo.description,
+              url: canonical,
+              about: { "@type": "Restaurant", name: seo.name, url: canonical },
+            },
+          ],
+        };
+        robotsHeader = "index, follow";
+      } else {
+        override = {
+          title: "Online ordering not available | KAROBIX",
+          description: "This restaurant's online ordering page is not available. Check the link or contact the restaurant directly.",
+          robots: "noindex,nofollow",
+        };
+      }
+    }
+    const html = renderHtmlWithMeta(readFileSync(index, "utf8"), path, origin, c.get("cspNonce"), {
+      publicDemo: demo,
+      appOnly: !demo && !override,
+      override: override ?? undefined,
+    });
+    return new Response(html, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-cache",
+        "x-robots-tag": robotsHeader,
+      },
+    });
   }
   return c.text("KAROBIX API is running. Build the frontend with `bun run build` and restart, or run the Vite dev server with `bun run dev:web`.", 200);
 });

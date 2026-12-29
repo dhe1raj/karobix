@@ -4,21 +4,36 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { APP_LOGIN_URL, BRAND, CONTACT_EMAIL, CONTACT_MOBILE_NUMBERS, CONTACT_PHONE, DEMO_SITE_URL, IS_MARKETING_SITE, telHref } from "../config";
 import { useSiteConfig } from "./site-config";
 import { btnPrimary, Container } from "./components";
+import { LANDING_PAGES } from "./landing-pages";
 
 const NAV = [
   { label: "Product", to: "/product" },
-  { label: "Capabilities", to: "/#capabilities" },
+  { label: "Solutions", to: "/solutions" },
+  { label: "Resources", to: "/resources" },
   { label: "About", to: "/about" },
   { label: "Contact", to: "/contact" },
 ];
 
 function navActive(to: string, pathname: string, hash: string) {
-  if (to === "/product") return pathname === "/product";
-  if (to === "/#capabilities") return pathname === "/" && hash === "#capabilities";
+  if (to === "/product") return pathname === "/product" || pathname === "/features";
+  if (to === "/solutions") return pathname === "/solutions" || LANDING_PAGES.some((p) => p.path === pathname);
+  if (to === "/resources") return pathname === "/resources" || /^\/resources\/(?!$)/.test(pathname);
   if (to === "/about") return pathname === "/about";
   if (to === "/contact") return pathname === "/contact" || pathname === "/book-demo";
   return false;
 }
+
+const LANDING_LABELS: Record<string, string> = {
+  "/restaurant-pos-software": "Restaurant POS software",
+  "/restaurant-management-software": "Restaurant management software",
+  "/restaurant-billing-software": "GST billing software",
+  "/restaurant-inventory-management-software": "Inventory management",
+  "/kot-and-kitchen-display-software": "KOT and kitchen display",
+  "/restaurant-online-order-management-software": "Online order management",
+  "/restaurant-ordering-website-software": "Ordering website",
+  "/cloud-kitchen-management-software": "Cloud kitchen software",
+  "/multi-outlet-restaurant-management-software": "Multi-outlet software",
+};
 
 function BrandLockup({ className = "" }: { className?: string }) {
   return (
@@ -40,12 +55,10 @@ function Footer() {
 
   const exploreLinks: [string, string][] = [
     ["Product", "/product"],
-    ["Capabilities", "/#capabilities"],
-    ["How it fits", "/#flow"],
     ["Solutions", "/solutions"],
     ["Features", "/features"],
     ["How it works", "/how-it-works"],
-    ["Resources", "/resources"],
+    ["Resources and guides", "/resources"],
     ["FAQ", "/faq"],
   ];
 
@@ -127,6 +140,19 @@ function Footer() {
             </nav>
           </div>
         </div>
+
+        <nav aria-label="Restaurant software by need" className="mt-10 border-t border-white/15 pt-6">
+          <h2 className="mk-footer-heading">Restaurant software by need</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+            {LANDING_PAGES.map((page) => (
+              <li key={page.path}>
+                <Link to={page.path} className="mk-footer-link text-[13px]">
+                  {LANDING_LABELS[page.path] ?? page.eyebrow}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="mk-footer-bottom">
           <p>{legalLine}</p>

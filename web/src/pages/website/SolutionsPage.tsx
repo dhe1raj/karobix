@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import { usePageMeta } from "../../marketing/seo";
 import { CheckRow, Container, CtaBand, Eyebrow, PageIntro, PhoneShot, ProductShot } from "../../marketing/components";
+import { LANDING_PAGES } from "../../marketing/landing-pages";
 
 const SEGMENTS = [
   {
@@ -214,6 +215,27 @@ export default function SolutionsPage() {
           <div className="mt-10 flex flex-wrap gap-4">
             <Link to="/features" className="text-[14px] font-semibold text-brand-300 underline underline-offset-4 hover:text-white">See features by category</Link>
             <Link to="/book-demo" className="text-[14px] font-semibold text-brand-300 underline underline-offset-4 hover:text-white">Book a demo for your format</Link>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-[color:var(--mk-line)] bg-white">
+        <Container className="py-14 sm:py-20">
+          <div className="max-w-3xl">
+            <Eyebrow>Explore by need</Eyebrow>
+            <h2 className="mk-display-sm mt-4">Find the page for the problem you need to solve.</h2>
+          </div>
+          <div className="mt-8 grid gap-x-8 border-t border-ink-900 sm:grid-cols-2 lg:grid-cols-3">
+            {LANDING_PAGES.map((page) => (
+              <Link
+                key={page.path}
+                to={page.path}
+                className="group border-b border-[color:var(--mk-line)] py-4 hover:text-brand-800"
+              >
+                <h3 className="text-[15px] font-bold text-ink-900 group-hover:text-brand-800">{page.eyebrow}</h3>
+                <p className="mt-1 text-[13px] leading-relaxed text-ink-600">{page.description}</p>
+              </Link>
+            ))}
           </div>
         </Container>
       </section>

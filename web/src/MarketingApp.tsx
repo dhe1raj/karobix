@@ -3,6 +3,8 @@ import { Link, Route, Routes } from "react-router-dom";
 import { SiteConfigProvider } from "./marketing/site-config";
 import { APP_LOGIN_URL } from "./config";
 import { Spinner } from "./components/ui";
+import { LANDING_PAGES } from "./marketing/landing-pages";
+import { ARTICLES } from "./marketing/articles";
 
 // The static marketing build ships only public company pages. These chunks are not loaded on the app domain.
 const MarketingLayout = lazy(() => import("./marketing/MarketingLayout"));
@@ -17,6 +19,8 @@ const FaqPage = lazy(() => import("./pages/website/FaqPage"));
 const ContactPage = lazy(() => import("./pages/website/ContactPage"));
 const BookDemoPage = lazy(() => import("./pages/website/BookDemoPage"));
 const LegalPage = lazy(() => import("./pages/website/LegalPage"));
+const LandingPage = lazy(() => import("./pages/website/LandingPage"));
+const ArticlePage = lazy(() => import("./pages/website/ArticlePage"));
 
 function PageFallback() {
   return (
@@ -71,6 +75,12 @@ export default function MarketingApp() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/resources" element={<ResourcesPage />} />
+          {ARTICLES.map((article) => (
+            <Route key={article.slug} path={article.path} element={<ArticlePage article={article} />} />
+          ))}
+          {LANDING_PAGES.map((def) => (
+            <Route key={def.path} path={def.path} element={<LandingPage def={def} />} />
+          ))}
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/book-demo" element={<BookDemoPage />} />

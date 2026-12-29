@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { usePageMeta } from "../../marketing/seo";
 import { ArrowLink, btnPrimary, CheckRow, Container, CtaBand, Eyebrow, PageIntro } from "../../marketing/components";
+import { ARTICLES } from "../../marketing/articles";
 
 const GUIDES = [
   {
@@ -94,6 +95,32 @@ export default function ResourcesPage() {
           ))}
         </nav>
       </PageIntro>
+
+      <section className="border-b border-[color:var(--mk-line)] bg-canvas">
+        <Container className="py-10 sm:py-14">
+          <div className="max-w-3xl">
+            <Eyebrow>Guides and articles</Eyebrow>
+            <h2 className="mk-display-sm mt-3">Original guides for restaurant owners and managers.</h2>
+            <p className="mk-lead mt-4">
+              Practical reads on choosing software, GST billing, kitchen tickets, stock control and online ordering. Written by the KAROBIX team and reviewed for accuracy.
+            </p>
+          </div>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {ARTICLES.map((article) => (
+              <article key={article.slug} className="flex flex-col border border-[color:var(--mk-line-strong)] bg-white p-5">
+                <p className="text-[11.5px] font-semibold text-brand-700">{article.eyebrow} · {article.readMinutes} min read</p>
+                <h3 className="mt-2 text-[17px] font-bold leading-snug tracking-tight text-ink-900">
+                  <Link to={article.path} className="hover:text-brand-800 hover:underline hover:underline-offset-4">{article.h1}</Link>
+                </h3>
+                <p className="mt-2 flex-1 text-[13.5px] leading-relaxed text-ink-600">{article.description}</p>
+                <div className="mt-4">
+                  <ArrowLink to={article.path}>Read the guide</ArrowLink>
+                </div>
+              </article>
+            ))}
+          </div>
+        </Container>
+      </section>
 
       <section className="border-b border-[color:var(--mk-line)] bg-white">
         <Container className="py-10 sm:py-14">

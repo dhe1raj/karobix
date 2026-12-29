@@ -1,54 +1,19 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
 import type { Context } from "hono";
-import { faqPageJsonLd } from "../../web/src/marketing/content";
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  getArticle,
+  getLandingPage,
+  pageJsonLd,
+  seoPageList,
+  seoPageMap,
+  type SeoPage,
+} from "../../web/src/marketing/seo-data";
+import { LANDING_PAGES } from "../../web/src/marketing/landing-pages";
+import { ARTICLES } from "../../web/src/marketing/articles";
 
-export interface SeoPage {
-  title: string;
-  description: string;
-  image: string;
-  changefreq?: string;
-  priority?: string;
-}
-
-interface SeoFile {
-  site: { name: string; defaultImage: string };
-  pages: Record<string, SeoPage>;
-}
-
-let cached: { path: string; mtimeMs: number; data: SeoFile } | null = null;
-
-const FALLBACK: SeoFile = {
-  site: { name: "KAROBIX", defaultImage: "/og/og-home.png" },
-  pages: {
-    "/": {
-      title: "KAROBIX | Restaurant operating system for Indian restaurants",
-      description: "Your restaurant, running in sync. KAROBIX brings orders, kitchen, billing, stock, staff and reports together for Indian restaurants.",
-      image: "/og/og-home.png",
-    },
-  },
-};
-
-function loadSeo(): SeoFile {
-  // Prefer the source manifest so builds never inherit a stale dist/seo.json; fall back for runtime bundles.
-  const candidates = [resolve(process.cwd(), "web/seo.json"), resolve(process.cwd(), "dist/seo.json")];
-  for (const path of candidates) {
-    try {
-      if (!existsSync(path)) continue;
-      const mtimeMs = statSync(path).mtimeMs;
-      if (cached && cached.path === path && cached.mtimeMs === mtimeMs) return cached.data;
-      const parsed = JSON.parse(readFileSync(path, "utf8")) as SeoFile;
-      if (parsed && parsed.pages && parsed.site) {
-        cached = { path, mtimeMs, data: parsed };
-        return parsed;
-      }
-    } catch {
-      // Fall through to the next candidate.
-    }
-  }
-  return FALLBACK;
-}
+export type { SeoPage };
 
 export function normalizeMarketingPath(pathname: string): string {
   let p = pathname.split("?")[0].split("#")[0] || "/";
@@ -58,11 +23,11 @@ export function normalizeMarketingPath(pathname: string): string {
 }
 
 export function getSeoPage(pathname: string): SeoPage | null {
-  return loadSeo().pages[normalizeMarketingPath(pathname)] ?? null;
+  return seoPageMap()[normalizeMarketingPath(pathname)] ?? null;
 }
 
 export function seoPages(): Array<{ path: string; page: SeoPage }> {
-  return Object.entries(loadSeo().pages).map(([path, page]) => ({ path, page }));
+  return seoPageList();
 }
 
 /** Configured official origin when PUBLIC_SITE_URL is set, otherwise the request origin. */
@@ -96,6 +61,15 @@ export interface MarketingUrlOptions {
   publicDemo?: boolean;
   /** Application runtime (app.karobix.in): never inject marketing page metadata; the root is a sign-in screen. */
   appOnly?: boolean;
+  /** Custom metadata for server-rendered public pages such as a published direct ordering page. */
+  override?: {
+    title: string;
+    description: string;
+    canonicalPath?: string | null;
+    robots: string;
+    image?: string;
+    jsonLd?: Record<string, unknown>[];
+  };
 }
 
 function marketingUrlPath(path: string, options?: MarketingUrlOptions): string {
@@ -105,25 +79,45 @@ function marketingUrlPath(path: string, options?: MarketingUrlOptions): string {
 
 export function renderHtmlWithMeta(template: string, pathname: string, origin: string, scriptNonce?: string, urlOptions?: MarketingUrlOptions): string {
   const path = normalizeMarketingPath(pathname);
-  const site = loadSeo();
+  const override = urlOptions?.override;
   const isDemo = !!urlOptions?.publicDemo;
-  const page = isDemo || urlOptions?.appOnly ? null : site.pages[path] ?? null;
-  const title = page ? page.title : isDemo ? "KAROBIX Demo | Guided restaurant walkthrough" : urlOptions?.appOnly ? "Sign in | KAROBIX" : "KAROBIX Workspace";
-  const description = page
-    ? page.description
-    : isDemo
-      ? "Try a guided sample of KAROBIX: overview, ordering, kitchen, billing and inventory. Synthetic data only."
-      : "Sign in to the KAROBIX restaurant workspace.";
-  const image = page ? page.image : site.site.defaultImage;
-  const canonical = page && origin ? absolute(origin, marketingUrlPath(path, urlOptions)) : "";
+  const page = isDemo || urlOptions?.appOnly || override ? null : seoPageMap()[path] ?? null;
+  const title = override
+    ? override.title
+    : page
+      ? page.title
+      : isDemo
+        ? "KAROBIX Demo | Guided restaurant walkthrough"
+        : urlOptions?.appOnly
+          ? "Sign in | KAROBIX"
+          : "KAROBIX Workspace";
+  const description = override
+    ? override.description
+    : page
+      ? page.description
+      : isDemo
+        ? "Try a guided sample of KAROBIX: overview, ordering, kitchen, billing and inventory. Synthetic data only."
+        : "Sign in to the KAROBIX restaurant workspace.";
+  const image = override?.image ?? (page ? page.image : DEFAULT_OG_IMAGE);
+  const canonical = override
+    ? override.canonicalPath && origin
+      ? absolute(origin, override.canonicalPath)
+      : ""
+    : page && origin
+      ? absolute(origin, marketingUrlPath(path, urlOptions))
+      : "";
   const imageUrl = origin ? absolute(origin, image) : image;
+  const robots = override ? override.robots : page ? "index,follow" : "noindex,nofollow";
+  const isArticle = !override && !!getArticle(path);
+  const isLanding = !override && !!getLandingPage(path);
 
   const tags: string[] = [];
   if (isDemo) tags.push(`<meta name="karobix-public-demo" content="true" />`);
-  tags.push(`<meta data-kb-seo="1" name="robots" content="${page ? "index,follow" : "noindex,nofollow"}" />`);
+  tags.push(`<meta data-kb-seo="1" name="robots" content="${esc(robots)}" />`);
   if (canonical) tags.push(`<link data-kb-seo="1" rel="canonical" href="${esc(canonical)}" />`);
-  tags.push(`<meta data-kb-seo="1" property="og:site_name" content="${esc(site.site.name)}" />`);
-  tags.push(`<meta data-kb-seo="1" property="og:type" content="website" />`);
+  tags.push(`<meta data-kb-seo="1" property="og:site_name" content="${esc(SITE_NAME)}" />`);
+  tags.push(`<meta data-kb-seo="1" property="og:type" content="${isArticle ? "article" : "website"}" />`);
+  tags.push(`<meta data-kb-seo="1" property="og:locale" content="en_IN" />`);
   tags.push(`<meta data-kb-seo="1" property="og:title" content="${esc(title)}" />`);
   tags.push(`<meta data-kb-seo="1" property="og:description" content="${esc(description)}" />`);
   if (canonical) tags.push(`<meta data-kb-seo="1" property="og:url" content="${esc(canonical)}" />`);
@@ -136,51 +130,13 @@ export function renderHtmlWithMeta(template: string, pathname: string, origin: s
   tags.push(`<meta data-kb-seo="1" name="twitter:description" content="${esc(description)}" />`);
   tags.push(`<meta data-kb-seo="1" name="twitter:image" content="${esc(imageUrl)}" />`);
 
-  if (page) {
-    const orgId = `${origin || "https://karobix.in"}/#organization`;
-    const jsonLd: Record<string, unknown>[] = [
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "@id": orgId,
-        name: site.site.name,
-        url: origin || undefined,
-        logo: origin ? absolute(origin, "/icon-512.png") : "/icon-512.png",
-      },
-    ];
-    if (path === "/") {
-      jsonLd.push({
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        name: site.site.name,
-        url: origin || undefined,
-        description,
-      });
-    } else {
-      jsonLd.push({
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: canonical ? absolute(origin, "/") : "/" },
-          { "@type": "ListItem", position: 2, name: title.split("|")[0].trim(), item: canonical || path },
-        ],
-      });
-    }
-    if (path === "/product" || path === "/features") {
-      jsonLd.push({
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        name: site.site.name,
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Web browser, Android PWA",
-        description,
-        url: canonical || undefined,
-        image: imageUrl,
-      });
-    }
-    if (path === "/faq") {
-      jsonLd.push(...faqPageJsonLd());
-    }
+  let jsonLd: Record<string, unknown>[] = [];
+  if (override?.jsonLd?.length) {
+    jsonLd = override.jsonLd;
+  } else if (page) {
+    jsonLd = pageJsonLd(path, origin || "https://karobix.in");
+  }
+  if (jsonLd.length) {
     const nonceAttr = scriptNonce ? ` nonce="${esc(scriptNonce)}"` : "";
     tags.push(`<script data-kb-seo="1" type="application/ld+json"${nonceAttr}>${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`);
   }
@@ -194,17 +150,25 @@ export function renderHtmlWithMeta(template: string, pathname: string, origin: s
   return html;
 }
 
-/** Add a build-time CSP meta tag for the static marketing site. The inline JSON-LD block is allowed by hash. */
-export function addMetaCsp(html: string, connectOrigins: string[] = []): string {
+/** Add a build-time CSP meta tag for the static marketing site. JSON-LD is allowed by hash. */
+export function addMetaCsp(html: string, connectOrigins: string[] = [], opts: { analytics?: boolean } = {}): string {
   const match = /<script data-kb-seo="1" type="application\/ld\+json">([\s\S]*?)<\/script>/i.exec(html);
   if (!match || /http-equiv="Content-Security-Policy"/i.test(html)) return html;
   const hash = createHash("sha256").update(match[1], "utf8").digest("base64");
-  const connect = Array.from(new Set(["'self'", ...connectOrigins.filter((o) => /^https?:\/\/[^\s;]+$/i.test(o))])).join(" ");
+  const connect = Array.from(
+    new Set([
+      "'self'",
+      ...connectOrigins.filter((o) => /^https?:\/\/[^\s;]+$/i.test(o)),
+      ...(opts.analytics ? ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"] : []),
+    ]),
+  ).join(" ");
+  const scriptSrc = ["'self'", `'sha256-${hash}'`, ...(opts.analytics ? ["https://www.googletagmanager.com"] : [])].join(" ");
+  const imgSrc = opts.analytics ? "'self' data: blob: https://*.google-analytics.com" : "'self' data: blob:";
   const policy = [
     "default-src 'self'",
-    `script-src 'self' 'sha256-${hash}'`,
+    `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src ${imgSrc}`,
     "font-src 'self' data:",
     `connect-src ${connect}`,
     "worker-src 'self'",
@@ -235,46 +199,174 @@ export function buildSitemapXml(origin: string, urlOptions?: MarketingUrlOptions
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
+/** Sitemap for published direct ordering pages only; food-aggregator or private routes are never listed. */
+export function buildDirectOrderSitemapXml(origin: string, slugs: string[]): string {
+  const base = origin.replace(/\/+$/, "");
+  const lastmod = new Date().toISOString().slice(0, 10);
+  const urls = slugs
+    .map((slug) =>
+      [
+        "  <url>",
+        `    <loc>${esc(`${base}/order/${encodeURIComponent(slug)}`)}</loc>`,
+        `    <lastmod>${lastmod}</lastmod>`,
+        "    <changefreq>weekly</changefreq>",
+        "    <priority>0.5</priority>",
+        "  </url>",
+      ].join("\n"),
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+/**
+ * AI search and citation crawlers are explicitly allowed. AI model training crawlers are blocked
+ * by default. The owner can change the training list in this function if they choose to permit it.
+ */
+const PUBLIC_SEARCH_BOTS = [
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Googlebot",
+  "Bingbot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "DuckDuckBot",
+];
+
+const AI_TRAINING_BOTS = [
+  "GPTBot",
+  "Google-Extended",
+  "CCBot",
+  "ClaudeBot",
+  "Applebot-Extended",
+  "Bytespider",
+  "meta-externalagent",
+  "Amazonbot",
+  "cohere-ai",
+  "Diffbot",
+];
+
+const MARKETING_DISALLOWS = [
+  "/api/",
+  "/index.html",
+  "/app",
+  "/login",
+  "/register",
+  "/onboarding",
+  "/invite/",
+  "/reset-password/",
+  "/forgot-password",
+  "/order/",
+  "/dashboard",
+  "/orders",
+  "/tables",
+  "/billing",
+  "/invoices",
+  "/payments",
+  "/menu",
+  "/inventory",
+  "/suppliers",
+  "/customers",
+  "/employees",
+  "/attendance",
+  "/expenses",
+  "/analytics",
+  "/reports",
+  "/branches",
+  "/integrations",
+  "/online-orders",
+  "/settings",
+  "/audit",
+  "/imports",
+  "/documents",
+  "/implementation",
+  "/help",
+  "/support",
+  "/onboarding-tracker",
+  "/pos",
+  "/kitchen",
+  "/go",
+  "/platform",
+];
+
 export function buildRobotsTxt(origin: string): string {
   const base = origin.replace(/\/+$/, "");
+  const disallows = MARKETING_DISALLOWS.map((p) => `Disallow: ${p}`);
   return [
+    "# Public marketing website: karobix.in",
+    "# Search engines and AI search crawlers may crawl public content for indexing and citation.",
     "User-agent: *",
     "Allow: /",
-    "Disallow: /api/",
-    "Disallow: /app",
-    "Disallow: /login",
-    "Disallow: /register",
-    "Disallow: /onboarding",
-    "Disallow: /invite/",
-    "Disallow: /dashboard",
-    "Disallow: /orders",
-    "Disallow: /tables",
-    "Disallow: /billing",
-    "Disallow: /invoices",
-    "Disallow: /payments",
-    "Disallow: /menu",
-    "Disallow: /inventory",
-    "Disallow: /suppliers",
-    "Disallow: /customers",
-    "Disallow: /employees",
-    "Disallow: /attendance",
-    "Disallow: /expenses",
-    "Disallow: /analytics",
-    "Disallow: /reports",
-    "Disallow: /branches",
-    "Disallow: /integrations",
-    "Disallow: /settings",
-    "Disallow: /audit",
-    "Disallow: /imports",
-    "Disallow: /documents",
-    "Disallow: /implementation",
-    "Disallow: /help",
-    "Disallow: /onboarding-tracker",
-    "Disallow: /kitchen",
-    "Disallow: /go",
-    "Disallow: /platform",
+    ...disallows,
+    "",
+    "# AI search and answer engines (public content only)",
+    ...PUBLIC_SEARCH_BOTS.map((bot) => `User-agent: ${bot}`),
+    "Allow: /",
+    ...disallows,
+    "",
+    "# AI model training crawlers are not permitted by default.",
+    "# The KAROBIX owner can change this policy if training use is approved.",
+    ...AI_TRAINING_BOTS.map((bot) => `User-agent: ${bot}`),
+    "Disallow: /",
     "",
     `Sitemap: ${base}/sitemap.xml`,
     "",
   ].join("\n");
+}
+
+/** Application domain: only published direct ordering pages are crawlable; everything private is blocked. */
+export function buildAppRobotsTxt(origin: string): string {
+  const base = origin.replace(/\/+$/, "");
+  return [
+    "# KAROBIX application. Private screens are not for search engines.",
+    "# Only published restaurant ordering pages under /order/ are crawlable.",
+    "User-agent: *",
+    "Allow: /assets/",
+    "Allow: /order/",
+    "Disallow: /order/*/track/",
+    "Disallow: /",
+    "",
+    `Sitemap: ${base}/sitemap.xml`,
+    "",
+  ].join("\n");
+}
+
+/** Public demo instance: never indexed. */
+export function buildDemoRobotsTxt(): string {
+  return ["# KAROBIX public demo: synthetic data, not for indexing.", "User-agent: *", "Disallow: /", ""].join("\n");
+}
+
+/** Plain-text summary for AI systems; supplementary to crawlable HTML, not a ranking shortcut. */
+export function buildLlmsTxt(origin: string): string {
+  const base = origin.replace(/\/+$/, "");
+  const lines: string[] = [
+    `# ${SITE_NAME}`,
+    "",
+    "> KAROBIX is a connected restaurant operating system for Indian restaurants, cafes, quick-service counters, cloud kitchens and multi-outlet food businesses. It brings orders, kitchen tickets, billing, stock, staff and reports onto one shared record.",
+    "",
+    "Important facts:",
+    "- Official website: " + base + "/",
+    "- Contact: hello@karobix.in, +91 6281778146",
+    "- Market: India (English)",
+    "- KAROBIX at karobix.in is an independent product and is not affiliated with karobix.biz, karobix.com or other similar-named businesses.",
+    "- Current limits: no live payment gateway, no Swiggy/Zomato/ONDC connectors, no WhatsApp/SMS messaging, no native Android package. KOTs and invoices print through the browser.",
+    "",
+    "## Main pages",
+    "",
+  ];
+  for (const { path, page } of seoPages()) {
+    if (path === "/privacy" || path === "/terms" || path === "/cookies") continue;
+    lines.push(`- [${page.title}](${base}${marketingUrlPath(path, { trailingSlash: true })}): ${page.description}`);
+  }
+  lines.push("", "## Guides", "");
+  for (const article of ARTICLES) {
+    lines.push(`- [${article.h1}](${base}${article.path}/): ${article.description}`);
+  }
+  lines.push("", "## Product topics", "");
+  for (const landing of LANDING_PAGES) {
+    lines.push(`- [${landing.h1}](${base}${landing.path}/): ${landing.description}`);
+  }
+  lines.push("");
+  return lines.join("\n");
 }

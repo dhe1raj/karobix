@@ -53,6 +53,12 @@ export default function DirectOrderPage({ mode }: { mode: "menu" | "track" }) {
     load();
   }, [load, mode]);
 
+  useEffect(() => {
+    if (mode === "menu" && data?.restaurant?.name) {
+      document.title = `${data.restaurant.name} | Order online | KAROBIX`;
+    }
+  }, [data, mode]);
+
   // Route changes between menu and tracking keep the same component instance. Never render one
   // view with the other view's payload while the next request is still in flight.
   const hasData = mode === "track" ? Boolean(data?.order && data?.restaurant) : Boolean(data?.restaurant && data?.ordering);

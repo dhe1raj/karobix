@@ -1,18 +1,106 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { build as esbuild } from "esbuild";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { addMetaCsp, buildRobotsTxt, buildSitemapXml, renderHtmlWithMeta, seoPages } from "./server/lib/website-meta";
+import { pathToFileURL } from "node:url";
+import {
+  addMetaCsp,
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildSitemapXml,
+  renderHtmlWithMeta,
+  seoPages,
+} from "./server/lib/website-meta";
+
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function verificationTags(): string {
+  const google = (process.env.GOOGLE_SITE_VERIFICATION || process.env.VITE_GOOGLE_SITE_VERIFICATION || "").trim();
+  const bing = (process.env.BING_SITE_VERIFICATION || process.env.VITE_BING_SITE_VERIFICATION || "").trim();
+  const tags: string[] = [];
+  if (/^[A-Za-z0-9_-]{8,}$/.test(google)) tags.push(`<meta name="google-site-verification" content="${escapeAttr(google)}" />`);
+  if (/^[A-Za-z0-9_-]{8,}$/.test(bing)) tags.push(`<meta name="msvalidate.01" content="${escapeAttr(bing)}" />`);
+  return tags.join("\n    ");
+}
+
+/** Render each public marketing page to static HTML so crawlers see the full content without JavaScript. */
+async function prerenderMarketing(outDir: string, origin: string, apiOrigin: string, analytics: boolean): Promise<number> {
+  const ssrEntry = resolve(__dirname, ".kb-ssr-entry.mjs");
+  try {
+    await esbuild({
+      entryPoints: [resolve(__dirname, "web/src/entry-server.tsx")],
+      outfile: ssrEntry,
+      bundle: true,
+      format: "esm",
+      platform: "node",
+      target: "node20",
+      jsx: "automatic",
+      packages: "external",
+      logLevel: "silent",
+      define: {
+        "import.meta.env": JSON.stringify({
+          VITE_SITE_MODE: "marketing",
+          VITE_SITE_URL: origin,
+          VITE_API_BASE_URL: apiOrigin,
+          VITE_GA4_MEASUREMENT_ID: process.env.VITE_GA4_MEASUREMENT_ID || "",
+          PROD: true,
+          DEV: false,
+          SSR: true,
+        }),
+      },
+    });
+    const mod = (await import(`${pathToFileURL(ssrEntry).href}?t=${Date.now()}`)) as { render: (path: string) => string };
+    const template = readFileSync(resolve(outDir, "index.html"), "utf8");
+    const verification = verificationTags();
+    let renderedCount = 0;
+
+    for (const { path } of seoPages()) {
+      let html = renderHtmlWithMeta(template, path, origin, undefined, { trailingSlash: true });
+      let body = "";
+      try {
+        body = mod.render(path);
+      } catch (error) {
+        console.warn(`[karobix-seo] Prerender failed for ${path}:`, error instanceof Error ? error.message : String(error));
+      }
+      if (body) {
+        renderedCount += 1;
+        html = html.replace(/<!--kb-app-->[\s\S]*?<!--\/kb-app-->/, () => `<!--kb-app-->${body}<!--/kb-app-->`);
+      }
+      if (path === "/") {
+        html = html.replace(
+          /<\/head>/i,
+          '    <link rel="preload" as="image" href="/product/dashboard.webp" type="image/webp" fetchpriority="high" />\n  </head>',
+        );
+      }
+      if (verification) html = html.replace(/<\/head>/i, `    ${verification}\n  </head>`);
+      html = addMetaCsp(html, [apiOrigin], { analytics });
+      if (path === "/") {
+        writeFileSync(resolve(outDir, "index.html"), html);
+        continue;
+      }
+      const dir = resolve(outDir, path.replace(/^\/+/, ""));
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(resolve(dir, "index.html"), html);
+    }
+    return renderedCount;
+  } finally {
+    rmSync(ssrEntry, { force: true });
+  }
+}
 
 /**
  * App/demo builds copy the shared SEO route manifest into dist so the Bun server can inject route metadata.
- * The marketing build statically renders one HTML file per route plus sitemap.xml and robots.txt.
+ * The marketing build statically renders one HTML file per route (with crawlable body content),
+ * plus sitemap.xml, robots.txt and llms.txt.
  */
 function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: string, apiOrigin: string): Plugin {
   return {
     name: "karobix-build-outputs",
-    closeBundle() {
+    async closeBundle() {
       if (!isMarketing) {
         const src = resolve(__dirname, "web/seo.json");
         const dest = resolve(outDir, "seo.json");
@@ -20,21 +108,14 @@ function buildOutputs(isMarketing: boolean, outDir: string, marketingOrigin: str
         return;
       }
 
-      const template = readFileSync(resolve(outDir, "index.html"), "utf8");
+      const gaId = (process.env.VITE_GA4_MEASUREMENT_ID || "").trim();
+      const analytics = /^G-[A-Z0-9]{4,}$/i.test(gaId);
       const urlOptions = { trailingSlash: true };
-      for (const { path } of seoPages()) {
-        let html = renderHtmlWithMeta(template, path, marketingOrigin, undefined, urlOptions);
-        html = addMetaCsp(html, [apiOrigin]);
-        if (path === "/") {
-          writeFileSync(resolve(outDir, "index.html"), html);
-          continue;
-        }
-        const dir = resolve(outDir, path.replace(/^\/+/, ""));
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(resolve(dir, "index.html"), html);
-      }
+      const rendered = await prerenderMarketing(outDir, marketingOrigin, apiOrigin, analytics);
       writeFileSync(resolve(outDir, "sitemap.xml"), buildSitemapXml(marketingOrigin, urlOptions));
       writeFileSync(resolve(outDir, "robots.txt"), buildRobotsTxt(marketingOrigin));
+      writeFileSync(resolve(outDir, "llms.txt"), buildLlmsTxt(marketingOrigin));
+      console.log(`[karobix-seo] Prerendered ${rendered} marketing pages, sitemap, robots.txt and llms.txt`);
     },
   };
 }

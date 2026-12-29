@@ -27,6 +27,10 @@ export const FAQ_GROUPS: FaqGroup[] = [
         a: "No. POS billing is one module. The same order and payment records feed kitchen tickets, stock movements, customer loyalty, reports and the owner dashboard. You can choose which modules your team uses from day one.",
       },
       {
+        q: "Is KAROBIX at karobix.in affiliated with karobix.biz or other similarly named businesses?",
+        a: "No. KAROBIX at karobix.in is an independent Indian restaurant software product. It is not affiliated with karobix.biz, karobix.com or any other business that uses a similar name. The official website is karobix.in and the official contact email is hello@karobix.in.",
+      },
+      {
         q: "How can a restaurant request a demo?",
         a: "Use the Book a demo form on this website. Tell us your restaurant name, contact details, business type, number of branches and a preferred date if you have one. Your request is saved in KAROBIX and the team contacts you personally to confirm a time. No meeting is booked automatically.",
       },

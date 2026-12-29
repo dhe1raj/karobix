@@ -26,7 +26,7 @@
       "priority": "0.9"
     },
     "/solutions": {
-      "title": "Solutions for restaurants, cafes, QSRs and cloud kitchens | KAROBIX",
+      "title": "Restaurant solutions for cafes, QSRs and cloud kitchens | KAROBIX",
       "description": "See how KAROBIX fits restaurants, cafes, quick-service counters, cloud kitchens and multi-outlet food businesses, with clear limits.",
       "image": "/og/og-solutions.png",
       "changefreq": "monthly",
@@ -47,8 +47,8 @@
       "priority": "0.8"
     },
     "/resources": {
-      "title": "Resources | Plan your KAROBIX rollout",
-      "description": "Practical KAROBIX resources: rollout links, menu import notes, payment mode explanations, FAQs and ways to contact the team.",
+      "title": "Restaurant Operations Guides and Resources | KAROBIX",
+      "description": "Practical guides for Indian restaurant owners: choosing POS software, GST billing, kitchen tickets, recipe-linked stock, online ordering and operational checklists.",
       "image": "/og/og-product.png",
       "changefreq": "monthly",
       "priority": "0.6"
