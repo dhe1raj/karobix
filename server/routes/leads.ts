@@ -251,7 +251,7 @@ async function createLead(c: any, type: LeadType) {
 leadRoutes.get("/api/public/site-config", (c) => {
   const contact = {
     email: (process.env.PUBLIC_CONTACT_EMAIL ?? "").trim() || "hello@karobix.in",
-    phone: (process.env.PUBLIC_CONTACT_PHONE ?? "").trim() || "+91 6281778146",
+    phone: (process.env.PUBLIC_CONTACT_PHONE ?? "").trim() || "+91 6305863738",
     address: (process.env.PUBLIC_CONTACT_ADDRESS ?? "").trim() || null,
   };
   const legalName = (process.env.PUBLIC_LEGAL_NAME ?? process.env.VITE_LEGAL_NAME ?? "").trim() || null;

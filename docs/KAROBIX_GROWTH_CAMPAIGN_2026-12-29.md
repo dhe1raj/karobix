@@ -185,7 +185,7 @@ On-site disambiguation exists on the home Organization schema, `/about`, `/faq` 
 
 Observed city pages from Billoop, FoodChow, ChefDesk, Restrofi, MentorPOS and DineOS dominate local-query results. KAROBIX will not copy this with mass-generated city pages or fake addresses.
 
-Current verified facts: service area India, website karobix.in, email hello@karobix.in, phone +91 6281778146, mobile numbers +91 6305863738, +91 9391642204, +91 9346264542.
+Current verified facts: service area India, website karobix.in, email hello@karobix.in, phone +91 6305863738, mobile numbers +91 9391642204, +91 9346264542.
 
 Actions when the owner confirms eligibility and accurate details:
 

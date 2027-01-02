@@ -298,7 +298,7 @@ platformConsoleRoutes.post("/api/platform/users/:id/activation", platformGate("p
 const SETTING_DEFAULTS: Record<string, unknown> = {
   platformName: "KAROBIX",
   supportEmail: "hello@karobix.in",
-  supportPhone: "+91 6281778146",
+  supportPhone: "+91 6305863738",
   defaultTrialDays: 14,
   defaultPlanCode: "starter",
   defaultBillingPeriod: "monthly",

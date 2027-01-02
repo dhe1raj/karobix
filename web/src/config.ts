@@ -66,10 +66,10 @@ export const BRAND = {
 
 /** Approved public contact details and site links. */
 export const CONTACT_EMAIL = "hello@karobix.in";
-export const CONTACT_PHONE = "+91 6281778146";
-export const CONTACT_PHONE_HREF = "tel:+916281778146";
+export const CONTACT_PHONE = "+91 6305863738";
+export const CONTACT_PHONE_HREF = "tel:+916305863738";
 /** Public mobile numbers for the KAROBIX team. Use only on public contact surfaces. */
-export const CONTACT_MOBILE_NUMBERS = ["+91 6305863738", "+91 9391642204", "+91 9346264542"] as const;
+export const CONTACT_MOBILE_NUMBERS = ["+91 9391642204", "+91 9346264542"] as const;
 export function telHref(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;
 }

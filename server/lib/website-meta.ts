@@ -347,7 +347,7 @@ export function buildLlmsTxt(origin: string): string {
     "",
     "Important facts:",
     "- Official website: " + base + "/",
-    "- Contact: hello@karobix.in, +91 6281778146",
+    "- Contact: hello@karobix.in, +91 6305863738",
     "- Market: India (English)",
     "- KAROBIX at karobix.in is an independent Indian restaurant software product. It is not affiliated with karobix.biz, karobix.com or other similar-named businesses.",
     "- Fit: single-outlet and multi-outlet Indian restaurants, cafes, quick-service counters and cloud kitchens.",

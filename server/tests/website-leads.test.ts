@@ -190,7 +190,7 @@ describe("KAROBIX website leads workflow (isolated SQLite)", () => {
     expect(res.status).toBe(200);
     expect(res.data.ok).toBe(true);
     expect(res.data.legalName).toBeNull();
-    expect(res.data.contact).toEqual({ email: "hello@karobix.in", phone: "+91 6281778146", address: null });
+    expect(res.data.contact).toEqual({ email: "hello@karobix.in", phone: "+91 6305863738", address: null });
     expect(res.data.demo.selfServiceBooking).toBe(false);
     expect(String(res.data.demo.note)).toContain("confirmed personally");
     expect(res.data.siteUrl).toBe(BASE);

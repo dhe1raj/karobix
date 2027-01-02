@@ -46,14 +46,14 @@ describe("privacy-safe URL and path cleanup", () => {
     expect(sanitizePath("/book-demo?phone=9999999999")).toBe("/book-demo");
     expect(sanitizePath("pricing")).toBe("/pricing");
     expect(sanitizePath("")).toBe("/");
-    expect(sanitizePath("tel:+916281778146")).toBe("/");
+    expect(sanitizePath("tel:+916305863738")).toBe("/");
     expect(sanitizePath("/a//b")).toBe("/a/b");
   });
 
   test("link URLs keep only safe parts", () => {
-    expect(sanitizeLinkUrl("tel:+91 62817 78146")).toBe("tel:+916281778146");
+    expect(sanitizeLinkUrl("tel:+91 63058 63738")).toBe("tel:+916305863738");
     expect(sanitizeLinkUrl("mailto:hello@karobix.in?subject=My%20order%20123")).toBe("mailto:hello@karobix.in");
-    expect(sanitizeLinkUrl("https://wa.me/916281778146?text=Order%20ABC")).toBe("https://wa.me/916281778146");
+    expect(sanitizeLinkUrl("https://wa.me/916305863738?text=Order%20ABC")).toBe("https://wa.me/916305863738");
     expect(sanitizeLinkUrl("https://karobix.in/contact/?email=secret@example.com#x")).toBe("https://karobix.in/contact/");
     expect(sanitizeLinkUrl("javascript:alert(1)")).toBe("");
     expect(sanitizeLinkUrl("")).toBe("");
@@ -70,14 +70,14 @@ describe("privacy-safe URL and path cleanup", () => {
 
 describe("click classification", () => {
   test("phone, email, WhatsApp, demo and ordinary links", () => {
-    expect(classifyClick("tel:+916281778146")).toBe("phone_click");
+    expect(classifyClick("tel:+916305863738")).toBe("phone_click");
     expect(classifyClick("mailto:hello@karobix.in")).toBe("email_click");
-    expect(classifyClick("https://wa.me/916281778146")).toBe("whatsapp_click");
-    expect(classifyClick("https://api.whatsapp.com/send?phone=916281778146&text=hi")).toBe("whatsapp_click");
-    expect(classifyClick("https://web.whatsapp.com/send?phone=916281778146")).toBe("whatsapp_click");
+    expect(classifyClick("https://wa.me/916305863738")).toBe("whatsapp_click");
+    expect(classifyClick("https://api.whatsapp.com/send?phone=916305863738&text=hi")).toBe("whatsapp_click");
+    expect(classifyClick("https://web.whatsapp.com/send?phone=916305863738")).toBe("whatsapp_click");
     expect(classifyClick("https://chat.whatsapp.com/abc")).toBe("whatsapp_click");
     expect(classifyClick("https://www.whatsapp.com/")).toBe("whatsapp_click");
-    expect(classifyClick("whatsapp:+916281778146")).toBe("whatsapp_click");
+    expect(classifyClick("whatsapp:+916305863738")).toBe("whatsapp_click");
     expect(classifyClick("https://demo.karobix.in/?ref=site")).toBe("demo_click");
     expect(classifyClick("https://demo.karobix.in/login")).toBe("demo_click");
     expect(classifyClick("/book-demo")).toBe("demo_cta_click");
@@ -91,7 +91,7 @@ describe("click classification", () => {
   test("WhatsApp detection does not match lookalike domains", () => {
     expect(isWhatsAppHref("https://wa.me.evil.test/")).toBe(false);
     expect(isWhatsAppHref("https://notwhatsapp.com/")).toBe(false);
-    expect(isWhatsAppHref("https://wa.me/916281778146?text=Order%20ABC")).toBe(true);
+    expect(isWhatsAppHref("https://wa.me/916305863738?text=Order%20ABC")).toBe(true);
   });
 });
 
@@ -132,8 +132,8 @@ describe("analytics payload allowlist", () => {
       page_location: "https://karobix.in/book-demo/",
       page_title: "Book a demo | KAROBIX",
     });
-    expect(buildClickParams("tel:+91 62817 78146", "/contact/?email=a@b.com")).toEqual({
-      link_url: "tel:+916281778146",
+    expect(buildClickParams("tel:+91 63058 63738", "/contact/?email=a@b.com")).toEqual({
+      link_url: "tel:+916305863738",
       page_path: "/contact/",
     });
   });
@@ -142,11 +142,11 @@ describe("analytics payload allowlist", () => {
 describe("duplicate event gate", () => {
   test("blocks repeated keys inside the cooldown", () => {
     const gate = createEventGate(1000);
-    expect(gate.shouldSend("phone_click|tel:+916281778146|/", 1000)).toBe(true);
-    expect(gate.shouldSend("phone_click|tel:+916281778146|/", 1100)).toBe(false);
-    expect(gate.shouldSend("phone_click|tel:+916281778146|/contact/", 1100)).toBe(true);
+    expect(gate.shouldSend("phone_click|tel:+916305863738|/", 1000)).toBe(true);
+    expect(gate.shouldSend("phone_click|tel:+916305863738|/", 1100)).toBe(false);
+    expect(gate.shouldSend("phone_click|tel:+916305863738|/contact/", 1100)).toBe(true);
     expect(gate.shouldSend("email_click|mailto:hello@karobix.in|/", 1100)).toBe(true);
-    expect(gate.shouldSend("phone_click|tel:+916281778146|/", 2100)).toBe(true);
+    expect(gate.shouldSend("phone_click|tel:+916305863738|/", 2100)).toBe(true);
   });
 
   test("a permanent gate allows a form key to convert once per session", () => {

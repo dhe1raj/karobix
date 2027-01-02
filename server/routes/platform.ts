@@ -142,7 +142,7 @@ platformRoutes.post("/api/platform/test-email", platformOnly, async (c) => {
       "If this message reached your inbox, invitation and account emails can be sent from this mailbox.",
       "If you did not expect this test, you can ignore it.",
       "",
-      "KAROBIX · hello@karobix.in · +91 6281778146",
+      "KAROBIX · hello@karobix.in · +91 6305863738",
     ].join("\n"),
     html: [
       "<p>Hello,</p>",
@@ -150,7 +150,7 @@ platformRoutes.post("/api/platform/test-email", platformOnly, async (c) => {
       `<p>A KAROBIX platform administrator asked the server to send this message to ${to.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] as string))} at ${checkedAt}.</p>`,
       "<p>If this message reached your inbox, invitation and account emails can be sent from this mailbox.</p>",
       "<p>If you did not expect this test, you can ignore it.</p>",
-      "<p>KAROBIX · hello@karobix.in · +91 6281778146</p>",
+      "<p>KAROBIX · hello@karobix.in · +91 6305863738</p>",
     ].join(""),
   });
   await logAudit({

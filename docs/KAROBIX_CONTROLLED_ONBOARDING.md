@@ -5,7 +5,7 @@ workspace and invite its owner. This keeps onboarding controlled, secure and per
 
 ## Journey
 
-1. The restaurant contacts KAROBIX (`hello@karobix.in` / `+91 6281778146`).
+1. The restaurant contacts KAROBIX (`hello@karobix.in` / `+91 6305863738`).
 2. A platform administrator signs in and opens **Platform → Provisioning**.
 3. **Provision restaurant** records:
    - owner name and email,

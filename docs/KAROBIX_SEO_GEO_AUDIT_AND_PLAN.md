@@ -48,11 +48,11 @@ Verified on 29 December 2026:
 - `kariburestaurantsoftware.com` is an unrelated restaurant POS brand.
 - A manual web search for "KAROBIX restaurant software" returned Karobarix, Karibu, Karobix Ltd (karobix.com) and other similar names, not `karobix.in`.
 
-Conclusion: `karobix.in` is an independent Indian restaurant software product and is not affiliated with any of these businesses. The brand identity statement is now published on `/about`, `/faq` and in Organization JSON-LD, plus `llms.txt`, with official contact details `hello@karobix.in` and `+91 6281778146`.
+Conclusion: `karobix.in` is an independent Indian restaurant software product and is not affiliated with any of these businesses. The brand identity statement is now published on `/about`, `/faq` and in Organization JSON-LD, plus `llms.txt`, with official contact details `hello@karobix.in` and `+91 6305863738`.
 
 ### 1.5 Local business identity baseline
 
-Verified and publishable today: brand name KAROBIX, website `karobix.in`, email `hello@karobix.in`, phone `+91 6281778146`, mobile numbers `+91 6305863738`, `+91 9391642204`, `+91 9346264542`, market India.
+Verified and publishable today: brand name KAROBIX, website `karobix.in`, email `hello@karobix.in`, phone `+91 6305863738`, mobile numbers `+91 9391642204`, `+91 9346264542`, market India.
 
 Not yet available: approved legal entity name, registered address, GSTIN, founder identities, social profiles. Because of this, no LocalBusiness schema, Google Business Profile or Bing Places listing was created. Creating those without a verified address or eligibility would be misleading.
 

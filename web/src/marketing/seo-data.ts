@@ -97,7 +97,7 @@ export function organizationJsonLd(origin: string): JsonLd {
         "@type": "ContactPoint",
         contactType: "sales",
         email: "hello@karobix.in",
-        telephone: "+91-6281778146",
+        telephone: "+91-6305863738",
         areaServed: "IN",
         availableLanguage: ["en", "hi"],
       },

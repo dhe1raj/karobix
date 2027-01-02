@@ -276,7 +276,7 @@ export async function sendInvitationEmail(input: InvitationEmailInput, env: Reco
     "",
     "If you were not expecting this invitation, you can ignore this email.",
     "",
-    "KAROBIX · hello@karobix.in · +91 6281778146",
+    "KAROBIX · hello@karobix.in · +91 6305863738",
   ].join("\n");
   const html = [
     `<p>Hello ${escapeHtml(input.recipientName)},</p>`,
@@ -284,7 +284,7 @@ export async function sendInvitationEmail(input: InvitationEmailInput, env: Reco
     `<p><a href="${escapeHtml(input.inviteUrl)}">Open your secure invitation</a></p>`,
     `<p>The link is single-use and expires on ${escapeHtml(expiry)}. If it expires, ask KAROBIX (hello@karobix.in) for a new invitation.</p>`,
     `<p>If you were not expecting this invitation, you can ignore this email.</p>`,
-    `<p>KAROBIX · hello@karobix.in · +91 6281778146</p>`,
+    `<p>KAROBIX · hello@karobix.in · +91 6305863738</p>`,
   ].join("");
   return await sendMail({ to: input.to, subject, text, html }, env);
 }
@@ -310,7 +310,7 @@ export async function sendPasswordResetEmail(input: PasswordResetEmailInput, env
     "",
     "If you did not request this, you can ignore this email. Your password will not change.",
     "",
-    "KAROBIX · hello@karobix.in · +91 6281778146",
+    "KAROBIX · hello@karobix.in · +91 6305863738",
   ].join("\n");
   const html = [
     `<p>Hello ${escapeHtml(input.recipientName)},</p>`,
@@ -318,7 +318,7 @@ export async function sendPasswordResetEmail(input: PasswordResetEmailInput, env
     `<p><a href="${escapeHtml(input.resetUrl)}">Choose a new password</a></p>`,
     `<p>The link is single-use and expires on ${escapeHtml(expiry)}. Using it signs out all existing sessions for your account.</p>`,
     "<p>If you did not request this, you can ignore this email. Your password will not change.</p>",
-    "<p>KAROBIX · hello@karobix.in · +91 6281778146</p>",
+    "<p>KAROBIX · hello@karobix.in · +91 6305863738</p>",
   ].join("");
   return await sendMail({ to: input.to, subject, text, html }, env);
 }
